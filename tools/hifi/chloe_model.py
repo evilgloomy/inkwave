@@ -185,8 +185,27 @@ def paw_ref(P, s):
     return q
 
 
+def head_v4(P):
+    """v3 head (chloe.head_sdf, front view approved) re-profiled in depth only, to the round-2 side view: the forehead
+    slopes back above the eyes, the muzzle comes forward to a soft nose point (y ≈ 1.075) with the mouth notch under
+    it, and the back of the skull is fuller and rounder. x / y extents are unchanged, so the front silhouette is too."""
+    y, z = P[..., 1], P[..., 2]
+    d = C.head_sdf(P)
+    # fuller, rounder back of the skull (low-back mass of the sheet's side view)
+    d = C.smin(d, C.ellipsoid(P, (0.0, 1.165, -0.01), (0.15, 0.155, 0.175)), 0.03)
+    # forehead: the front may not pass an ellipse (y, z) centred at (1.17, 0), semi-axes 0.17 (y) and 0.18 (z) above
+    # the brow; under it the plane z = 0.18 (the muzzle is added after this cut)
+    t = np.clip((y - 1.17) / 0.17, 0.0, 0.999)
+    zf = np.maximum(0.18 * np.sqrt(1 - t * t), 0.095)
+    d = C.smax(d, z - zf, 0.03)
+    # muzzle: the nose point, and the mouth notch under it to a rounded chin
+    d = C.smin(d, C.ellipsoid(P, (0.0, 1.077, 0.147), (0.055, 0.034, 0.064)), 0.03)
+    d = C.smin(d, C.ellipsoid(P, (0.0, 1.04, 0.115), (0.065, 0.03, 0.07)), 0.025)
+    return d
+
+
 def head_ref(P):
-    return C.head_sdf(P)
+    return head_v4(P)
 
 
 def ear_solid(P, s):
@@ -425,7 +444,7 @@ def _u(*fs):
 
 _torso = lambda P: C.torso_core(P, neck=True)
 _legs = lambda P: C.leg_sdf(P)
-_head = C.head_sdf
+_head = head_v4
 _earL = lambda P: C.ear_sdf_side(P, 1)
 _earR = lambda P: C.ear_sdf_side(P, -1)
 FIELDS = {

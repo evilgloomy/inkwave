@@ -85,6 +85,11 @@ def paint(R, team_default=True):
     for s, rn in ((1, 'earL'), (-1, 'earR')):
         e = b & (reg == REGIONS.index(rn))
         m = C.ear_mark(np.stack([x, y, z], -1), s)
+        # only on the ear itself: above its base line (inner base EAR_A → outer base EAR_B) — the head faces cut
+        # into the ear region round the base stay fur, as on the sheet
+        (ax_, ay_), (bx_, by_) = C.EAR_A, C.EAR_B
+        yb = ay_ + (x * s - ax_) * (by_ - ay_) / (bx_ - ax_)
+        m = np.minimum(m, (y - yb - 0.05))
         put(e, C.INNER, np.clip(m / 0.0012 + 0.5, 0, 1))
     # ---- cardigan: cream knit; rib hem + cuffs (rib lines), button band lines along the open front, insides in shade
     cd = is_('cardigan')

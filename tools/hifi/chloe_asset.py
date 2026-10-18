@@ -680,6 +680,13 @@ def toon_material(src, mask_img):
         nt.links.new(tx.outputs['Color'], em.inputs['Color']); nt.links.new(mx.outputs[0], o.inputs['Surface'])
         m.surface_render_method = 'BLENDED'
         return m
+    # the engine's display of a base colour (sampled on its renders: lin_out ≈ 0.88 · lin_in^1.33 — near-black fur,
+    # sheet cream / pink), so the review renders read like the game and the art instead of the raw map
+    gm = nt.nodes.new('ShaderNodeGamma'); gm.inputs['Gamma'].default_value = 1.33
+    nt.links.new(tx.outputs['Color'], gm.inputs['Color'])
+    dsp = nt.nodes.new('ShaderNodeMix'); dsp.data_type = 'RGBA'; dsp.blend_type = 'MULTIPLY'; dsp.inputs['Factor'].default_value = 1.0
+    nt.links.new(gm.outputs['Color'], dsp.inputs['A']); dsp.inputs['B'].default_value = (0.88, 0.88, 0.88, 1.0)
+    col_out = dsp.outputs['Result']
     df = nt.nodes.new('ShaderNodeBsdfDiffuse'); s2r = nt.nodes.new('ShaderNodeShaderToRGB')
     nt.links.new(df.outputs[0], s2r.inputs[0])
     ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'
@@ -694,9 +701,9 @@ def toon_material(src, mask_img):
     nt.links.new(ramp.outputs['Color'], mxv.inputs[0]); nt.links.new(sep.outputs['Green'], mxv.inputs[1])
     mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
     mul.inputs['Factor'].default_value = 1.0
-    nt.links.new(tx.outputs['Color'], mul.inputs['A']); mul.inputs['B'].default_value = SHADE_TINT + (1.0,)
+    nt.links.new(col_out, mul.inputs['A']); mul.inputs['B'].default_value = SHADE_TINT + (1.0,)
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
-    nt.links.new(mxv.outputs[0], mix.inputs['Factor']); nt.links.new(tx.outputs['Color'], mix.inputs['A']); nt.links.new(mul.outputs['Result'], mix.inputs['B'])
+    nt.links.new(mxv.outputs[0], mix.inputs['Factor']); nt.links.new(col_out, mix.inputs['A']); nt.links.new(mul.outputs['Result'], mix.inputs['B'])
     nt.links.new(mix.outputs['Result'], em.inputs['Color']); nt.links.new(em.outputs[0], o.inputs['Surface'])
     return m
 
