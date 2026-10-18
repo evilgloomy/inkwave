@@ -522,6 +522,7 @@ export const MAPS = [
   { id: 'terraces', name: 'Terrace Heights', blurb: 'A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
   // new stages (src/world/stages/<id>): the display name + blurb live only here — rename a stage on this line
   { id: 'harbour', name: 'Harbour Steps', blurb: 'Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
+  { id: 'rainline', name: 'Rainline Junction', blurb: 'A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley.', theme: 'night', times: { day: 'night', dusk: 'sunset' } },
   // (src/world/stages/cargo, ported from PR #8's rebuilt Kelpline) — online only, humans only, never a Boss Battle
   { id: 'cargo', name: 'Cargo Terminal', blurb: 'A container terminal at shift change: a gantry crane straddles the pier between two moored box ships.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, onlineOnly: true, noBots: true, noBoss: true },
 ];

@@ -53,4 +53,9 @@ export const ZONE_DEFS = {
     center: [{ poly: rect(-12, 12, -5, 5), y0: -0.4, y1: 0.3 }],
     side: { poly: rect(16, 28, -26, -15), y0: 2.2, y1: 2.8 },
   },
+  // Rainline Junction: the Skyway Station platform; Alpha's helipad
+  rainline: {
+    center: [{ poly: rect(-12, 12, -2.6, 2.6), y0: 3.0, y1: 3.6 }],
+    side: { poly: rect(18, 27, -20, -10), y0: 3.8, y1: 4.4 },
+  },
 };
