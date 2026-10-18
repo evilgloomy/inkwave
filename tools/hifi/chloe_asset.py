@@ -406,6 +406,32 @@ def pack_atlas(obs, margin=0.004):
     in_edit(obs, pk)
 
 
+def loop_uvs(ob):
+    a = np.empty(len(ob.data.loops) * 2); ob.data.uv_layers.active.data.foreach_get('uv', a); return a.reshape(-1, 2)
+
+
+def lod_uvs(body, lod, pre):
+    """Carry the atlas packing over to the game LOD body (the cage, copied before packing). Every packing step is a
+    similarity per island, so fit it per cage island from the hero body's UVs before (pre) / after packing — the
+    subdivided hero keeps the cage's faces in order, n quads per coarse n-gon — and apply it to the cage's UVs."""
+    post = loop_uvs(body); cu = loop_uvs(lod)
+    hl = np.array([p.loop_start for p in body.data.polygons]); ht = np.array([p.loop_total for p in body.data.polygons])
+    ct = np.array([p.loop_total for p in lod.data.polygons]); cl = np.array([p.loop_start for p in lod.data.polygons])
+    assert ct.sum() == len(body.data.polygons), (ct.sum(), len(body.data.polygons))
+    first = np.concatenate([[0], np.cumsum(ct)[:-1]])
+    out = cu.copy(); err = 0.0
+    for isl in uv_islands(lod):
+        hf = np.concatenate([np.arange(first[f], first[f] + ct[f]) for f in isl])
+        li = np.concatenate([np.arange(hl[f], hl[f] + ht[f]) for f in hf])
+        zp = pre[li, 0] + 1j * pre[li, 1]; zq = post[li, 0] + 1j * post[li, 1]
+        A = np.stack([zp, np.ones_like(zp)], 1); (a, b), *_ = np.linalg.lstsq(A, zq, rcond=None)
+        err = max(err, float(np.abs(A @ np.array([a, b]) - zq).max()))
+        cli = np.concatenate([np.arange(cl[f], cl[f] + ct[f]) for f in isl])
+        z = a * (cu[cli, 0] + 1j * cu[cli, 1]) + b; out[cli, 0] = z.real; out[cli, 1] = z.imag
+    lod.data.uv_layers.active.data.foreach_set('uv', out.ravel())
+    log(f'game LOD body UVs re-packed (fit residual max {err:.2e})')
+
+
 def uv_layout_png(obs, path, size=2048):
     from PIL import Image, ImageDraw
     im = Image.new('RGB', (size, size), (24, 24, 28)); d = ImageDraw.Draw(im)
@@ -995,7 +1021,9 @@ if __name__ == '__main__':
         preview([body], 'body')
         preview([body], 'bodyhead', frame='head')
     clothes = build_clothes()
+    pre = loop_uvs(body)
     t1 = time.time(); pack_atlas([body] + clothes); log(f'atlas packed {time.time() - t1:.1f}s')
+    lod_uvs(body, lod, pre)
     uv_layout_png([body] + clothes, os.path.join(PREV, 'uv_layout.png'))
     os.makedirs(OUT, exist_ok=True)
     base_p, mask_p = bake_maps([body] + clothes, OUT)
