@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from '../core/ctx.js';
+import { buildSignage } from './signage.js';
 
 const TAU = Math.PI * 2;
 const OUT = /* glsl */`
@@ -219,6 +220,7 @@ export class Decor {
     this._buildLamps();
     this._buildPalms();
     this._buildFlags();
+    this.signage = buildSignage(this.group, level.layout);   // stage sign boards / neon (layout.signs)
   }
 
   // ------------------------------------------------------------------ spawn pads
@@ -454,7 +456,10 @@ export class Decor {
   }
 
   // lamp bulbs: a dim warm glass by day, properly lit at dusk (k = environment night factor 0…1)
-  setNight(k = 0) { if (this.bulbMat) this.bulbMat.emissiveIntensity = 0.22 + 0.68 * Math.min(1, Math.max(0, k)); }
+  setNight(k = 0) {
+    if (this.bulbMat) this.bulbMat.emissiveIntensity = 0.22 + 0.68 * Math.min(1, Math.max(0, k));
+    this.signage?.setNight(Math.min(1, Math.max(0, k)));
+  }
 
   setTeamColors(colors) {
     for (const p of this.pads) { p.padMat.uniforms.uColor.value.copy(colors[p.team]); p.barMat.uniforms.uColor.value.copy(colors[p.team]); }
