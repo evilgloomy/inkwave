@@ -129,11 +129,94 @@ def build_body(level=1):
     return ob, lod, np.array(keys2)
 
 
+# ------------------------------------------------------------------------------------------------ clothing
+import chloe_clothes as CC
+TEAM_PREVIEW = '#3fb6c8'
+MAT_COL = dict(body=C.FUR, cardigan=C.CARD, cbtn=C.BTN_C, blouse=C.BLOUSE, bbtn=C.BTN_B, skirt=C.SKIRT, sock=C.SOCK,
+               shoe=C.SHOE, sole=C.SOLE, hbow=TEAM_PREVIEW, tbow=TEAM_PREVIEW, strap=TEAM_PREVIEW, tank='#8a9aa6',
+               whisk=C.WHISK, face='#ffffff')
+
+
+def srgb_to_lin(h): return tuple(C.lin(h)) + (1.0,)
+
+
+def material(name):
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+        m.diffuse_color = srgb_to_lin(MAT_COL.get(name, '#ff00ff'))
+    return m
+
+
+def inside_ref(pc):
+    """A point on the body side of a garment piece (sheets are oriented to face away from it)."""
+    n = pc['name']; v = pc['v']; c = v.mean(0)
+    if n.startswith('strap_shoe') or n.startswith('shoe'): return np.array([0.086 * np.sign(c[0]), 0.04, 0.03])
+    if n.startswith('tbow_tail'): return C.TBOW_O - C.TBOW_F[2] * 0.05
+    if n.startswith('sleeve'): return None
+    return np.array([0.0, c[1], -0.004])
+
+
+def orient_out(ob, ref):
+    """Flip a sheet's faces so their normals face away from `ref` (or its own centroid axis for tubes)."""
+    me = ob.data
+    Vk = verts_k(ob)
+    score = 0.0
+    for p in me.polygons:
+        c = Vk[list(p.vertices)].mean(0); n = KI(np.array(p.normal))
+        score += float(n @ (c - (ref if ref is not None else Vk.mean(0))))
+    if score < 0:
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+
+
+def build_clothes(level='hero'):
+    obs = []
+    coll = bpy.data.collections.new('clothes_' + level); bpy.context.scene.collection.children.link(coll)
+    for pc in CC.all_pieces():
+        ob = obj_from(pc['name'], pc['v'], pc['f'], coll)
+        if pc['thick'] > 0:
+            if pc['name'].startswith('sleeve'):
+                # tubes: orient against their own axis (path through the ring centres)
+                me = ob.data; Vk = verts_k(ob); score = 0
+                for p in me.polygons:
+                    c = Vk[list(p.vertices)].mean(0); n = KI(np.array(p.normal))
+                    ax = C.chain(c[None], C.ARM[1 if c[0] > 0 else -1], [0.001] * 5)
+                    sp = np.array(C.ARM[1 if c[0] > 0 else -1]); q = sp[np.argmin(np.linalg.norm(sp - c, axis=1))]
+                    score += float(n @ (c - q))
+                if score < 0:
+                    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+            elif pc['name'] in ('blouse', 'skirt', 'cardigan') or pc['name'].startswith('sock'):
+                orient_out(ob, None if pc['name'] != 'cardigan' else np.array([0, 0.8, -0.004]))
+                if pc['name'] != 'cardigan':
+                    # rings: per-face axis test is exact (centroid axis)
+                    me = ob.data; Vk = verts_k(ob); score = 0
+                    cx = Vk[:, [0, 2]].mean(0)
+                    for p in me.polygons:
+                        c = Vk[list(p.vertices)].mean(0); n = KI(np.array(p.normal))
+                        score += n[0] * (c[0] - cx[0]) + n[2] * (c[2] - cx[1])
+                    if score < 0:
+                        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+            else:
+                orient_out(ob, inside_ref(pc))
+            m = ob.modifiers.new('solid', 'SOLIDIFY'); m.thickness = pc['thick']
+            m.offset = 0.0 if pc['name'] == 'skirt' else -1.0
+            m.use_even_offset = False; m.use_quality_normals = False; m.use_rim = True
+            apply_mods(ob)
+        else:
+            recalc_normals(ob)
+        ob.data.materials.append(material(pc['mat']))
+        for p in ob.data.polygons: p.use_smooth = True
+        ob['part'] = pc['mat']
+        obs.append(ob)
+    log('clothes', len(obs), 'pieces', sum(len(o.data.polygons) for o in obs), 'faces')
+    return obs
+
+
 # ------------------------------------------------------------------------------------------------ preview
 VIEWS = dict(front=0, q34=25, side=80, back=180)
 
 
-def preview(objs, tag, wire=True, size=900, frame='full'):
+def preview(objs, tag, wire=True, size=900, frame='full', color='object'):
     sc = bpy.context.scene
     sc.render.engine = 'BLENDER_WORKBENCH'
     sc.display.shading.light = 'STUDIO'; sc.display.shading.color_type = 'OBJECT'
@@ -149,11 +232,13 @@ def preview(objs, tag, wire=True, size=900, frame='full'):
             mw = w.modifiers.new('wf', 'WIREFRAME'); mw.thickness = 0.0009 if frame == 'full' else 0.0005; mw.use_relative_offset = False
             mw.offset = 1.0
             w.color = (0.05, 0.05, 0.08, 1); wires.append(w)
+    if color == 'material':
+        sc.display.shading.color_type = 'MATERIAL'
     for o in objs: o.color = (0.8, 0.78, 0.74, 1)
     cam = bpy.data.objects.get('cam') or bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     if cam.name not in sc.collection.objects: sc.collection.objects.link(cam)
     sc.camera = cam; cam.data.type = 'ORTHO'
-    cy, sz = (0.74, 1.55) if frame == 'full' else (1.2, 0.56)
+    cy, sz = {'full': (0.74, 1.55), 'head': (1.2, 0.56), 'torso': (0.84, 0.5), 'feet': (0.15, 0.4)}[frame] if isinstance(frame, str) else frame
     cam.data.ortho_scale = sz
     paths = []
     for name, az in VIEWS.items():
@@ -173,7 +258,13 @@ def reset():
 if __name__ == '__main__':
     reset()
     body, lod, keys = build_body()
+    body.data.materials.append(material('body'))
+    bpy.data.objects.remove(lod)
     if 'preview' in ARGS:
-        lod.location.x = 0.6
         preview([body], 'body')
         preview([body], 'bodyhead', frame='head')
+    clothes = build_clothes()
+    if 'preview' in ARGS:
+        preview([body] + clothes, 'dressed', wire=False, color='material')
+        preview([body] + clothes, 'dtorso', wire=False, color='material', frame='torso')
+        preview([body] + clothes, 'dfeet', wire=False, color='material', frame='feet')
