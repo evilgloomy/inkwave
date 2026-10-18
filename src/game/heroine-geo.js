@@ -413,7 +413,7 @@ function tailTube(B, { pts, r, paint, nu = 10, ns = 22 }) {
 }
 
 /** Capsule backpack: shell caps / rails on the tank bone (the glass + team ink fill are character.js' rigid props). */
-function tank(B, { body = '#b9bec6', trim = '#7d838c', straps = '#3a3a40', strapTeam = false, capTeam = false }) {
+function tank(B, { body = '#b9bec6', trim = '#7d838c', straps = '#3a3a40', strapTeam = false, capTeam = false, noStraps = false }) {
   const T = R('tank'), tilt = -0.1;
   const q = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), tilt);
   const X = (x, y, z) => new V3(x, y, z).applyQuaternion(q).add(T);
@@ -436,8 +436,8 @@ function tank(B, { body = '#b9bec6', trim = '#7d838c', straps = '#3a3a40', strap
   for (const s of [1, -1]) tube(B, { pts: [X(0.074 * s, -0.1, -0.02), X(0.078 * s, 0, -0.022), X(0.074 * s, 0.1, -0.02)], r: [0.008, 0.008, 0.008], nu: 6, ns: 4, paint: () => P(capC), w: W1('tank') });
   // back plate (against the back)
   blob(B, { c: X(0, 0, 0.066), ax: new V3(0.058, 0, 0), ay: new V3(0, 0.1, 0).applyQuaternion(q), az: new V3(0, 0, 0.012).applyQuaternion(q), nu: 12, nv: 8, paint: () => P(capC), w: W1('tank') });
-  // shoulder straps: over the shoulder, down the front, under the arm back to the tank
-  for (const s of [1, -1]) {
+  // shoulder straps: over the shoulder, down the front, under the arm back to the tank (hi-fi meshes model their own)
+  for (const s of noStraps ? [] : [1, -1]) {
     const pts = [X(0.05 * s, 0.09, 0.05), new V3(0.075 * s, 0.985, -0.06), new V3(0.083 * s, 0.975, 0.03), new V3(0.09 * s, 0.9, 0.088), new V3(0.1 * s, 0.8, 0.084),
       new V3(0.118 * s, 0.77, 0.02), new V3(0.112 * s, 0.77, -0.06), X(0.06 * s, -0.09, 0.05)];
     tube(B, { pts, r: [[0.014, 0.004]], nu: 6, ns: 18, up: new V3(0, 1, 0), caps: [false, false], paint: () => P(strapTeam ? TEAM : straps),
@@ -1192,6 +1192,21 @@ export function getHeroineGeo(hero, outfit = 0, tier = 'game') {
     (BUILDERS[hero] || buildChloe)(B, outfit);
     g = B.build();
     _cache.set(k, g);
+  }
+  return g;
+}
+// tank settings per heroine / outfit for the hi-fi meshes (heroine-hifi.js): the same tank as the procedural build
+const HIFI_TANK = {
+  chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
+};
+/** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
+export function heroTankGeo(hero, outfit = 0, tier = 'game') {
+  const k = `tank|${hero}|${outfit}|${tier}`;
+  let g = _cache.get(k);
+  if (!g) {
+    const B = new MeshB(TIER_Q[tier] ?? 0.72);
+    tank(B, { ...((HIFI_TANK[hero] || HIFI_TANK.chloe)[outfit] || HIFI_TANK.chloe[0]), noStraps: true });
+    g = B.build(); _cache.set(k, g);
   }
   return g;
 }

@@ -159,3 +159,187 @@ export function makeLineMaterial(u, far = false) {
   m.customProgramCacheKey = () => (far ? 'iw-line-far-1' : 'iw-line-1');
   return m;
 }
+
+// ================================================================================================ hi-fi heroines
+// (heroine-hifi.js meshes). Same paint attributes + aPat (u, v, pattern id, amplitude) for fabric patterns drawn per
+// pixel, a 3-step cel ramp (lit / soft shadow / core shadow) with a soft cream rim, and heads flagged by aEye.x (flat
+// face light, one drawn terminator).
+const HVPARS = VPARS + 'attribute vec4 aPat; varying vec4 vPat;\n';
+const HVBEGIN = VBEGIN + 'vPat = aPat;\n';
+const HFPARS = FPARS + /* glsl */`
+varying vec4 vPat;
+float iwAA(float x, float w) { return clamp(x / max(w, 1e-5) + 0.5, 0.0, 1.0); }
+// fabric patterns: 1 rib knit (vertical grooves), 3 fine stocking-stitch knit, 2 plaid (two-colour tartan over the
+// base), 4 corduroy wales, 5 tabby stripes. u, v in metres along the surface.
+float iwPattern(vec4 P) {
+  float id = P.z; if (id < 0.5) return 0.0;
+  vec2 q = P.xy;
+  if (id < 1.5) { float p = 0.0062; float s = abs(fract(q.x / p) - 0.5) * 2.0; float w = max(fwidth(q.x / p) * 2.0, 1e-3); return smoothstep(0.62 - w, 0.62 + w, s) * (1.0 - smoothstep(0.35, 0.9, w)); }
+  if (id < 2.5) { float a = abs(fract(q.x / 0.04) - 0.5), b = abs(fract(q.y / 0.04) - 0.5); float w = max(fwidth(q.x / 0.04) + fwidth(q.y / 0.04), 1e-3);
+    float l = max(1.0 - smoothstep(0.06 - w, 0.06 + w, a), 1.0 - smoothstep(0.06 - w, 0.06 + w, b)) * 0.6 + max(1.0 - smoothstep(0.16, 0.17 + w, a), 1.0 - smoothstep(0.16, 0.17 + w, b)) * 0.4; return l; }
+  if (id < 3.5) { vec2 c = vec2(q.x / 0.0042, q.y / 0.0052); float v = abs(fract(c.x) - 0.5) * 2.0; float chev = fract(c.y + v * 0.5);
+    float w = max(fwidth(c.y) * 1.5, 1e-3); return (smoothstep(0.75 - w, 0.75 + w, chev)) * (1.0 - smoothstep(0.3, 0.8, w)) * 0.8 + smoothstep(0.85, 1.0, v) * 0.2; }
+  if (id > 5.5) return 0.0;
+  if (id < 4.5) { float p = 0.0045; float s = abs(fract(q.x / p) - 0.5) * 2.0; float w = max(fwidth(q.x / p) * 2.0, 1e-3); return smoothstep(0.55 - w, 0.55 + w, s) * (1.0 - smoothstep(0.35, 0.9, w)); }
+  float p = 0.03; float s = sin(q.y / p * 6.2832 + sin(q.x * 40.0) * 0.8); return smoothstep(0.35, 0.5, s);
+}
+`;
+const HFCOLOR = FCOLOR.replace('if (vEye.z > 0.5) {', 'if (false) {')
+  .replace('if (vTeamF.z > 0.5) {', `if (vPat.z > 5.5 && vPat.z < 6.5) {   // trim band from the bind-pose height: straight + crisp at any density
+    float bd = vPat.y - abs(vBindP.y - vPat.x); c = mix(base, mk, clamp(bd / max(fwidth(vBindP.y), 1e-5) + 0.5, 0.0, 1.0));
+  }
+  if (false) {`).replace('// hurt: enemy ink blots', `
+  { float pt = iwPattern(vPat); c *= 1.0 - pt * vPat.w; }
+  // hurt: enemy ink blots`);
+const HFOPAQUE = /* glsl */`
+{
+  vec3 iwRef = ambientLightColor;
+  #if NUM_DIR_LIGHTS > 0
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++) iwRef += directionalLights[i].color;
+  #endif
+  #if NUM_HEMI_LIGHTS > 0
+  for (int i = 0; i < NUM_HEMI_LIGHTS; i++) iwRef += 0.5 * (hemisphereLights[i].skyColor + hemisphereLights[i].groundColor);
+  #endif
+  iwRef *= RECIPROCAL_PI * 0.85;
+  float iwRefL = max(iwLum(iwRef), 1e-3);
+  float iwR = iwLum(outgoingLight) / (iwRefL * max(iwLum(diffuseColor.rgb), 0.02));
+  float iwW = clamp(fwidth(iwR), 0.01, 0.06);
+  // 3-step cel ramp: lit · soft shadow (terminator / cast shadow) · core shadow (deep occlusion, under the skirt)
+  float iwLit = smoothstep(0.5 - iwW, 0.5 + iwW, iwR);
+  float iwCore = 1.0 - smoothstep(0.2 - iwW, 0.2 + iwW, iwR);
+  float iwHead = vEye.x;
+  #if NUM_DIR_LIGHTS > 0
+  float iwNdl = dot(normal, directionalLights[0].direction);
+  float iwNw = max(fwidth(iwNdl), 0.01);
+  iwLit = mix(iwLit, smoothstep(-0.15 - iwNw, -0.15 + iwNw, iwNdl), iwHead);
+  iwCore *= 1.0 - iwHead;
+  #endif
+  float iwTone = mix(mix(0.76, 1.0, iwLit), 0.6, iwCore);
+  // lit fabric lands near the sheet colours under the stage key (the procedural kit sits ~25 % darker)
+  // half the light's tint: the stage colour still reads (dusk, neon) but cream stays cream, as on the sheets
+  vec3 iwFlat = diffuseColor.rgb * mix(vec3(iwRefL), iwRef, 0.5) * iwTone * 1.32;
+  // shadow side picks up a touch of cool bounce, like the sheets' slightly violet shade
+  iwFlat = mix(iwFlat, iwFlat * vec3(0.94, 0.95, 1.06), (1.0 - iwLit) * 0.6);
+  outgoingLight = mix(outgoingLight, iwFlat, mix(0.94, 1.0, iwHead));
+  // soft cream rim on the lit side + a thin cool one on the shadow side (separates the dark fur from dark ink / stages)
+  vec3 iwV = normalize(vViewPosition);
+  float iwF = 1.0 - clamp(dot(normal, iwV), 0.0, 1.0);
+  float iwRim = smoothstep(0.66, 0.86, iwF) * uRimC.w;
+  // dark fur gets only a faint sheen (the sheets keep black fur flat), light fabrics a soft cream edge
+  float iwDark = 1.0 - smoothstep(0.02, 0.2, iwLum(diffuseColor.rgb));
+  outgoingLight = mix(outgoingLight, uRimC.rgb * max(diffuseColor.rgb, vec3(0.2)) * 1.15 * iwRefL, iwRim * mix(0.22, 0.45, iwLit) * mix(1.0, 0.45, iwDark));
+  outgoingLight += uFlash;
+}
+`;
+
+/** Hi-fi heroine body material (one per kid; one program for every hi-fi heroine). */
+export function makeHifiToonMaterial(u) {
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonRamp(), side: THREE.FrontSide, name: 'iw-toon-hifi' });
+  m.onBeforeCompile = (sh) => {
+    for (const k of ['uTeam', 'uHurt', 'uHurtSeed', 'uFlash', 'uIris', 'uIris2', 'uLook', 'uEyeP', 'uEyeInk', 'uRimC', 'uLineC']) sh.uniforms[k] = u[k];
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HVPARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + HVBEGIN);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HFPARS)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + HFCOLOR)
+      .replace('#include <opaque_fragment>', HFOPAQUE + '\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'iw-toon-hifi-1';
+  return m;
+}
+
+/** Hi-fi ink line: per-vertex line colour (aLine.rgb) and width scale (|aLine.w|; negative → a darkened team tint). */
+export const HIFI_LINE_W = { value: new THREE.Vector3(0.0019, 0.0024, 0.013) };
+export function makeHifiLineMaterial(u, far = false) {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, name: 'iw-line-hifi' });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLineW = HIFI_LINE_W; sh.uniforms.uTeam = u.uTeam; sh.uniforms.uFlash = u.uFlash;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uLineW; attribute vec4 aLine; varying vec4 vLine;')
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        vLine = aLine;
+        { vec4 iwMv = modelViewMatrix * vec4(transformed, 1.0);
+          float iwW = clamp(uLineW.x * -iwMv.z, uLineW.y, uLineW.z) * ${far ? '1.6' : '1.0'} * abs(aLine.w);
+          #ifdef USE_SKINNING
+            vec3 iwN = normalize(objectNormal);
+          #else
+            vec3 iwN = normalize(normal);
+          #endif
+          transformed += iwN * iwW; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTeam; uniform vec3 uFlash; varying vec4 vLine;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb = mix(vLine.rgb, uTeam * 0.22 + 0.004, step(vLine.w, 0.0)) + uFlash;`);
+  };
+  m.customProgramCacheKey = () => 'iw-line-hifi-1';
+  return m;
+}
+
+/** Painted face (heroine-face.js atlas) on the head's face shell: eyes with gaze + blink lid, closed / happy eye frames,
+ *  mouth frames, blush. Unlit like the sheets, dimmed by the stage light. uHFace = (openL, openR, happy, mouthOpen). */
+export function makeHifiFaceMaterial(u, atlas) {
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonRamp(), transparent: true, depthWrite: false, name: 'iw-face-hifi',
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  u.uHFace = u.uHFace || { value: new THREE.Vector4(1, 1, 0, 0) };
+  u.uFaceTex = { value: atlas.texture };
+  u.uEyeBox = { value: atlas.eyeBox };
+  u.uLidC = { value: atlas.lidColor };
+  u.uMouth2 = u.uMouth2 || { value: new THREE.Vector4() };   // vec4: centre u, v (her left eye; right mirrored), radius u, v (cell uv)
+  m.onBeforeCompile = (sh) => {
+    for (const k of ['uHFace', 'uFaceTex', 'uEyeBox', 'uLidC', 'uLook', 'uIris', 'uEyeP', 'uMouth2', 'uFlash', 'uHurt']) if (u[k]) sh.uniforms[k] = u[k];
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFUv = vec2(uv.x, 1.0 - uv.y);');   // glTF stores V flipped
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec4 uHFace; uniform sampler2D uFaceTex; uniform vec4 uEyeBox; uniform vec2 uLook; uniform vec3 uIris; uniform vec4 uEyeP; uniform vec4 uMouth2; uniform vec3 uFlash; uniform vec3 uLidC;
+      varying vec2 vFUv;
+      float iwLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+      vec4 cell(float c, vec2 uv) { float col = mod(c, 2.0), row = floor(c / 2.0);
+        uv = clamp(uv, vec2(0.002), vec2(0.998));
+        return texture2D(uFaceTex, vec2((col + uv.x) * 0.5, 1.0 - (row + 1.0 - uv.y) * 0.25)); }
+      vec4 over(vec4 a, vec4 b) { float o = b.a + a.a * (1.0 - b.a); return vec4((b.rgb * b.a + a.rgb * a.a * (1.0 - b.a)) / max(o, 1e-4), o); }
+      float iwEyeLit = 0.0;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec2 uv = vFUv;
+        float sideL = step(0.5, uv.x);
+        float open = mix(uHFace.y, uHFace.x, sideL);
+        vec2 ec = vec2(mix(1.0 - uEyeBox.x, uEyeBox.x, sideL), uEyeBox.y);
+        vec2 er = uEyeBox.zw;
+        vec4 col = vec4(0.0);
+        col = over(col, cell(7.0, uv) * vec4(1.0, 1.0, 1.0, clamp(0.55 + uMouth2.w * 0.6, 0.0, 1.0)));   // blush
+        col = over(col, cell(uHFace.w > 0.35 ? 6.0 : 5.0, uv));                                          // nose + mouth
+        if (uHFace.z > 0.5) {
+          col = over(col, cell(4.0, uv));                                                                 // happy ^ ^
+        } else if (open < 0.18) {
+          col = over(col, cell(3.0, uv));                                                                 // closed
+        } else {
+          // the upper lid comes down with the blink; above it the eye is fur
+          float lidV = ec.y + er.y * (1.0 - 2.0 * (1.0 - open)) * 1.02;
+          float fw = max(fwidth(uv.y), 1e-4);
+          float below = 1.0 - smoothstep(lidV - fw, lidV + fw, uv.y);
+          float inside = cell(1.0, uv).a * below;
+          vec2 gz = uLook * vec2(0.055, 0.05);
+          vec4 iris = cell(2.0, uv - gz);
+          iwEyeLit = inside * iris.a * smoothstep(0.12, 0.4, iwLum(iris.rgb));   // the pupil stays black
+          col = over(col, vec4(iris.rgb, inside * iris.a));
+          vec4 fr = cell(0.0, uv); fr.a *= open > 0.97 ? 1.0 : below;
+          col = over(col, fr);
+          // the lid edge itself while it travels: a thick ink line across the eye
+          float dx = (uv.x - ec.x) / (er.x * 1.08);
+          float lidLine = (1.0 - smoothstep(0.012 - fw, 0.012 + fw, abs(uv.y - lidV))) * step(abs(dx), 1.0) * step(open, 0.97);
+          col = over(col, vec4(uLidC, lidLine));
+        }
+        diffuseColor = vec4(col.rgb, col.a);
+        if (diffuseColor.a < 0.003 || any(isnan(diffuseColor))) discard;   // isnan: degenerate UV derivatives at the shell rim
+      }`)
+      .replace('#include <opaque_fragment>', `
+      {
+        vec3 iwRef = ambientLightColor;
+        #if NUM_DIR_LIGHTS > 0
+        for (int i = 0; i < NUM_DIR_LIGHTS; i++) iwRef += directionalLights[i].color;
+        #endif
+        #if NUM_HEMI_LIGHTS > 0
+        for (int i = 0; i < NUM_HEMI_LIGHTS; i++) iwRef += 0.5 * (hemisphereLights[i].skyColor + hemisphereLights[i].groundColor);
+        #endif
+        iwRef *= RECIPROCAL_PI * 0.85;
+        outgoingLight = diffuseColor.rgb * clamp(iwLum(iwRef) * 1.2, 0.35, 1.2) + uIris * iwEyeLit * uEyeP.y * 0.6 + uFlash;
+      }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'iw-face-hifi-1';
+  return m;
+}
