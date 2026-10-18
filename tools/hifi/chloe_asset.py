@@ -1057,11 +1057,24 @@ def export_glb(path, objs, arm):
     log(f'wrote {path}: {tri_count(objs)} tris, {os.path.getsize(path) // 1024} KB')
 
 
+def tree_guard():
+    """The box can restart mid-run and restore /workspace from persisted state; on 2026-10-18 that restore dropped
+    every tracked file inside a `build` directory (build/, vendor/three/build/ — and the same in unrelated repos) and
+    wiped /tmp. Before building, put any tracked file that has gone missing back from git (never deletes anything)."""
+    import subprocess
+    r = subprocess.run(['git', '-C', ROOT, 'ls-files', '--deleted', '-z'], capture_output=True, text=True)
+    gone = [f for f in r.stdout.split('\0') if f]
+    if gone:
+        subprocess.run(['git', '-C', ROOT, 'checkout', '--'] + gone, check=True)
+        log(f'tree guard: restored {len(gone)} tracked file(s) missing from the checkout: {gone[:6]}')
+
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 if __name__ == '__main__':
+    tree_guard()
     reset()
     body, lod, keys = build_body()
     body.data.materials.append(material('body'))
