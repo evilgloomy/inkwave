@@ -89,8 +89,12 @@ export function keyFor(action) { const i = buttonsFor(action)[0]; return BTN_KEY
 export function padFamily(id) {
   const s = String(id || '').toLowerCase();
   if (!s) return 'generic';
-  if (/054c|playstation|dualsense|dualshock|ps[345]\b|wireless controller/.test(s)) return 'ps';
-  if (/045e|xbox|xinput|x-box|microsoft/.test(s)) return 'xbox';
+  // vendor ids first (they are exact), then names. "Xbox Wireless Controller" must not match the bare
+  // "Wireless Controller" that a DualShock 4 reports, so Xbox names are tested before it.
+  if (/vendor: ?054c|^054c-/.test(s)) return 'ps';
+  if (/vendor: ?045e|^045e-/.test(s)) return 'xbox';
+  if (/xbox|xinput|x-box|microsoft/.test(s)) return 'xbox';
+  if (/playstation|dualsense|dualshock|ps[345]\b|wireless controller/.test(s)) return 'ps';
   return 'generic';
 }
 
@@ -108,7 +112,7 @@ export function detectedFamily() { return _detected; }
 export const FAMILY_NAME = { xbox: 'Xbox', ps: 'PlayStation', generic: 'Generic' };
 /** Short human name of a pad id ("DualSense Wireless Controller"), for the connect toast and the controller screen. */
 export function padName(id) {
-  let s = String(id || '').replace(/\s*\((?:STANDARD GAMEPAD\s*)?Vendor:.*\)\s*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim();
+  let s = String(id || '').replace(/\s*\([^)]*(?:STANDARD GAMEPAD|Vendor:)[^)]*\)\s*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim();
   if (!s) s = 'Controller';
   return s.length > 40 ? s.slice(0, 38) + '…' : s;
 }
