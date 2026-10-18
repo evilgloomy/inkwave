@@ -107,7 +107,16 @@ class MeshB {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    // shading normals: the head's are bent up + forward so a high sun lights the whole face (anime-style flat face
+    // light, like the sheets); the ink-line hull keeps the true normals so its width stays even
+    const sn = Float32Array.from(this.nrm);
+    for (let i = 0; i < this.n; i++) {
+      const y = this.pos[i * 3 + 1], k = sstep(0.985, 1.06, y) * 0.7;
+      if (k <= 0) continue;
+      const nx = sn[i * 3], ny = sn[i * 3 + 1] + k * 0.75, nz = sn[i * 3 + 2] + k * 0.3, l = Math.hypot(nx, ny, nz) || 1;
+      sn[i * 3] = nx / l; sn[i * 3 + 1] = ny / l; sn[i * 3 + 2] = nz / l;
+    }
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
     g.setAttribute('aBase', new THREE.Float32BufferAttribute(this.base, 3));
     g.setAttribute('aMark', new THREE.Float32BufferAttribute(this.mark, 4));
     g.setAttribute('aTeam', new THREE.Float32BufferAttribute(this.team, 3));
@@ -117,7 +126,8 @@ class MeshB {
     g.setIndex(this.idx);
     g.computeBoundingSphere();
     const l = new THREE.BufferGeometry();
-    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) l.setAttribute(k, g.getAttribute(k));
+    l.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
+    for (const k of ['position', 'skinIndex', 'skinWeight']) l.setAttribute(k, g.getAttribute(k));
     l.setIndex(this.lineIdx); l.boundingSphere = g.boundingSphere;
     return { body: g, line: l, tris: this.idx.length / 3, lineTris: this.lineIdx.length / 3 };
   }

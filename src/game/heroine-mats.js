@@ -9,7 +9,8 @@ let _ramp = null;
 export function toonRamp() {
   if (_ramp) return _ramp;
   const n = 16, d = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) { const v = i < 9 ? 128 : 255; d.set([v, v, v, 255], i * 4); }
+  // one hard cel step: shadow only past the terminator, in a light tone like the sheets' single cel shadow
+  for (let i = 0; i < n; i++) { const v = i < 6 ? 172 : 255; d.set([v, v, v, 255], i * 4); }
   _ramp = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat);
   _ramp.minFilter = _ramp.magFilter = THREE.NearestFilter; _ramp.generateMipmaps = false; _ramp.needsUpdate = true;
   return _ramp;
@@ -79,6 +80,10 @@ const FCOLOR = /* glsl */`
 `;
 const FOPAQUE = /* glsl */`
 {
+  // cel fill: pull the shaded colour toward the flat base colour at (a bit above) the light level actually reaching
+  // it, so fills read like the sheets' flat paint without lighting the heroine up on a dusk stage
+  float iwLit = dot(outgoingLight, vec3(0.3333)) / (dot(diffuseColor.rgb, vec3(0.3333)) + 0.002);
+  outgoingLight = mix(outgoingLight, diffuseColor.rgb * clamp(iwLit * 1.3, 0.0, 1.04), 0.5);
   // cream rim light on the lit side (cel: one hard step), glowing eyes, hit flash
   vec3 iwV = normalize(vViewPosition);
   float iwF = 1.0 - clamp(dot(normal, iwV), 0.0, 1.0);
@@ -99,7 +104,7 @@ export function makeToonMaterial(u) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOLOR)
       .replace('#include <opaque_fragment>', FOPAQUE + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'iw-toon-1';
+  m.customProgramCacheKey = () => 'iw-toon-2';
   return m;
 }
 
