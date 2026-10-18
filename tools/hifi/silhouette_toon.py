@@ -8,7 +8,8 @@ warnings.filterwarnings('ignore')
 from PIL import Image
 from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from compose_v4 import ART, PANELS, ART_PPM, ART_GROUND, to_art_scale
+import compose_v4 as CV
+from compose_v4 import to_art_scale
 
 VIEWS = ('front', 'q34', 'side')
 
@@ -20,8 +21,8 @@ def clean(m):
 
 
 def art_mask(v):
-    x0, x1 = PANELS[v]; a = np.asarray(Image.open(ART).convert('RGB')).astype(int)[:720, x0:x1]
-    return clean(np.abs(a - 233).sum(2) > 40)
+    x0, x1 = CV.PANELS[v]; a = np.asarray(Image.open(CV.ART).convert('RGB')).astype(int)[:720, x0:x1]
+    return clean(np.abs(a - CV.ART_BG).sum(2) > 40)
 
 
 def render_mask(d, v):
@@ -31,8 +32,8 @@ def render_mask(d, v):
 
 def place(m, W=420):
     ys, xs = np.nonzero(m); g = ys.max()
-    k = (ys > g - 0.20 * ART_PPM) & (ys < g - 0.04 * ART_PPM); cx = xs[k].mean()
-    out = np.zeros((720, W), bool); ys2, xs2 = ys + (ART_GROUND - g), np.round(xs + W / 2 - cx).astype(int)
+    k = (ys > g - 0.20 * CV.ART_PPM) & (ys < g - 0.04 * CV.ART_PPM); cx = xs[k].mean()
+    out = np.zeros((720, W), bool); ys2, xs2 = ys + (CV.ART_GROUND - g), np.round(xs + W / 2 - cx).astype(int)
     ok = (ys2 >= 0) & (ys2 < 720) & (xs2 >= 0) & (xs2 < W); out[ys2[ok], xs2[ok]] = True
     return out
 
@@ -54,9 +55,9 @@ def report(d, profile=False, png=None):
         if profile:
             print(f'-- {v}: height  art  render  diff (m)   [extents]')
             for h in np.arange(0.1, 1.0, 0.05):
-                r = int(round(ART_GROUND - h * ART_PPM))
+                r = int(round(CV.ART_GROUND - h * CV.ART_PPM))
                 def ext(M):
-                    xs = np.nonzero(M[r])[0]; return ((xs.min() - 210) / ART_PPM, (xs.max() - 210) / ART_PPM) if len(xs) else (0, 0)
+                    xs = np.nonzero(M[r])[0]; return ((xs.min() - 210) / CV.ART_PPM, (xs.max() - 210) / CV.ART_PPM) if len(xs) else (0, 0)
                 a, e = ext(Ab), ext(Eb)
                 print(f'   {h:4.2f}  {a[1]-a[0]:.3f}  {e[1]-e[0]:.3f}  {(e[1]-e[0])-(a[1]-a[0]):+.3f}  art[{a[0]:+.3f},{a[1]:+.3f}] r[{e[0]:+.3f},{e[1]:+.3f}]')
     if png: Image.fromarray(np.concatenate(tiles, 1)).save(png)

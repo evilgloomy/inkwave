@@ -5,9 +5,22 @@ Renders are the orthographic outputs of chloe_asset.py (900 px over 1.55 m, cent
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 
-ART = 'concepts/chloe/round2/chloe_2d_outfit_A_cardigan_skirt.jpg'
-PANELS = dict(front=(40, 362), q34=(362, 662), side=(662, 962), back=(962, 1262))
-ART_PPM = 594 / 1.45; ART_GROUND = 655
+# per-heroine turnaround reference: image, view panel columns, px per metre (her 1.45 m figure), ground row, bg grey
+REFS = {
+    'chloe': dict(art='concepts/chloe/round2/chloe_2d_outfit_A_cardigan_skirt.jpg',
+                  panels=dict(front=(40, 362), q34=(362, 662), side=(662, 962), back=(962, 1262)), ppm=594 / 1.45, ground=655, bg=233),
+}
+HERO = 'chloe'
+ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
+
+
+def set_hero(h):
+    """Point every sheet helper (and silhouette_toon) at a heroine's turnaround reference."""
+    global HERO, ART, PANELS, ART_PPM, ART_GROUND, ART_BG
+    R = REFS[h]; HERO = h; ART, PANELS, ART_PPM, ART_GROUND, ART_BG = R['art'], R['panels'], R['ppm'], R['ground'], R.get('bg', 233)
+
+
+set_hero(os.environ.get('HERO', 'chloe'))
 
 
 def font(sz):
@@ -21,6 +34,16 @@ def to_art_scale(im, ortho=1.55, cy=0.74, w=320, h=720):
     s = ART_PPM / (im.width / ortho)
     r = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     ground = (im.height / 2 + cy * im.width / ortho) * s
+    out = Image.new('RGB', (w, h), (233, 233, 233))
+    out.paste(r, (round(w / 2 - r.width / 2), round(ART_GROUND - ground)))
+    return out
+
+
+def engine_to_art(im, w=320, h=720):
+    """tools/hifi/apose.mjs full frame (1000 px/m, x −0.5…0.5, y −0.05…1.55 m) → the sheet's px/m, ground on its row."""
+    ppm = im.width / 1.0; s = ART_PPM / ppm
+    r = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    ground = (1.55 * ppm) * s
     out = Image.new('RGB', (w, h), (233, 233, 233))
     out.paste(r, (round(w / 2 - r.width / 2), round(ART_GROUND - ground)))
     return out
@@ -123,7 +146,31 @@ def review_sheet(cols, out, title, views=('front', 'q34', 'side'), sil=True):
     sheet.save(out); print('wrote', out, sheet.size)
 
 
+def turnaround(toon_dir, eng_dir, eng_prefix, out, title, name='model', views=('front', 'q34', 'side', 'back'),
+               poses=('arms_up', 'squat', 'run')):
+    """Final turnaround: rows art | Blender toon | engine (in-game shader) per view, then the deformation poses."""
+    W = 320; rows = [('art', lambda v: art_panel(v)),
+                     (f'{name} Blender toon', lambda v: to_art_scale(Image.open(os.path.join(toon_dir, f'toon_{v}.png')).convert('RGB'))),
+                     (f'{name} in engine', lambda v: engine_to_art(Image.open(os.path.join(eng_dir, f'{eng_prefix}_{v}.png')).convert('RGB')))]
+    width = W * len(views) * len(rows)
+    top = Image.new('RGB', (width, 720), (233, 233, 233))
+    for i, v in enumerate(views):
+        for j, (lab, fn) in enumerate(rows):
+            top.paste(label(fn(v), f'{lab} {v}'), ((i * len(rows) + j) * W, 0))
+    P = 360; pr = Image.new('RGB', (width, P + 10), (233, 233, 233)); x = 0
+    for pn in poses:
+        for v in ('front', 'q34', 'side'):
+            pth = os.path.join(toon_dir, f'pose_{pn}_{v}.png')
+            if os.path.exists(pth): pr.paste(label(Image.open(pth).convert('RGB').resize((P, P), Image.LANCZOS), f'{pn} {v}', sz=15), (x, 5)); x += P
+    sheet = Image.new('RGB', (width, 40 + 720 + 30 + P + 20), (245, 245, 245))
+    label(sheet, title, (10, 8), 20); sheet.paste(top, (0, 40))
+    label(sheet, 'deformation check (Blender toon, rigged poses)', (10, 40 + 720 + 6), 18); sheet.paste(pr, (0, 40 + 720 + 30))
+    sheet.save(out); print('wrote', out, sheet.size)
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'turnaround':
+        turnaround(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6], name=sys.argv[7] if len(sys.argv) > 7 else 'model')
     if sys.argv[1] == 'v4c':
         review_sheet([('v4b', sys.argv[2]), ('v4c', sys.argv[3])], sys.argv[4],
                      'Chloe outfit A — v4c rounder chibi body: art | v4b | v4c (Blender toon render, EEVEE + Freestyle ink); '
