@@ -29,6 +29,12 @@ import * as cargoLayout from './cargo/layout.js';
 import * as cargoProps from './cargo/props.js';
 import * as cargoSurfaces from './cargo/surfaces.js';
 import * as cargoMurals from './cargo/murals.js';
+import * as harbourLayout from './harbour/layout.js';
+import * as harbourProps from './harbour/props.js';
+import * as harbourMurals from './harbour/murals.js';
+import * as rainlineLayout from './rainline/layout.js';
+import * as rainlineProps from './rainline/props.js';
+import * as rainlineMurals from './rainline/murals.js';
 
 // STAGES[id] = { LAYOUT, register, PLACEMENTS, SURF, SURFACES, drawMurals } (missing pieces are simply absent)
 export const STAGES = {
@@ -39,5 +45,7 @@ export const STAGES = {
   lockgate: { ...lockgateLayout, ...lockgateProps, ...lockgateSurfaces, ...lockgateMurals },
   terraces: { ...terracesLayout, ...terracesProps, ...terracesSurfaces, ...terracesMurals },
   cargo: { ...cargoLayout, ...cargoProps, ...cargoSurfaces, ...cargoMurals },
+  harbour: { ...harbourLayout, ...harbourProps, ...harbourMurals },
+  rainline: { ...rainlineLayout, ...rainlineProps, ...rainlineMurals },
 };
 export const STAGE_IDS = Object.keys(STAGES);

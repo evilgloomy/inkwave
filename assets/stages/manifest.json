@@ -79,5 +79,25 @@
       "sm": "assets/stages/cargo-dusk-sm.webp"
     }
   },
-  "generated": "2026-09-27T20:11:01.803Z"
+  "generated": "2026-09-27T20:11:01.803Z",
+  "harbour": {
+    "day": {
+      "src": "assets/stages/harbour-day.webp",
+      "sm": "assets/stages/harbour-day-sm.webp"
+    },
+    "dusk": {
+      "src": "assets/stages/harbour-dusk.webp",
+      "sm": "assets/stages/harbour-dusk-sm.webp"
+    }
+  },
+  "rainline": {
+    "day": {
+      "src": "assets/stages/rainline-day.webp",
+      "sm": "assets/stages/rainline-day-sm.webp"
+    },
+    "dusk": {
+      "src": "assets/stages/rainline-dusk.webp",
+      "sm": "assets/stages/rainline-dusk-sm.webp"
+    }
+  }
 }

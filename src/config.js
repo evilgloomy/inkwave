@@ -13,6 +13,18 @@ export const TEAM_PALETTES = [
   { id: 'lime-magenta', a: '#a6f01a', b: '#e02cd8', names: ['Lime', 'Magenta'] },
 ];
 // Used instead when settings.colorblind is on (yellow vs blue is safe for all common CVD types).
+// Per-stage ink palette filter: a MAPS entry's `dropPalettes` (palette ids) takes those pairs out of that stage's
+// rotation (scenery too close to a team hue). Stages without the field keep the full list, untouched.
+export const mapPalettes = (map) => (map && map.dropPalettes && map.dropPalettes.length ? TEAM_PALETTES.filter((p) => !map.dropPalettes.includes(p.id)) : TEAM_PALETTES);
+// A fixed palette (an online room's) on a stage that drops it: the next allowed pair in list order — deterministic, so
+// every client of a room lands on the same colours. Returns p unchanged wherever it is allowed.
+export function paletteForMap(p, map) {
+  const ok = mapPalettes(map);
+  if (!p || ok.includes(p) || !ok.length) return p;
+  const i = TEAM_PALETTES.indexOf(p);
+  for (let k = 1; k <= TEAM_PALETTES.length; k++) { const q = TEAM_PALETTES[(i + k) % TEAM_PALETTES.length]; if (ok.includes(q)) return q; }
+  return p;
+}
 export const COLORBLIND_PALETTE = { id: 'cb-yellow-blue', a: '#ffd21a', b: '#2a52ff', names: ['Sun', 'Sea'] };
 
 export const TEAM_NAMES = ['Alpha', 'Bravo'];
@@ -520,6 +532,9 @@ export const MAPS = [
   { id: 'crossmarket', name: 'Crossroads Market', blurb: 'Narrow shop streets and an iron gallery close in on the glass Market Hall, where the No. 3 tram waits under the clock.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
   { id: 'lockgate', name: 'Lockgate Canals', blurb: 'Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
   { id: 'terraces', name: 'Terrace Heights', blurb: 'A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
+  // new stages (src/world/stages/<id>): the display name + blurb live only here — rename a stage on this line
+  { id: 'harbour', name: 'Harbour Steps', blurb: 'Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, dropPalettes: ['aqua-cherry'] },
+  { id: 'rainline', name: 'Rainline Junction', blurb: 'A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley.', theme: 'night', times: { day: 'night', dusk: 'sunset' }, dropPalettes: ['tangerine-cobalt', 'aqua-cherry'] },
   // (src/world/stages/cargo, ported from PR #8's rebuilt Kelpline) — online only, humans only, never a Boss Battle
   { id: 'cargo', name: 'Cargo Terminal', blurb: 'A container terminal at shift change: a gantry crane straddles the pier between two moored box ships.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, onlineOnly: true, noBots: true, noBoss: true },
 ];
@@ -599,6 +614,7 @@ export const DEFAULT_SETTINGS = {
   fpsCap: 0,                // frame rate limit: 0 = match the display (120 on ProMotion Macs), else 60 / 30
   master: 0.8, music: 0.6, sfx: 0.85,
   colorblind: false,
+  stageSkin: 'base',        // stage skin (src/world/skins.js): 'base' | 'shiba'
   minimap: true,
   matchLength: 180,
   lastMode: 'turf',         // battle mode last picked on the stage select: 'turf' | 'zones'

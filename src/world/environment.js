@@ -3,7 +3,7 @@
 // pier pilings + dock details hugging the deck, and far scenery (skyline, port cranes, lighthouse, islands, bridge,
 // ferris wheel, sailboats, buoys, gulls). All far scenery fades into the sky with a sky-matched aerial haze.
 //
-// const env = new Environment(renderer, scene, { bounds, theme: 'day'|'sunset'|'golden', shadowSize, footprint })
+// const env = new Environment(renderer, scene, { bounds, theme: 'day'|'sunset'|'golden'|'night', shadowSize, footprint })
 //   footprint (optional): array of deck rects = the deck slab's XZ outline (default [bounds]). Each rect is either an
 //   axis-aligned {minX,maxX,minZ,maxZ} or an oriented rect {cx,cz,hx,hz,ax,az} (centre, half extents along its local
 //   axes, local x axis (ax,az) unit; local z = (−az,ax)) — slabs turned about Y (obox). Internally every rect carries
@@ -76,6 +76,29 @@ const THEMES = {
     },
     // marina stages at dusk (Halyard): ink-blue channels, near-black under the decks, orange caustics off the low sun
     marina: { channel: '#132140', shade: '#04060d', calm: 0.55, lap: 1.0, caustic: 1.7, wet: 0.55 },
+  },
+  // night (Rainline Junction): a cool moon key over an indigo sky with a violet city glow on the horizon; the hemisphere
+  // + IBL fill is kept high so floors stay mid-tone and team ink reads; signage / lamps / lit windows run at full
+  // night (1) and bloom over a lower threshold. "Rain" is the wet look of the stage's own surfaces, not particles.
+  night: {
+    sunAz: 140, sunEl: 38,
+    sunColor: '#bccbee', sunIntensity: 4.2, skySun: 0.9,
+    hemiSky: '#8a98cc', hemiGround: '#7f6c92', hemiGroundK: 1.9, hemiIntensity: 2.7, envK: 1.25,
+    zenith: '#141a2c', skyMid: '#232a48', horizon: '#2e3550', ground: '#1c2033',
+    horizonGlow: '#8a4a9a', horizonGlowK: 0.42, glowColor: '#b9c6f0',
+    glow: [700, 1.2, 4.0, 0.22],
+    sunDisk: '#eef2ff', sunDiskK: 7, sunRadius: 1.1,
+    cloudLit: '#5c6690', cloudLitK: 0.55, cloudShade: '#1a1f33', cloud: [0.36, 1.0, 0.7, 0.4],
+    seaDeep: '#0a1324', seaShallow: '#1a3048', seaCrest: '#4f6f9c', foam: '#c8d4ee',
+    seaAmbientK: 0.45, sunSpec: 0.8, waveStrength: 0.8,
+    haze: [1 / 900, 0.9, 200],
+    fog: [25, 700],
+    night: 1,
+    grade: {
+      uExposure: 1.45, uSat: 1.08, uVib: 0.14, uContrast: 1.04, uLift: 0.035, uVignette: 0.3, uShadowTint: [0.92, 0.97, 1.14], uHighTint: [1.02, 1.0, 1.0],
+      bloom: [0.75, 0.62, 1.15],   // neon, holograms and lamps bloom; the moonlit scenery stays under the threshold
+    },
+    marina: { channel: '#0b1530', shade: '#03050b', calm: 0.55, lap: 1.0, caustic: 0.6, wet: 0.75 },
   },
   // Halyard Marina: late afternoon. Warm low sun from the west (−X, over the islands) side-lights both lanes the same way
   // (fair to both teams: nobody spawns facing it), cool sky fill in the long shadows, warm haze, and the sheltered
@@ -1494,6 +1517,7 @@ export class Environment {
     this._buildScenery();
     this._buildLife();
     scene.fog = new THREE.Fog(this.fogColor, 70, 1500);
+    this.themeOverrides = opts.themeOverrides || null;
     this.setTheme(opts.theme || 'day');
   }
 
@@ -3009,8 +3033,14 @@ export class Environment {
     this._syncDeckShading();
   }
 
+  // Per-stage look overrides (a stage skin's lighting, skins.js): { <theme name>: { THEMES key: value } }, merged over
+  // the preset on every setTheme. Colours only by convention; gameplay never reads the theme.
+  setThemeOverrides(o) { this.themeOverrides = o || null; }
+
   setTheme(name) {
-    const T = THEMES[name] || THEMES.day;
+    const T0 = THEMES[name] || THEMES.day;
+    const O = this.themeOverrides && this.themeOverrides[THEMES[name] ? name : 'day'];
+    const T = O ? { ...T0, ...O } : T0;
     const r0 = this.renderer;
     this.theme = THEMES[name] ? name : 'day';
     const U = this.U;

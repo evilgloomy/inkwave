@@ -48,4 +48,14 @@ export const ZONE_DEFS = {
     center: [{ poly: rect(-8, 8, -6, 6), y0: 1.0, y1: 1.4 }],
     side: { poly: [[14.4, -27.1], [20, -22.5], [20, -15.2], [14.4, -10.6]], y0: -0.3, y1: 0.4 },
   },
+  // Harbour Steps: the tram street round the tram (both stop islands); terrace 2 on the hillside
+  harbour: {
+    center: [{ poly: rect(-12, 12, -5, 5), y0: -0.4, y1: 0.3 }],
+    side: { poly: rect(16, 28, -26, -15), y0: 2.2, y1: 2.8 },
+  },
+  // Rainline Junction: the Skyway Station platform; Alpha's helipad
+  rainline: {
+    center: [{ poly: rect(-12, 12, -2.6, 2.6), y0: 3.0, y1: 3.6 }],
+    side: { poly: rect(18, 27, -20, -10), y0: 3.8, y1: 4.4 },
+  },
 };

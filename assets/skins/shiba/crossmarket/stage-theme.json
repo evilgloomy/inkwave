@@ -1,0 +1,217 @@
+{
+ "stage": "crossmarket",
+ "displayName": "ShibaOS Market",
+ "blurb": "Narrow shop streets and an iron gallery close in on the glass Market Hall, where the Shiba tram waits under the clock.",
+ "lighting": {
+  "day": {
+   "sunColor": "#ffd9ae",
+   "zenith": "#4a6f9c",
+   "skyMid": "#86a6c4",
+   "horizon": "#e6d6c2",
+   "ground": "#6f8590",
+   "seaDeep": "#2e5560",
+   "seaShallow": "#4a7f86",
+   "seaCrest": "#7fb9c4",
+   "foam": "#f2ece4",
+   "cloudShade": "#a3abbd"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#ebe3d4",
+  "trim": "#efe9de",
+  "roof": "#b5835c",
+  "metal": "#45403d",
+  "wood": "#b08a64",
+  "foliage": "#6b8a5e",
+  "water": "#6fa3ab",
+  "accentA": "#cf9f9f",
+  "accentB": "#6f9ea6",
+  "lamp": "#ffd9a0",
+  "stone": "#e0d4be",
+  "glass": "#3e4b52",
+  "blossom": "#e2bfc2",
+  "tram": "#c9a27c"
+ },
+ "surfaces": {
+  "setts": {
+   "tint": "#a99e92"
+  },
+  "ashlar": {
+   "tint": "#cdbfa6"
+  },
+  "tramway": {
+   "tint": "#9a9189"
+  }
+ },
+ "paletteK": {
+  "iron": "#45403d",
+  "ironDk": "#302c2a",
+  "ironLt": "#6a6460",
+  "gold": "#c4a36e",
+  "goldDk": "#977b50",
+  "black": "#2e2b2a",
+  "frame": "#efe9de",
+  "frameDk": "#dad1c2",
+  "glass": "#3e4b52",
+  "glassLt": "#5b6c74",
+  "glassWarm": "#4f483d",
+  "lit": "#ffd9a0",
+  "stone": "#e0d4be",
+  "stoneDk": "#c0b298",
+  "stoneLt": "#ebe3d4",
+  "mortar": "#d6cdbd",
+  "brickDk": "#8c6450",
+  "slate": "#a8765a",
+  "slateDk": "#8c624b",
+  "tile": "#b5835c",
+  "tileDk": "#956a4b",
+  "lead": "#8a817b",
+  "zinc": "#9c9fa0",
+  "verdigris": "#86aeb3",
+  "chim": "#b08068",
+  "pot": "#ad7c62",
+  "gutter": "#45403d",
+  "canvas": "#ece4d4",
+  "red": "#b87a72",
+  "green": "#6f8c72",
+  "blue": "#6a8c9a",
+  "ochre": "#c4a06a",
+  "plum": "#8a6670",
+  "teal": "#6f9ea6",
+  "wood": "#b08a64",
+  "woodDk": "#87674a",
+  "woodLt": "#cfb48f",
+  "bread": "#bf9466",
+  "breadDk": "#93704e"
+ },
+ "sceneryGroupsToK": {
+  "walls": [
+   "stoneLt",
+   "canvas",
+   "mortar"
+  ],
+  "trim": [
+   "frame",
+   "frameDk"
+  ],
+  "roof": [
+   "tile",
+   "tileDk",
+   "slate",
+   "slateDk",
+   "lead",
+   "zinc",
+   "chim",
+   "pot"
+  ],
+  "metal": [
+   "iron",
+   "ironDk",
+   "ironLt",
+   "gutter",
+   "black",
+   "gold",
+   "goldDk"
+  ],
+  "wood": [
+   "wood",
+   "woodDk",
+   "woodLt",
+   "bread",
+   "breadDk"
+  ],
+  "foliage": [
+   "(scenery.js #4f8a45 -> #6b8a5e)",
+   "green"
+  ],
+  "water": [
+   "(fountain / sea)"
+  ],
+  "accentA": [
+   "red",
+   "plum",
+   "(awnings, sakura)"
+  ],
+  "accentB": [
+   "teal",
+   "blue",
+   "verdigris"
+  ],
+  "lamp": [
+   "lit",
+   "ochre"
+  ],
+  "stone": [
+   "stone",
+   "stoneDk",
+   "brickDk"
+  ],
+  "glass": [
+   "glass",
+   "glassLt",
+   "glassWarm"
+  ],
+  "tram": [
+   "(tram.js livery: was bistro green #3f6b55 -> toasted-orange cream)"
+  ]
+ },
+ "inkPairs": {
+  "drop": [
+   "tangerine/cobalt",
+   "aqua/cherry"
+  ],
+  "keep": [
+   "lemon/grape",
+   "lime/magenta",
+   "bubblegum/mint"
+  ],
+  "why": "toasted orange #d9853b sits within 15 deg of tangerine #ff8a14; aqua / cherry fight the sky teal and sakura brand accents"
+ },
+ "murals": {
+  "4": {
+   "file": "murals/crossmarket_mural_04_480x580.png",
+   "w": 480,
+   "h": 580
+  },
+  "5": {
+   "file": "murals/crossmarket_mural_05_500x520.png",
+   "w": 500,
+   "h": 520
+  },
+  "6": {
+   "file": "murals/crossmarket_mural_06_480x580.png",
+   "w": 480,
+   "h": 580
+  },
+  "7": {
+   "file": "murals/crossmarket_mural_07_512x96.png",
+   "w": 512,
+   "h": 96
+  }
+ },
+ "_notes": "lighting.day overrides the golden preset this stage uses for its day slot (config.js MAPS theme: golden); the schema only names day/sunset.",
+ "_paths": "file paths are relative to this folder (assets/skins/shiba/<stage>/)",
+ "bannerFaces": [
+  {
+   "tag": "spawn-terrace-body",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

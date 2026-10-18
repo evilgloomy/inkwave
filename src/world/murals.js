@@ -9,6 +9,7 @@
 //   fx    [weather, chip]      how much the surface's paint mottling shows through / its chips + peeling cut the mural
 import * as THREE from 'three';
 import { STAGES } from './stages/index.js';
+import { stageTheme, activeSkin } from './skins.js';
 
 const W = 2048, RH = 256, ROWS = 4, H = 2048;
 const NAVY = '#27304d', CORAL = '#ec7a6b', TEAL = '#3fa8a2', MUSTARD = '#eec35c', CREAM = '#fbf5e8', SKY = '#7cc6e6';
@@ -55,11 +56,19 @@ export async function createMuralTexture(stageId = 'halyard') {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   const rect = (r) => [r.x / W, r.w / W, 1 - (r.y + r.h) / H, r.h / H];
   const kit = { font, fontB, NAVY, CORAL, TEAL, MUSTARD, CREAM, SKY, squid, blob };
-  let cur = null;
-  // (re)draw the stage region for `id` and rebuild the placement table; call before building the level material
+  let cur = null, bannerSkinned = false;
+  // (re)draw the stage region for `id` and rebuild the placement table; call before building the level material.
+  // A stage skin (skins.js, loaded beforehand with ensureStageTheme) can swap any slot's art for a PNG and strip 0 for
+  // its banner; whatever it does not cover keeps the code-drawn art.
   tex.userData.setStage = (id) => {
-    if (id === cur) return;
-    cur = id;
+    const theme = stageTheme(id);
+    const key = `${id}|${theme ? activeSkin() : 'base'}`;
+    if (key === cur) return;
+    cur = key;
+    // strip 0: the skin's banner, or the original INKWAVE banner back
+    const banner = theme && theme.bannerImg;
+    if (banner) { g.clearRect(0, 0, W, RH); g.drawImage(banner, 0, 0, W, RH); bannerSkinned = true; }
+    else if (bannerSkinned) { g.clearRect(0, 0, W, RH); drawBanner(g, 0, font); bannerSkinned = false; }
     g.clearRect(STAGE_R.x, STAGE_R.y, STAGE_R.w, STAGE_R.h);
     const murals = [0, 1, 2, 3].map((k) => ({ rect: [0, 1, 1 - (k + 1) * RH / H, RH / H], place: [0, -8, 0, 0], fx: [0, 0] }));
     let list = [];
@@ -67,6 +76,7 @@ export async function createMuralTexture(stageId = 'halyard') {
       g.save(); g.beginPath(); g.rect(STAGE_R.x, STAGE_R.y, STAGE_R.w, STAGE_R.h); g.clip();
       list = (STAGE_MURALS[id] && STAGE_MURALS[id](g, { ...STAGE_R }, kit)) || [];
     } catch (e) { console.error('[inkwave] stage murals failed', id, e); } finally { g.restore(); }
+    if (theme && theme.muralImgs) drawSkinMurals(g, list, theme.muralImgs);
     for (const m of list) {
       if (!(m.id >= 4 && m.id <= 11)) { console.warn('[inkwave] mural id out of range (4…11)', id, m.id); continue; }
       murals[m.id] = { rect: rect(m), place: m.place || [0, m.m[0], 0, m.m[1]], fx: m.fx || [0.85, 1] };
@@ -76,6 +86,21 @@ export async function createMuralTexture(stageId = 'halyard') {
   };
   tex.userData.setStage(stageId);
   return tex;
+}
+
+// Skin murals: each PNG replaces its slot's art inside the slot's atlas rect (the rect + placement on the face come from
+// the stage's own drawMurals table, so a skin can only re-paint, never move a mural). A PNG of another size is fitted
+// into the rect (the asset kit delivers them at the exact slot size with a 3 % transparent margin).
+function drawSkinMurals(g, list, imgs) {
+  for (const m of list) {
+    const im = imgs[m.id] || imgs[String(m.id)];
+    if (!im) continue;
+    g.save();
+    g.beginPath(); g.rect(m.x, m.y, m.w, m.h); g.clip();
+    g.clearRect(m.x, m.y, m.w, m.h);
+    g.drawImage(im, m.x, m.y, m.w, m.h);
+    g.restore();
+  }
 }
 
 function blob(g, x, y, r, seed, color) {

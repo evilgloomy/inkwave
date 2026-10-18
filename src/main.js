@@ -9,15 +9,17 @@ import { padifyPrompt } from './ui/pad-prompts.js';
 import { TouchControls, shouldUseTouch, isTouchDevice } from './core/touch.js';
 import { mapTheme,
   DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
-  MAPS, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
+  MAPS, mapPalettes, paletteForMap, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
 } from './config.js';
 import { Level } from './world/level.js';
 import { MAP_LAYOUTS } from './world/maps.js';
+import { STAGES } from './world/stages/index.js';
 import { PaintSystem } from './world/paint.js';
 import { createLevelMaterial, setLevelLamps } from './world/levelMaterial.js';
 import { SwimWake } from './fx/swimWake.js';
 import { Decor } from './world/decor.js';
 import { createMuralTexture } from './world/murals.js';
+import { setActiveSkin, activeSkin, preloadSkin, ensureStageTheme, lightingOverrides, skinLayout, applyStagePalette, applyStageNames } from './world/skins.js';
 import { layoutThumbSVG } from './world/mapThumb.js';
 import { dressingFor } from './world/dressing.js';
 import { inMode, layoutFor, variantKey } from './world/variants.js';
@@ -229,6 +231,10 @@ class Game {
       loadModule('./audio/audio.js', true), loadModule('./audio/music.js', true),
     ]);
     this.CharacterClass = charMod.Character;
+    // stage skin (skins.js): ?skin= wins over the setting; its themes load before the first stage is built
+    setActiveSkin(params.get('skin') || this.settings.stageSkin || 'base');
+    try { await preloadSkin(); } catch (e) { console.warn('[inkwave] skin failed to load', e); setActiveSkin('base'); }
+    applyStageNames(MAPS);
     try { this.PropKit = (await import('./world/props.js')).PropKit; } catch (e) { console.error('[inkwave] prop kit failed to load', e); this.PropKit = null; }
     G.audio = audioMod.audio; G.music = musicMod.music;
     await progress(0.15, 'Building the plaza…');
@@ -250,7 +256,8 @@ class Game {
     this.zoneMarks = new ZoneMarks(scene);   // Zone Control ground markings: build / clear themselves on 'match:state'
     await progress(0.4, 'Filling the harbor…');
     const B = G.level.bounds;
-    G.env = new envMod.Environment(G.renderer, scene, { bounds: B, theme: this.theme, shadowSize: q.shadowSize, footprint: this._footprint(G.level), forceDeckField: this.touchMode });
+    this._lookKey = this.theme + '|' + JSON.stringify(lightingOverrides(map.layout || map.id, map.times) || null);
+    G.env = new envMod.Environment(G.renderer, scene, { bounds: B, theme: this.theme, themeOverrides: lightingOverrides(map.layout || map.id, map.times), shadowSize: q.shadowSize, footprint: this._footprint(G.level), forceDeckField: this.touchMode });
     if (G.env.envMap) scene.environment = G.env.envMap;
     // sky-fill balance (scene.environmentIntensity, hemisphere) + per-theme exposure are the environment theme's job
     // (Environment.setTheme), so a stage/time looks the same booted into or switched to mid-session
@@ -357,7 +364,8 @@ class Game {
     const scene = G.scene;
     const layoutId = map.layout || map.id;
     const worldKey = variantKey(layoutId, MAP_LAYOUTS[layoutId], dressingFor(layoutId), mode);
-    if (this.worldKey === worldKey) { this.mapDef = map; return; }
+    if (this.worldKey === worldKey && this.worldSkin === activeSkin()) { this.mapDef = map; return; }
+    await ensureStageTheme(layoutId);   // (no-op for the base skin / a stage the skin does not cover)
     // the rebuild awaits (lightmap fetch) between swapping G.level and G.paint: hold the simulation until every
     // stage-dependent system matches, or a frame in between raycasts the new level and samples the old paint atlas
     this._building = true;
@@ -369,8 +377,9 @@ class Game {
     if (this.decor) { scene.remove(this.decor.group); }
     if (this.props) { this.props.dispose?.(); this.props = null; }
     G.paint?.dispose();
-    this.layoutId = layoutId; this.worldKey = worldKey;
+    this.layoutId = layoutId; this.worldKey = worldKey; this.worldSkin = activeSkin();
     this.mapDef = map;
+    applyStagePalette(layoutId);   // stage skin: the prop pack's palette (or its originals back) before props build
     const q = QUALITY[this.settings.quality] || QUALITY.high;
     // set dressing first: solid props hand back collision boxes that become part of the level (physics, nav, paint)
     const colliders = [];
@@ -385,7 +394,7 @@ class Game {
         this.props.build();
       } catch (e) { console.error('[inkwave] props failed', e); this.props = null; }
     }
-    const level = (G.level = new Level(layoutFor(MAP_LAYOUTS[layoutId], mode), colliders));
+    const level = (G.level = new Level(skinLayout(layoutId, layoutFor(MAP_LAYOUTS[layoutId], mode), STAGES[layoutId]?.SURF), colliders));
     G.physics = new Physics(level);
     const lightmap = await this._loadLightmap(level, worldKey);
     G.paint = new PaintSystem(G.renderer, level, { atlasSize: Math.max(512, Math.round(q.paintAtlas * this.memK)), maxDensity: q.paintAtlas >= 4096 ? 30 : 18 });
@@ -408,6 +417,19 @@ class Game {
     if (G.env?.rebuildForArena) G.env.rebuildForArena(level.bounds, this._footprint(level));
     else if (G.env?.setFootprint) G.env.setFootprint(this._footprint(level));
     if (G.teamColors[0]) this._setPalette(this.palette || this._pickPalette());
+  }
+
+  // Light the stage: environment theme + the stage skin's lighting overrides; re-applied only when either changed.
+  _applyLook(map, theme) {
+    const over = lightingOverrides(map.layout || map.id, map.times);
+    const key = theme + '|' + JSON.stringify(over || null);
+    if (key === this._lookKey) return;
+    this._lookKey = key;
+    this.theme = theme;
+    G.env.setThemeOverrides?.(over);
+    G.env.setTheme?.(theme);
+    if (G.env.envMap) G.scene.environment = G.env.envMap;
+    G.fx.setLighting?.(G.env.getSkyColors?.());
   }
 
   // Baked AO (tools/bake-ao.mjs). Applied only when the bake matches this exact layout.
@@ -456,8 +478,10 @@ class Game {
   _pickPalette() {
     if (this.settings.colorblind) return COLORBLIND_PALETTE;
     const room = G.net && G.net.state !== 'offline' && G.net.state !== 'error' && TEAM_PALETTES[G.net.lobby?.palette];
-    if (room) return room;
-    const p = TEAM_PALETTES[(Math.random() * TEAM_PALETTES.length) | 0];
+    if (room) return paletteForMap(room, this.mapDef);
+    // this stage's rotation (MAPS dropPalettes; every other stage: the full list, the same draw as before)
+    const pool = mapPalettes(this.mapDef);
+    const p = pool[(Math.random() * pool.length) | 0];
     return p;
   }
   paletteIndex() { const i = TEAM_PALETTES.indexOf(this.palette); return i >= 0 ? i : (Math.random() * TEAM_PALETTES.length) | 0; }
@@ -553,6 +577,11 @@ class Game {
     if ('master' in partial || 'music' in partial || 'sfx' in partial) this._applyAudioVolumes();
     if ('colorblind' in partial && G.mode !== 'match') this._setPalette(this._pickPalette());
     if ('padPrompts' in partial) setFamilyPref(partial.padPrompts);
+    // stage skin: load it, rename the stages; the next stage build (match / menu backdrop) wears it
+    if ('stageSkin' in partial) {
+      setActiveSkin(partial.stageSkin);
+      preloadSkin().then(() => { applyStageNames(MAPS); this.menus?.refresh?.(); }).catch((e) => console.warn('[inkwave] skin failed to load', e));
+    }
     // feel the new strength straight away (only fires while a pad is the device in use)
     if ('rumble' in partial && partial.rumble > 0) this.input?.rumble?.(0.5, 0.5, 140);
   }
@@ -861,12 +890,7 @@ class Game {
     await this._buildWorld(map, opts.mode);   // no-op when this stage (+ mode variant) is already built
     const theme = mapTheme(map, opts.time);
     this.time = opts.time === 'dusk' ? 'dusk' : 'day';
-    if (theme !== this.theme) {
-      this.theme = theme;
-      G.env.setTheme?.(theme);
-      if (G.env.envMap) G.scene.environment = G.env.envMap;
-      G.fx.setLighting?.(G.env.getSkyColors?.());
-    }
+    this._applyLook(map, theme);
     this._applyNight();   // after any stage rebuild too (new prop kit / decor)
     this.mapDef = map;
     this._setPalette(this._pickPalette());
@@ -953,15 +977,10 @@ class Game {
     await this._buildWorld(map, cfg.mode);   // no-op when this stage (+ mode variant) is already built
     const theme = mapTheme(map, cfg.time);
     this.time = cfg.time === 'dusk' ? 'dusk' : 'day';
-    if (theme !== this.theme) {
-      this.theme = theme;
-      G.env.setTheme?.(theme);
-      if (G.env.envMap) G.scene.environment = G.env.envMap;
-      G.fx.setLighting?.(G.env.getSkyColors?.());
-    }
+    this._applyLook(map, theme);
     this._applyNight();
     this.mapDef = map;
-    this._setPalette(this.settings.colorblind ? COLORBLIND_PALETTE : TEAM_PALETTES[cfg.palette] || TEAM_PALETTES[0]);
+    this._setPalette(this.settings.colorblind ? COLORBLIND_PALETTE : paletteForMap(TEAM_PALETTES[cfg.palette] || TEAM_PALETTES[0], map));
     const m = (this.match = G.match = new Match({
       attract: false, duration: cfg.duration, difficulty: cfg.difficulty, mode: cfg.mode, CharacterClass: this.CharacterClass, rig: this.rig, input: this.input,
       roster: cfg.roster, myId: G.net.myId, host: G.net.isHost, autopilot: params.has('autopilot'),
