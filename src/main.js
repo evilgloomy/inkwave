@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { G, on, emit, clamp, damp } from './core/ctx.js';
 import { Renderer } from './core/renderer.js';
 import { Input } from './core/input.js';
+import { setFamilyPref, onFamilyChange, onBindingsChange, padFamily, padName, FAMILY_NAME } from './core/padmap.js';
+import { refreshPadGlyphs } from './ui/ui-icons.js';
+import { padifyPrompt } from './ui/pad-prompts.js';
 import { TouchControls, shouldUseTouch, isTouchDevice } from './core/touch.js';
 import { mapTheme,
   DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
@@ -171,6 +174,12 @@ class Game {
     this.input = G.input = new Input(this.R.renderer.domElement);
     this.input.onKey = (e, repeat) => this._onKey(e, repeat);
     this.input.onUnlock = () => this._onPointerUnlock();
+    // controllers: glyph family follows the pad in use (or the settings override); hot-plug pauses a live round
+    setFamilyPref(this.settings.padPrompts);
+    onFamilyChange(() => refreshPadGlyphs(document));
+    onBindingsChange(() => refreshPadGlyphs(document));
+    this.input.onPadConnect = (gp) => this._onPadConnect(gp);
+    this.input.onPadDisconnect = (gp, info) => this._onPadDisconnect(gp, info);
     // On-screen controls. All their listeners are on `window` with geometric hit-testing (see core/touch.js), so the
     // layer itself is purely visual and never intercepts a menu tap.
     this.input.setTouchMode(this.touchMode);
@@ -543,6 +552,30 @@ class Game {
     if ('fullscreen' in partial && window.inkwaveNative) window.inkwaveNative.setFullScreen(!!partial.fullscreen);
     if ('master' in partial || 'music' in partial || 'sfx' in partial) this._applyAudioVolumes();
     if ('colorblind' in partial && G.mode !== 'match') this._setPalette(this._pickPalette());
+    if ('padPrompts' in partial) setFamilyPref(partial.padPrompts);
+    // feel the new strength straight away (only fires while a pad is the device in use)
+    if ('rumble' in partial && partial.rumble > 0) this.input?.rumble?.(0.5, 0.5, 140);
+  }
+
+  // ---- controller hot-plug ---------------------------------------------------------------------------------------
+  _onPadConnect(gp) {
+    const fam = padFamily(gp.id);
+    const lost = !!this._padLost;
+    this._padLost = false;
+    this.menus?.padLost?.(false);
+    this.menus?.toast?.(`${lost ? 'Controller reconnected' : 'Controller connected'} · ${padName(gp.id)} (${FAMILY_NAME[fam]})`, { kind: 'join', ms: 2600 });
+  }
+  _onPadDisconnect(gp, { wasActive, remaining }) {
+    const playingPad = wasActive && this.input.lastDevice === 'pad';
+    if (remaining > 0) { this.menus?.toast?.(`Controller disconnected · ${padName(gp.id)}`, { kind: 'leave', ms: 2600 }); return; }
+    if (!playingPad) { this.menus?.toast?.('Controller disconnected', { kind: 'leave', ms: 2600 }); return; }
+    // the only pad, and the one being played with: stop the round (an online match carries on underneath, as with
+    // ESC) and ask for it back. Keyboard + mouse still work; the prompt says so.
+    this._padLost = true;
+    this.input.lastDevice = 'kbm';
+    if (G.mode === 'match' && this.match && !this.match.paused && !this.menus?.current) this.pause();
+    if (this.menus?.current) this.menus.padLost?.(true);
+    else this.menus?.toast?.('Controller disconnected — reconnect it to keep playing', { kind: 'leave', ms: 4000 });
   }
   _applyAudioVolumes() { G.audio?.setVolumes?.({ master: this.settings.master, music: this.settings.music, sfx: this.settings.sfx }); }
 
@@ -1472,6 +1505,8 @@ class Game {
     if (!inp.pad) return;
     const pp = inp.padPressed;
     if (this.menus?.current) {
+      // the controller remapping screen is listening for "the next button": hand it over, and nothing else
+      if (this.menus.padCapture) { if (pp.size) this.menus.padCapture(Math.min(...pp)); return; }
       const nav = (d) => this.menus.nav?.(d);
       if (pp.has(12)) nav('up'); if (pp.has(13)) nav('down'); if (pp.has(14)) nav('left'); if (pp.has(15)) nav('right');
       if (pp.has(0)) nav('accept'); if (pp.has(1)) nav('back'); if (pp.has(2)) nav('alt');   // X: locker shuffle etc.
@@ -1484,9 +1519,9 @@ class Game {
         if (ly < -0.6) { nav('up'); this._stickT = 0.22; } else if (ly > 0.6) { nav('down'); this._stickT = 0.22; }
         else if (lx < -0.6) { nav('left'); this._stickT = 0.22; } else if (lx > 0.6) { nav('right'); this._stickT = 0.22; }
       }
-      if (pp.has(9) && this.menus.current === 'pause') this.resume();
-    } else if (G.mode === 'match' && pp.has(9)) this.pause();
-    else if (G.mode === 'match' && pp.has(8) && this.match?.practice) this.openPracticeLoadout();
+      if (inp.padHit('pause') && this.menus.current === 'pause') this.resume();
+    } else if (G.mode === 'match' && inp.padHit('pause')) this.pause();
+    else if (G.mode === 'match' && inp.padHit('map') && this.match?.practice) this.openPracticeLoadout();
   }
 
   _updateHud(dt) {
@@ -1598,7 +1633,7 @@ class Game {
       deaths,
       // a Super Jump planned on the TAB map while splatted ({ kind, target, name } | null): shown on the splat screen
       jumpQueue: !a.alive ? m.controller?.jumpQueue || null : null,
-      prompt,
+      prompt: prompt && this.input.lastDevice === 'pad' ? padifyPrompt(prompt) : prompt,
       fps: this.settings.showFps && this.fps ? this.fps : undefined,   // 0 while the page is hidden: show nothing rather than a stale or zero reading
       // Zone Control: counts / penalties / the operational objective (HUD counters, objective chip, banners)
       zones: m.zones ? { ...m.zones.state(), viewer: a.team } : undefined,
