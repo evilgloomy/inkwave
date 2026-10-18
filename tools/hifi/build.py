@@ -241,9 +241,14 @@ objs = []
 for part in spec.PARTS:
     if ONLY and part['name'] not in ONLY: continue
     t1 = time.time()
-    v, f = S.mesh(part['sdf'], part['lo'], part['hi'], part['step'])
-    ob = new_obj(part['name'], v, f)
-    clean(ob, part.get('smooth', 3), part['tris'])
+    if 'mesh' in part:      # authored low-poly panels (lofted, smooth normals): no marching cubes, no decimation
+        v, f = part['mesh']()
+        ob = new_obj(part['name'], v, f)
+        clean(ob, 0, None)
+    else:
+        v, f = S.mesh(part['sdf'], part['lo'], part['hi'], part['step'])
+        ob = new_obj(part['name'], v, f)
+        clean(ob, part.get('smooth', 3), part['tris'])
     ob['iw_wt'] = part['wt']; ob['iw_line'] = part.get('line', True)
     ob['iw_paint'] = part['name']
     objs.append((ob, part))
@@ -299,13 +304,14 @@ def export(path):
 out = os.path.join(ROOT, 'assets', 'characters')
 os.makedirs(out, exist_ok=True)
 export(os.path.join(out, f'{HERO}_{OUTFIT}.glb'))
-# game detail: same parts at ~45 % of the triangles (face decal + whiskers untouched), re-painted + re-weighted
+# game detail: same parts at ~45 % of the triangles (face decal, whiskers and authored low-poly panels untouched)
 for ob, part in objs:
     if part.get('name') in ('face', 'whiskers'): continue
     for g in list(ob.vertex_groups): ob.vertex_groups.remove(g)
     ob.modifiers.clear()
-    m = ob.modifiers.new('dec', 'DECIMATE'); m.ratio = 0.45; m.use_collapse_triangulate = True
-    apply_mods(ob)
+    if part.get('game', 0.45) < 1.0:
+        m = ob.modifiers.new('dec', 'DECIMATE'); m.ratio = part.get('game', 0.45); m.use_collapse_triangulate = True
+        apply_mods(ob)
     for p in ob.data.polygons: p.use_smooth = True
     set_paint(ob, part['paint'], part.get('line', True)); set_weights(ob, part['wt'])
 export(os.path.join(out, f'{HERO}_{OUTFIT}_game.glb'))
