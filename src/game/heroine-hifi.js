@@ -11,7 +11,7 @@ import { BONE_INDEX } from './character-geo.js';
 import { heroTankGeo } from './heroine-geo.js';
 
 /** heroine → outfit indices that have hi-fi meshes */
-export const HIFI = { chloe: [0] };
+export const HIFI = { chloe: [0], momo: [0] };
 const LETTER = ['A', 'B'];
 const BASE = new URL('../../assets/characters/', import.meta.url).href;
 const assetUrl = (hero, o, file) => `${BASE}${hero}/${hero}_${LETTER[o]}${file}`;
