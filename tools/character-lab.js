@@ -9,6 +9,8 @@ import { Character, SKIN_TONES, OUTFITS } from '../src/game/character.js';
 import { countTriangles } from '../src/game/character-geo.js';
 import { TEAM_PALETTES, PLAYER, WEAPON_ORDER } from '../src/config.js';
 import { G } from '../src/core/ctx.js';
+import { preloadHifi } from '../src/game/heroine-hifi.js';
+await preloadHifi();
 
 const params = new URLSearchParams(location.search);
 if (params.get('ui') === '0') document.body.classList.add('hide');

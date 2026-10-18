@@ -263,6 +263,7 @@ class Game {
     // (Environment.setTheme), so a stage/time looks the same booted into or switched to mid-session
     G.renderer.toneMappingExposure = 0.94;
     await progress(0.55, 'Teaching heroines to dive…');
+    await (await import('./game/heroine-hifi.js')).preloadHifi();   // hi-fi heroine meshes (falls back to procedural)
     G.projectiles = new Projectiles(scene);
     G.subs = new SubSystem(scene);
     G.specials = new SpecialSystem(scene);

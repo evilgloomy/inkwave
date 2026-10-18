@@ -29,7 +29,9 @@ import * as MATS from './character-mats.js';
 import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLampMaterial, makeCoilMaterial, animateWeapon } from './character-weapons.js';
 import { heroOf, heroOutfitOf } from './heroines.js';
 import { getHeroineGeo, heroRest, HERO_LOOK } from './heroine-geo.js';
-import { makeToonMaterial, makeLineMaterial, addHeroUniforms } from './heroine-mats.js';
+import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMaterial, makeHifiLineMaterial, makeHifiFaceMaterial } from './heroine-mats.js';
+import { HIFI, getHifiGeo } from './heroine-hifi.js';
+import { getFaceAtlas } from './heroine-face.js';
 import { TAIL_N } from './character-geo.js';
 import { TIERS, T_HERO, T_GAME, T_FAR, LOD_QUALITY, KID_H, FADE_S, pickTier, ditherMaterial, farGeometry } from './character-lod.js';
 
@@ -566,6 +568,13 @@ export class Character {
       addHeroUniforms(u, HERO_LOOK[this.hero] || HERO_LOOK.chloe);
       this.mats.toon = makeToonMaterial(u); this.mats.line = makeLineMaterial(u, false); this.mats.lineFar = makeLineMaterial(u, true);
       this._ownMats.push(this.mats.toon, this.mats.line, this.mats.lineFar);
+      // hi-fi meshes (heroine-hifi.js) for heroines / outfits that have them: hero + game tiers; far stays procedural
+      if (HIFI[this.hero]?.includes(this.heroOutfit) && typeof document !== 'undefined') {
+        u.uHFace = { value: new THREE.Vector4(1, 1, 0, 0) };
+        this.mats.hifi = makeHifiToonMaterial(u); this.mats.hifiLine = makeHifiLineMaterial(u);
+        this.mats.hifiFace = makeHifiFaceMaterial(u, getFaceAtlas(this.hero));
+        this._ownMats.push(this.mats.hifi, this.mats.hifiLine, this.mats.hifiFace);
+      }
     }
 
     // LOD (see _updateLod): active tier, cross-fade state, the last camera this kid was drawn with (menus / labs)
@@ -914,6 +923,15 @@ export class Character {
   _tierParts(t) {
     const tn = TIERS[t];
     if (this.hero) {
+      const h = this.mats.hifi && getHifiGeo(this.hero, this.heroOutfit, tn);
+      if (h) {
+        const parts = [
+          { key: 'toon', geo: h.body, mat: 'hifi', shadow: true },
+          { key: 'line', geo: h.line, mat: 'hifiLine', shadow: false },
+        ];
+        if (h.face) parts.push({ key: 'face', geo: h.face, mat: 'hifiFace', shadow: false, order: 1 });
+        return parts;
+      }
       const g = getHeroineGeo(this.hero, this.heroOutfit, tn);
       return [
         { key: 'toon', geo: g.body, mat: 'toon', shadow: true },
@@ -3662,6 +3680,11 @@ export class Character {
     if (U.uLid) { const lo = clamp(0.4 * sqz + 0.22 * F.smile, 0, 0.6); U.uLid.value.set(0, 0, lo, lo); }
     if (U.uPupil) U.uPupil.value = P[PUPIL];
     if (U.uMouth2) U.uMouth2.value.set(F.smile, clamp(P[SNEER], 0, 1), clamp(P[PUCKER], 0, 1), clamp(P[BLUSH], 0, 1));
+    // hi-fi painted face: per-eye openness drives the lid frame; a closed eye while smiling / squinting is the ^ ^ smile
+    if (U.uHFace) {
+      const happy = (Math.min(open, openR) < 0.4 && (F.smile > 0.3 || sqz > 0.3)) || this.face.happy ? 1 : 0;
+      U.uHFace.value.set(clamp((open - 0.07) / 0.76, 0, 1), clamp((openR - 0.07) / 0.76, 0, 1), happy, mo);   // resting lids (≈ .85) read fully open
+    }
     // ---- face channels: what the face rig / shaders can hook
     F.blinkL = this.blinkL; F.blinkR = Math.max(this.blinkR, clamp(P[WINK], 0, 1)); F.lidL = 1 - open / Math.max(0.07, P[EYE]); F.lidR = 1 - openR / Math.max(0.07, P[EYE]);
     F.squintL = F.squintR = sqz; F.gazeX = gzx; F.gazeY = gzy; F.pupil = P[PUPIL];
