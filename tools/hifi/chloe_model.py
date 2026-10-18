@@ -55,7 +55,14 @@ def frame_from(t, ref=(0, 0, 1.0)):
 
 class Builder:
     def __init__(self):
-        self.v = []; self.f = []; self.tag = []
+        self.v = []; self.f = []; self.tag = []; self.seams = []
+
+    def seam_loop(self, L, closed=True):
+        n = len(L)
+        for k in range(n if closed else n - 1): self.seams.append((int(L[k]), int(L[(k + 1) % n])))
+
+    def seam_col(self, rings, k):
+        for a, b in zip(rings[:-1], rings[1:]): self.seams.append((int(a[k]), int(b[k])))
 
     def add(self, P, tag):
         P = np.atleast_2d(np.asarray(P, float)); i0 = len(self.v)
@@ -92,8 +99,9 @@ class Builder:
     def mesh(self):
         """Compact (drop vertices no face uses) and return the mesh."""
         used = sorted({i for f in self.f for i in f}); remap = -np.ones(len(self.v), int); remap[used] = np.arange(len(used))
+        seams = [(int(remap[a]), int(remap[b])) for a, b in self.seams if remap[a] >= 0 and remap[b] >= 0]
         return dict(v=np.array(self.v)[used], f=[tuple(int(remap[i]) for i in f) for f in self.f], tag=np.array(self.tag)[used],
-                    remap=remap)
+                    remap=remap, seams=seams)
 
 
 def coons(G, u, v, P):
@@ -105,7 +113,7 @@ def coons(G, u, v, P):
     return (1 - s) * L + s * R + (1 - t) * B + t * T - ((1 - s) * (1 - t) * c00 + s * (1 - t) * c10 + (1 - s) * t * c01 + s * t * c11)
 
 
-def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), blend=2, radius=None):
+def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), blend=2, radius=None, rings_out=None):
     """Sweep a tube from an existing index loop along path (list of points, path[0] ≈ loop centroid).
     Each new ring keeps the loop's angular layout (transported frame) and its radii come from ray casts onto `sdf`
     (or a fixed `radius`). The first `blend` rings ease from the loop's own shape. Returns the last ring."""
@@ -117,6 +125,7 @@ def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), b
     rel = L - c0
     ang = np.arctan2(rel @ b, rel @ a)
     prev = loop; tg_prev = t0 / np.linalg.norm(t0)
+    if rings_out is not None: rings_out.append(list(loop))
     for i in range(1, len(path)):
         c = path[i]
         tg = (path[min(i + 1, len(path) - 1)] - path[i - 1]); tg /= np.linalg.norm(tg)
@@ -140,6 +149,7 @@ def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), b
         R = B.add(Q, tag)
         B.band(prev, R)
         prev = R
+        if rings_out is not None: rings_out.append(list(R))
     if cap == 'grid8':
         assert len(prev) == 8
         end = path[-1] + (path[-1] - path[-2]) / max(np.linalg.norm(path[-1] - path[-2]), 1e-9) * 0.01
@@ -233,7 +243,7 @@ def add_ear(B, s, n_rings=6):
     tip_y = C.EAR_T[1] - 0.006
     bc = base.mean(0)
     ang = np.arctan2(base[:, 2] - bc[2], (base[:, 0] - bc[0]) * s)
-    prev = loop
+    prev = loop; rr = [list(loop)]
     for k in range(1, n_rings + 1):
         t = k / (n_rings + 0.6)
         Q = []
@@ -242,10 +252,12 @@ def add_ear(B, s, n_rings=6):
             c = c_at(y); d = np.array([math.cos(ang[j]) * s, 0.0, math.sin(ang[j])])
             Q.append(raycast(lambda X: ear_solid(X, s), c[None], d[None], tmax=0.25)[0])
         R = B.add(np.array(Q), 'ear')
-        B.band(prev, R); prev = R
+        B.band(prev, R); prev = R; rr.append(list(R))
     tip = B.add(c_at(tip_y) + V(0, 0.004, 0), 'ear')[0]
     n = len(prev)
     for k in range(n): B.f.append((int(prev[k]), int(prev[(k + 1) % n]), int(tip)))
+    kb = int(np.argmin(base[:, 2]))
+    B.seam_loop(loop); B.seam_col(rr, kb); B.seams.append((int(prev[kb]), int(tip)))   # ear base + back edge
     return len(loop)
 
 
@@ -309,7 +321,9 @@ def build_body():
             else: t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
             path.append(c)
         f = lambda Q, s=s: C.leg_sdf(Q, s)
-        last = tube(B, loop, path, f, 'legs', blend=2)
+        rr = []
+        last = tube(B, loop, path, f, 'legs', blend=2, rings_out=rr)
+        B.seam_loop(loop); B.seam_col(rr, loop.index(m))          # crotch loop + inner-leg line
         # close the foot end (inside the shoe) with a 2 × 5 grid
         cen = np.array(B.v)[last].mean(0)
         def ifn(u, v, G, cen=cen):
@@ -322,7 +336,10 @@ def build_body():
         path = [V(0.145 * s, 0.885, -0.014), V(0.158 * s, 0.84, -0.016), V(0.165 * s, 0.785, -0.019), V(0.17 * s, 0.736, -0.022),
                 V(0.174 * s, 0.69, -0.02), V(0.178 * s, 0.64, -0.016), V(0.182 * s, 0.592, -0.011), V(0.184 * s, 0.56, -0.007),
                 V(0.186 * s, 0.53, -0.002), V(0.188 * s, 0.5, 0.0), V(0.188 * s, 0.474, 0.0)]
-        tube(B, loop, path, arm_ref(s), 'arm', blend=1, cap='grid8', twist_ref=(0, 1.0, 0))
+        rr = []
+        tube(B, loop, path, arm_ref(s), 'arm', blend=1, cap='grid8', twist_ref=(0, 1.0, 0), rings_out=rr)
+        Pn = np.array(B.v)
+        B.seam_loop(loop); B.seam_col(rr, int(np.argmin(Pn[loop, 1])))   # shoulder loop + underarm line
     # ---- tail: from the hole low on the back, along the J/S curl, rounded tip
     loop = hole_loop(R, TAIL_ROWS[0], TAIL_ROWS[1], *TAIL_COLS)
     tp = [np.array(p) for p in C.TAIL]
@@ -331,8 +348,10 @@ def build_body():
     pts = np.array(path); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); s_ = np.concatenate([[0], np.cumsum(seg)])
     ss = np.linspace(0, s_[-1], int(s_[-1] / 0.028) + 1)
     path = [np.array([np.interp(x, s_, pts[:, k]) for k in range(3)]) for x in ss[1:]]
-    tube(B, loop, path, lambda Q: C.smin(C.tail_sdf(Q), C.torso_core(Q, neck=False) + 0.02, 0.0001) if False else C.tail_sdf(Q),
-         'tail', blend=1, cap='grid8', twist_ref=(1.0, 0, 0))
+    rr = []
+    tube(B, loop, path, C.tail_sdf, 'tail', blend=1, cap='grid8', twist_ref=(1.0, 0, 0), rings_out=rr)
+    Pn = np.array(B.v)
+    B.seam_loop(loop); B.seam_col(rr, int(np.argmax(Pn[loop, 2])))      # tail root loop + underside line
     # ---- head: latitude rings round HEAD_C, a quad crown cap; neck ring → first head ring
     th = TAU * np.arange(NT) / NT
     H = []
@@ -343,6 +362,10 @@ def build_body():
         H.append(B.add(Q, 'head'))
     B.band(R[-1], H[0])
     for i in range(len(H) - 1): B.band(H[i], H[i + 1])
+    h2 = NT // 2
+    B.seam_col(R[TAIL_ROWS[1]:], h2)          # back centre (above the tail root)
+    B.seam_loop(R[-1])                        # neck / head: the head is its own (high-density) island
+    B.seam_col(H, h2)                         # back of the head, neck → crown
     # crown: the top ring (24) closes with a 6 × 6 grid; start the ring at a grid corner (θ = 45° → j 3) and walk
     top = H[-1]
     ring = [top[(NT // 8 + k) % NT] for k in range(NT)]   # walk toward −θ so the grid's +u runs toward −x at the front-right
