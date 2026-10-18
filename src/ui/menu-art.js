@@ -870,6 +870,13 @@ function previewLink() {
   return { el, set() {} };
 }
 
+function previewPad() {
+  const el = h('div', { class: 'iw-pv iw-pv--link', html: `<div class="iw-pv-link__art"><i>${GLYPHS.gamepad}</i></div>
+    <div class="iw-pv-link__keys">${padGlyph('A', 'xbox')}${padGlyph('B', 'xbox')}<em>·</em>${padGlyph('A', 'ps')}${padGlyph('B', 'ps')}<em>·</em>${padGlyph('RT')}${padGlyph('LT')}</div>
+    <div class="iw-pv-cap">Remap buttons · dead zone · <b>Xbox / PlayStation / generic</b> prompts</div>` });
+  return { el, set() {} };
+}
+
 function previewTab(ctx) {
   const t = ctx.tab || {};
   const el = h('div', { class: 'iw-pv iw-pv--tab', html: `<div class="iw-pv-tab__icon">${GLYPHS[t.icon] || GLYPHS.gear}</div>
@@ -903,6 +910,7 @@ export function createPreview(key, ctx = {}) {
     case 'difficulty': return previewDifficulty(ctx);
     case 'matchLength': return previewLength(ctx);
     case '_howto': return previewLink(ctx);
+    case '_controller': return previewPad(ctx);
     case '_reset': return previewReset(ctx);
     default: return previewTab(ctx);
   }

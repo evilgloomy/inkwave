@@ -9,7 +9,7 @@ import {
   prefersReducedMotion, easeOutCubic, easeInOutCubic, esc, blobPath,
 } from './ui-util.js';
 import {
-  WEAPON_ICONS, SUB_ICONS, SQUID, GLYPHS, SPLAT_ICON, DEATH_ICON, keycap, mouseGlyph, padGlyph,
+  WEAPON_ICONS, SUB_ICONS, SQUID, GLYPHS, SPLAT_ICON, DEATH_ICON, keycap, mouseGlyph, padGlyph, padActionLive,
   richText, logoMarkup, mapThumb, RULE_ART, weaponIcon, specialIcon,
 } from './ui-icons.js';
 import {
@@ -25,19 +25,23 @@ import {
 } from './menu-art.js';
 import { bossSilhouette, bossEmblem, BOSS_GLYPH, BOSS_NAME, BOSS_EPITHET } from './boss-art.js';
 import { WhatsNew } from './news.js';
+import {
+  PAD_ACTIONS, BTN_KEY, canBind, buttonsFor, setBinding, resetBindings, isDefault, buttonName, glyphFamily,
+  padFamily, padName, FAMILY_NAME, FIXED,
+} from '../core/padmap.js';
 
-const SCREENS = ['loading', 'title', 'main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'howto', 'credits', 'pause', 'results', 'online', 'lobby'];
+const SCREENS = ['loading', 'title', 'main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'results', 'online', 'lobby'];
 // Transitions that get the full-screen ink wipe (the rest use staggered pop-ins).
 const WIPES = new Set(['loading>title', 'title>main', 'results>main', 'pause>main', 'results>null', 'pause>title', 'online>lobby', 'lobby>online', 'lobby>main', 'results>lobby', 'pause>online']);
 // Pushes/pops between these get the light ink swipe (decorative — the swap itself is immediate).
-const LIGHT = new Set(['main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'howto', 'credits', 'pause', 'online', 'lobby']);
+const LIGHT = new Set(['main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'online', 'lobby']);
 // ?netmock=1 → an offline stand-in for G.net (src/net/mock.js) so the online screens work without the relay
 const NETMOCK = typeof location !== 'undefined' && new URLSearchParams(location.search).get('netmock') === '1';
 // room codes (the session generates them from this set: no O/0, I/1)
 const CODE_ABC = 'BCEFGHJKLMNPQRTUVXYZ23456789';   // as session.js: no O/0, I/1, and no W/A/S/D (menu keys)
 const TEAM_LABEL = ['ALPHA', 'BRAVO'];
 const EMOTES = [
-  { id: 'booyah', label: 'BOOYAH!', icon: 'booyah', key: '1', dir: 'up' },
+  { id: 'booyah', label: 'CHEER!', icon: 'booyah', key: '1', dir: 'up' },   // id = the relay's emote name; label renamed
   { id: 'wave', label: 'HEY!', icon: 'hand', key: '2', dir: 'right' },
   { id: 'dance', label: 'DANCE', icon: 'note', key: '3', dir: 'down' },
   { id: 'flex', label: 'FLEX', icon: 'flex', key: '4', dir: 'left' },
@@ -174,6 +178,7 @@ const SETTINGS_TABS = [
     { key: 'invertY', label: 'Invert vertical look', type: 'toggle', help: 'Push up to look down, like a flight stick.' },
     { key: 'aimAssist', label: 'Aim assist (controller)', type: 'slider', min: 0, max: 1, step: 0.05, fmt: pctFmt, help: 'Gently slows and steers your aim onto nearby rivals when you play with a controller.' },
     { key: 'aimAssistMouse', label: 'Aim assist for mouse', type: 'toggle', help: 'Also apply a lighter aim assist when aiming with a mouse. Off by default.' },
+    { key: '_controller', label: 'Controller', type: 'link', to: 'controller', help: 'Remap the buttons, set the stick dead zone and pick Xbox, PlayStation or generic button prompts.' },
     { key: '_howto', label: 'Controls reference', type: 'link', help: 'Every keyboard, mouse and controller binding in one place.' },
   ] },
   { id: 'video', label: 'Video', icon: 'monitor', rows: [
@@ -318,6 +323,7 @@ export class Menus {
       return true; // let the character reach the input, but tell the engine it's ours
     }
     if (this.current === 'loading') return false;
+    if (this.padCapture) { if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); this.padCapture(-1); } return true; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'OS'].includes(e.key)) return false;
     if (this._scr && this._scr.onKey && !this._modalBlocksKeys()) {
       const r = this._scr.onKey(e);
@@ -384,6 +390,23 @@ export class Menus {
     while (this._toasts.childElementCount > max) this._toasts.firstElementChild.remove();
     setTimeout(() => { t.classList.add('is-out'); setTimeout(() => t.remove(), 420); }, ms);
     return t;
+  }
+
+  /** Controller hot-plug prompt (main.js): on = the pad being played with went away. Shows a modal over the current
+   *  screen (the pause menu, in a match) until the pad comes back or the player carries on with keyboard + mouse. */
+  padLost(on) {
+    if (!on) {
+      if (this._modal && this._modal.classList.contains('is-padlost')) this._closeModal(true);
+      return;
+    }
+    if (!this._scr || (this._modal && this._modal.classList.contains('is-padlost'))) return;
+    if (this._modal) this._closeModal(true);
+    this._openModal({
+      title: 'CONTROLLER DISCONNECTED',
+      text: 'Reconnect your controller to keep playing — this closes by itself when it is back. You can also carry on with keyboard and mouse.',
+      buttons: [{ label: 'CONTINUE WITH KEYBOARD', accept: () => this._closeModal() }],
+    });
+    this._modal.classList.add('is-padlost');
   }
 
   /** The lobby's match launch (countdown → everyone super-jumps out). Resolves when the screen can be taken over;
@@ -655,6 +678,7 @@ export class Menus {
     const s = this._scr;
     if (!s) return false;
     if (this._starting) return true; // launching a match: ignore input under the wipe
+    if (this._modal && this._modal._onNav && this._modal._onNav(dir)) return true;   // a modal with its own keys (OSK)
     if (s.onNav && s.onNav(dir)) return true;
     if (dir === 'back') { this._back(); return true; }
     if (dir === 'tab_prev' || dir === 'tab_next' || dir === 'alt') return true;
@@ -776,6 +800,54 @@ export class Menus {
     this._setFocus(btnEls[0], { snap: true });
     this._sfx('ui_click');
   }
+  /** On-screen keyboard (controller text entry): D-pad / stick move, A types, X backspace, B cancels, DONE commits. */
+  _osk({ title, value = '', max = 16, onDone }) {
+    let text = String(value || '').slice(0, max);
+    const field = h('div', { class: 'iw-osk__field' });
+    const render = () => { field.textContent = text; field.appendChild(h('i')); };
+    render();
+    const done = () => {
+      const v = text.replace(/\s+/g, ' ').trim();
+      if (!v) { this._sfx('ui_error'); restartAnim(field, 'is-shake'); return; }
+      this._closeModal(true); this._sfx('ui_confirm'); safeCall(() => onDone && onDone(v));
+    };
+    const type = (c) => { if (text.length >= max) { this._sfx('ui_error', 0.1); restartAnim(field, 'is-shake'); return; } text += c; this._sfx('ui_hover', 0.02); render(); };
+    const back = () => { if (!text) { this._sfx('ui_error', 0.1); return; } text = text.slice(0, -1); this._sfx('ui_back', 0.02); render(); };
+    const keys = [];
+    const key = (label, fn, wide) => {
+      const b = h('button', { class: 'iw-osk__k' + (wide ? ' iw-osk__k--wide' : '') }, label);
+      this._bind(b, { id: 'osk-' + label, accept: fn });
+      keys.push(b);
+      return b;
+    };
+    for (const c of '1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM._') key(c === '_' ? '_' : c, () => type(c));
+    let lower = false;
+    const shift = key('abc', () => {
+      lower = !lower; shift.textContent = lower ? 'ABC' : 'abc';
+      keys.forEach((k) => { if (k.textContent.length === 1 && /[A-Za-z]/.test(k.textContent)) k.textContent = lower ? k.textContent.toLowerCase() : k.textContent.toUpperCase(); });
+    }, true);
+    // letter keys type what they show (upper / lower case)
+    keys.forEach((k) => { if (/^[A-Z]$/.test(k.textContent)) this._binds.get(k).accept = () => type(k.textContent); });
+    key('SPACE', () => type(' '), true);
+    key('⌫', back, true);
+    key('CLEAR', () => { text = ''; render(); this._sfx('ui_back'); }, true);
+    const ok = key('DONE', done, true);
+    ok.classList.add('is-ok');
+    const m = h('div', { class: 'iw-modal' },
+      h('div', { class: 'iw-modal__card is-osk' },
+        h('div', { class: 'iw-modal__title iw-display' }, title),
+        field,
+        h('div', { class: 'iw-osk' }, keys),
+        h('div', { class: 'iw-osk__prompts' }, this._hint('Enter', 'A', 'Type'), this._hint('Bksp', 'X', 'Delete'), this._hint('Esc', 'B', 'Cancel'))));
+    m._onNav = (dir) => { if (dir === 'alt') { back(); return true; } if (dir === 'tab_prev' || dir === 'tab_next') return true; return false; };
+    m._onBack = () => { this._closeModal(); };
+    this._scr.el.appendChild(m);
+    this._modalPrev = this._focus;
+    this._modal = m;
+    this._setFocus(keys[10], { snap: true });   // Q
+    this._sfx('ui_click');
+  }
+
   _closeModal(silent) {
     const m = this._modal;
     if (!m) return;
@@ -1499,7 +1571,12 @@ export class Menus {
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.value = input.dataset.orig; input.dataset.cancel = '1'; input.blur(); }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); input.blur(); this.setInputMode('kbm'); this._nav(e.key === 'ArrowUp' ? 'up' : 'down'); }
     });
-    this._bind(nameRow, { id: 'name', accept: () => { this._sfx('ui_click'); input.focus(); } });
+    // with a controller there is no keyboard to type on: an on-screen one edits the same field
+    this._bind(nameRow, { id: 'name', accept: () => {
+      this._sfx('ui_click');
+      if (this._input === 'pad') this._osk({ title: 'YOUR NAME', value: input.value, max: 16, onDone: (v) => { input.value = v; commit(); } });
+      else input.focus();
+    } });
     input.addEventListener('pointerdown', () => this._setFocus(nameRow));
     nameRow._input = input;
     return nameRow;
@@ -2095,7 +2172,7 @@ export class Menus {
       const tab = SETTINGS_TABS[tabIdx];
       tab.rows.forEach((r, i) => {
         let ctrl;
-        if (r.type === 'link') ctrl = { el: h('span', { class: 'iw-row__link' }, 'VIEW', h('i', { html: GLYPHS.next })), accept: () => { this._sfx('ui_click'); this._go('howto'); } };
+        if (r.type === 'link') ctrl = { el: h('span', { class: 'iw-row__link' }, 'VIEW', h('i', { html: GLYPHS.next })), accept: () => { this._sfx('ui_click'); this._go(r.to || 'howto'); } };
         else if (r.type === 'slider') ctrl = this._slider(r, s[r.key]);
         else if (r.type === 'toggle') ctrl = this._toggle(r, s[r.key]);
         else {
@@ -2209,23 +2286,147 @@ export class Menus {
   // ================================================================ SCREEN: howto
   _controlsList(mode, compact = false) {
     const K = (...ks) => ks.map((k) => (k === 'or' ? '<em>or</em>' : k === 'LMB' ? mouseGlyph('L') : k === 'RMB' ? mouseGlyph('R') : k === 'MOUSE' ? mouseGlyph('M') : keycap(k))).join('');
+    // controller column = the live bindings (src/core/padmap.js), so the reference never lies after a remap
+    const P = (action) => buttonsFor(action).map((i) => padGlyph(BTN_KEY[i])).join('<em>or</em>');
     const rows = [
       ['Move', null, K('W', 'A', 'S', 'D'), padGlyph('LS')],
       ['Aim', null, K('MOUSE'), padGlyph('RS')],
-      ['Fire', null, K('LMB'), padGlyph('RT')],
-      ['Swim · squid form', 'hold', K('SHIFT'), padGlyph('LT')],
-      ['Jump', null, K('SPACE'), padGlyph('A')],
-      ['Aim bomb · release to throw', 'hold', K('RMB', 'or', 'E'), padGlyph('RB')],
-      ['Special', null, K('F', 'or', 'Q'), padGlyph('Y')],
-      ['"Yeah!" cheer', null, K('C'), padGlyph('LS').replace(/>[^<]*</, '>↑<')],
-      ['Map', 'hold', K('TAB'), padGlyph('View')],
-      ['Pause', null, K('ESC'), padGlyph('Start')],
+      ['Fire', null, K('LMB'), P('fire')],
+      ['Swim · dive', 'hold', K('SHIFT'), P('swim')],
+      ['Jump', null, K('SPACE'), P('jump')],
+      ['Aim bomb · release to throw', 'hold', K('RMB', 'or', 'E'), P('sub')],
+      ['Special', null, K('F', 'or', 'Q'), P('special')],
+      ['"Yeah!" cheer', null, K('C'), P('cheer')],
+      ['Map', 'hold', K('TAB'), P('map')],
+      ['Pause', null, K('ESC'), padGlyph(BTN_KEY[FIXED.pause])],
     ];
-    const list = compact ? rows.filter((r) => ['Move', 'Fire', 'Swim · squid form', 'Jump', 'Aim bomb · release to throw', 'Special'].includes(r[0])) : rows;
+    const list = compact ? rows.filter((r) => ['Move', 'Fire', 'Swim · dive', 'Jump', 'Aim bomb · release to throw', 'Special'].includes(r[0])) : rows;
     return h('div', { class: 'iw-ctl' + (compact ? ' iw-ctl--compact' : '') }, list.map(([act, hold, kb, pad]) =>
       h('div', { class: 'iw-ctl__row' },
-        h('span', { class: 'iw-ctl__act' }, compact ? act.replace(' · release to throw', '').replace(' · squid form', '') : act, hold ? h('em', null, hold) : null),
+        h('span', { class: 'iw-ctl__act' }, compact ? act.replace(' · release to throw', '').replace(' · dive', '') : act, hold ? h('em', null, hold) : null),
         h('span', { class: 'iw-ctl__keys', html: mode === 'pad' ? pad : kb }))));
+  }
+
+  // ================================================================ SCREEN: controller (remap · dead zone · prompts)
+  _scr_controller() {
+    const pads = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((p) => p && p.connected); } catch (e) { return []; } };
+    const statusEl = h('div', { class: 'iw-padscr__status' });
+    const renderStatus = () => {
+      const list = pads();
+      const fam = glyphFamily();
+      statusEl.innerHTML = list.length
+        ? list.map((p) => `<span class="iw-padscr__dev">${GLYPHS.gamepad}<b>${esc(padName(p.id))}</b><em>${FAMILY_NAME[padFamily(p.id)]}</em></span>`).join('')
+        : `<span class="iw-padscr__dev is-none">${GLYPHS.gamepad}<b>No controller connected</b><em>plug one in and press any button</em></span>`;
+      statusEl.dataset.fam = fam;
+      statusEl.dataset.n = String(list.length);
+    };
+    renderStatus();
+    const s0 = this._settings();
+    const row = (key, label, ctrl, extra = {}) => {
+      const r = h('div', { class: 'iw-row iw-rowin iw-row--compact' + (extra.cls ? ' ' + extra.cls : ''), style: { '--i': extra.i || 0, '--dir': 1 } },
+        h('div', { class: 'iw-row__label' }, h('i', { class: 'iw-row__pip' }), label),
+        h('div', { class: 'iw-row__ctrl' }, ctrl.el));
+      r._key = key; r._help = extra.help || '';
+      this._bind(r, { id: 'pad-' + key, type: 'row', accept: ctrl.accept, adjust: ctrl.adjust });
+      return r;
+    };
+    // ---- left: prompts, sticks, vibration
+    const famSeg = this._seg([['auto', 'Auto'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['generic', 'Generic']], s0.padPrompts || 'auto', (v) => this._setSetting('padPrompts', v));
+    famSeg.accept = famSeg.cycle;
+    const dz = this._slider({ key: 'padDeadzone', min: 0.04, max: 0.3, step: 0.01, fmt: (v) => Math.round(v * 100) + '%' }, s0.padDeadzone ?? 0.12);
+    const rumble = this._slider({ key: 'rumble', min: 0, max: 1, step: 0.05, fmt: (v) => (v <= 0 ? 'OFF' : Math.round(v * 100) + '%') }, s0.rumble ?? 1);
+    const invert = this._toggle({ key: 'invertY' }, s0.invertY);
+    const sens = this._slider({ key: 'padSensitivity', min: 0.2, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '×' }, s0.padSensitivity ?? 1);
+    const test = { el: h('span', { class: 'iw-row__link' }, 'TEST', h('i', { html: GLYPHS.next })), accept: () => { this._sfx('ui_click'); safeCall(() => G.input && G.input.rumble && G.input.rumble(0.8, 0.6, 320)); } };
+    const leftRows = [
+      row('padPrompts', 'Button prompts', famSeg, { i: 0, help: 'Auto shows the buttons of the controller you are using. Pick one to force Xbox, PlayStation or generic symbols.' }),
+      row('padSensitivity', 'Look sensitivity', sens, { i: 1, help: 'Camera turn speed with the right stick.' }),
+      row('invertY', 'Invert vertical look', invert, { i: 2, help: 'Push up to look down, like a flight stick. Shared with the mouse setting.' }),
+      row('padDeadzone', 'Stick dead zone', dz, { i: 3, help: 'How far a stick must move before it counts. Raise it if your character drifts; lower it for finer aim. Default 12%.' }),
+      row('rumble', 'Vibration', rumble, { i: 4, help: 'Rumble for hits, splats, bombs and specials. Slide to OFF to turn it off.' }),
+      row('_rtest', 'Test vibration', test, { i: 5, cls: 'iw-row--link', help: 'A short pulse at the current strength (needs a controller with rumble).' }),
+    ];
+    const ctrls = { padPrompts: famSeg, padDeadzone: dz, rumble, invertY: invert, padSensitivity: sens };
+    // ---- right: button map
+    const st = { capture: null, timer: 0 };
+    const bindEls = new Map();
+    const glyphsOf = (a) => buttonsFor(a).map((i) => padGlyph(BTN_KEY[i])).join('<em>/</em>');
+    const renderBinds = () => { for (const [a, el] of bindEls) el.innerHTML = glyphsOf(a); resetBtn.classList.toggle('is-dim', isDefault()); };
+    const stopCapture = (msg) => {
+      if (!st.capture) return;
+      const r = st.capture.row;
+      r.classList.remove('is-capture');
+      st.capture = null; this.padCapture = null;
+      renderBinds();
+      if (msg) helpEl.textContent = msg;
+    };
+    const startCapture = (a, r) => {
+      if (!pads().length) { this._sfx('ui_error'); restartAnim(r, 'is-shake'); helpEl.textContent = 'Connect a controller first, then press any button on it.'; return; }
+      stopCapture();
+      st.capture = { action: a.id, row: r }; st.timer = 6;
+      r.classList.add('is-capture');
+      bindEls.get(a.id).innerHTML = '<span class="iw-padscr__wait">PRESS A BUTTON…</span>';
+      helpEl.innerHTML = richText(`Press the button for ${a.label}. {Start} or Esc cancels.`);
+      // armed next frame: the press that opened the capture must not bind itself
+      this.padCapture = null;
+      requestAnimationFrame(() => {
+        if (!st.capture || st.capture.action !== a.id) return;
+        this.padCapture = (i) => {
+          if (i < 0 || i === FIXED.pause) { this._sfx('ui_back'); stopCapture('Cancelled — nothing changed.'); return; }
+          if (!canBind(i)) { this._sfx('ui_error'); return; }
+          const swapped = setBinding(a.id, i);
+          this._sfx('ui_confirm');
+          const name = buttonName(BTN_KEY[i]);
+          stopCapture(swapped ? `${a.label} → ${name}. ${PAD_ACTIONS.find((x) => x.id === swapped).label} took its old button.` : `${a.label} → ${name}.`);
+          restartAnim(r, 'is-flash');
+          if (swapped) { const o = bindRows.find((x) => x._act === swapped); if (o) restartAnim(o, 'is-flash'); }
+        };
+      });
+    };
+    const bindRows = PAD_ACTIONS.map((a, i) => {
+      const val = h('span', { class: 'iw-padscr__bind' });
+      bindEls.set(a.id, val);
+      const r = row('bind-' + a.id, a.label, { el: val, accept: () => { this._sfx('ui_click'); startCapture(a, r); } }, { i: i + 1, help: `Change the button for ${a.label}. Picking a button another action uses swaps the two.` });
+      r._act = a.id;
+      return r;
+    });
+    const fixedRow = h('div', { class: 'iw-row iw-row--compact iw-row--fixed iw-rowin', style: { '--i': PAD_ACTIONS.length + 1, '--dir': 1 } },
+      h('div', { class: 'iw-row__label' }, h('i', { class: 'iw-row__pip' }), 'Pause', h('em', null, 'fixed')),
+      h('div', { class: 'iw-row__ctrl', html: padGlyph('Start') }));
+    const resetBtn = this._btn({ id: 'pad-reset', label: 'RESET BUTTONS', icon: GLYPHS.reset, cls: 'iw-btn--ghost iw-btn--small', accept: () => {
+      stopCapture(); resetBindings(); renderBinds(); bindRows.forEach((r) => restartAnim(r, 'is-flash')); helpEl.textContent = 'Buttons back to the defaults.';
+    } });
+    const helpEl = h('p', { class: 'iw-padscr__help' });
+    renderBinds();
+    const left = this._panel('iw-padscr__col iw-in', h('div', { class: 'iw-seclabel' }, h('i', { html: GLYPHS.gamepad }), 'CONTROLLER'), statusEl, h('div', { class: 'iw-rows' }, leftRows));
+    const right = this._panel('iw-padscr__col iw-in', h('div', { class: 'iw-seclabel' }, h('i', { html: GLYPHS.swords || GLYPHS.gamepad }), 'BUTTONS'), h('div', { class: 'iw-rows' }, bindRows, fixedRow), h('div', { class: 'iw-settings__foot' }, helpEl, resetBtn));
+    const el = h('div', { class: 'iw-screen iw-settings iw-padscr' },
+      h('div', { class: 'iw-scrim-left' }),
+      this._header('CONTROLLER', { sub: 'Buttons, sticks and prompts — saved on this device' }),
+      h('div', { class: 'iw-padscr__body' }, left, right),
+      this._prompts([['Enter', 'A', 'Change'], [['←', '→'], 'DPad', 'Adjust'], ['Esc', 'B', 'Back']]));
+    const onPads = () => { renderStatus(); if (st.capture && !pads().length) stopCapture('Controller disconnected.'); };
+    window.addEventListener('gamepadconnected', onPads);
+    window.addEventListener('gamepaddisconnected', onPads);
+    return {
+      el,
+      initial: () => bindRows[0],
+      onFocus: (f) => { if (!st.capture && f._help != null) helpEl.textContent = f._help || ''; },
+      onSetting: (key, v) => { if (ctrls[key] && ctrls[key].refresh) ctrls[key].refresh(v); },
+      onNav: (dir) => {
+        if (st.capture) { if (dir === 'back') { this._sfx('ui_back'); stopCapture('Cancelled — nothing changed.'); } return true; }
+        if (dir === 'tab_prev' || dir === 'tab_next') return true;
+        return false;
+      },
+      tick: (dt) => {
+        if (st.capture) { st.timer -= dt; if (st.timer <= 0) stopCapture('Timed out — nothing changed.'); }
+      },
+      destroy: () => {
+        stopCapture();
+        window.removeEventListener('gamepadconnected', onPads);
+        window.removeEventListener('gamepaddisconnected', onPads);
+      },
+    };
   }
 
   _scr_howto() {
