@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { HeroOutlinePass, inkHeroLines } from '../src/game/hero-outline.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -133,6 +134,7 @@ G.scene = scene; G.physics = labPhys; G.actors = [];
 // post: bloom (threshold ~0.9 like the game)
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+if (params.get('lines') !== '0') composer.addPass(new HeroOutlinePass(scene, camera));   // hi-fi ink lines (as in game)
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.4, 1.25);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -429,7 +431,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 // ---------------------------------------------------------------- scripting API (headless capture)
 window.lab = {
-  THREE, S, L, controls, get hero() { return hero; }, get crowd() { return crowd; }, scene, camera, renderer,
+  THREE, S, L, controls, inkHeroLines, get hero() { return hero; }, get crowd() { return crowd; }, scene, camera, renderer,
   set(o) { for (const k in o) { if (k === 'localMove') Object.assign(S.localMove, o[k]); else S[k] = o[k]; } refreshUI(); },
   loco: setLoco, form: setForm, cam: setCam,
   trigger: (n, a) => hero.trigger(n, a),

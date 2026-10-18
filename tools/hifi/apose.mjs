@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { chromePath, gpuArgs } from '../chrome.mjs';
 const [out = '/tmp', prefix = 'apose', ppmS = '1000', lod = 'hero'] = process.argv.slice(2);
 const ABD = +(process.env.ABD ?? 3);   // upper-arm abduction in degrees (ABD=0: pure bind pose)
-// FRAME=head: x −0.3…0.3, y 0.95…1.55 m (head close-ups at the same metric framing); VIEWS=front,q34:35,side — name[:azimuth°]
+// LINES=0 skips the screen-space ink lines (src/game/hero-outline.js). FRAME=head: x −0.3…0.3, y 0.95…1.55 m (head close-ups at the same metric framing); VIEWS=front,q34:35,side — name[:azimuth°]
 // (azimuth from +z toward +x: front 0, side 90, back 180)
 const HEAD = process.env.FRAME === 'head';
 const FR = HEAD ? [-0.3, 0.3, 1.55, 0.95] : [-0.5, 0.5, 1.55, -0.05];
@@ -21,7 +21,7 @@ const AZ = { front: 0, side: 90, back: 180 };
 const views = (process.env.VIEWS || 'front,side,back').split(',').map((t) => { const [n, a] = t.split(':'); return [n, a !== undefined ? +a : AZ[n]]; });
 for (const [v, az] of views) {
   for (const key of [false, true]) {
-    const url = await p.evaluate((az, key, W, H, lod, ABD, FR) => {
+    const url = await p.evaluate((az, key, W, H, lod, ABD, FR, LINES) => {
       const L = window.lab, T = L.THREE, R = L.renderer;
       L.go({ style: { hero: 'chloe', heroOutfit: 0 }, pal: 2, side: 'a', t: 1.2, lod, menu: true, weapon: 'shooter' });
       const h = L.hero;
@@ -45,10 +45,11 @@ for (const [v, az] of views) {
       const tm = R.toneMapping;
       if (key) R.toneMapping = T.NoToneMapping;
       R.render(L.scene, cam);
+      if (LINES && !key) L.inkHeroLines(R, L.scene, cam, null);   // screen-space hi-fi ink lines, as in game
       const url = R.domElement.toDataURL('image/png');
       R.toneMapping = tm; L.scene.background = bg0; L.scene.fog = fog0; for (const c of hidden) c.visible = true;
       return url;
-    }, az, key, W, H, lod, ABD, FR);
+    }, az, key, W, H, lod, ABD, FR, process.env.LINES !== "0");
     writeFileSync(`${out}/${prefix}_${v}${key ? '_key' : ''}.png`, Buffer.from(url.split(',')[1], 'base64'));
   }
 }

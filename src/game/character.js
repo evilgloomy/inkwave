@@ -33,6 +33,7 @@ import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMateri
 import { HIFI, getHifiGeo, tankOffset } from './heroine-hifi.js';
 import { getFaceAtlas } from './heroine-face.js';
 import { TAIL_N } from './character-geo.js';
+import { registerHeroMesh, unregisterHeroMesh } from './hero-outline.js';
 import { TIERS, T_HERO, T_GAME, T_FAR, LOD_QUALITY, KID_H, FADE_S, pickTier, ditherMaterial, farGeometry } from './character-lod.js';
 
 // ------------------------------------------------------------------------------------------------
@@ -974,6 +975,7 @@ export class Character {
       m.name = 'kid:' + p.key + ':' + TIERS[t];
       m.userData.iwMat = p.mat; m.userData.iwShadow = p.shadow;
       this.kid.add(m); S.meshes[p.key] = m; S.list.push(m);
+      if (p.mat === 'hifi') { registerHeroMesh(m); (this._inkMeshes ||= []).push(m); }   // screen-space ink lines (hero-outline.js)
     }
     // far: sit out override passes (GTAO normals) — a 60 px kid's AO is invisible and it saves a draw per part. Only on
     // geometry the far tier owns (a shared game mesh must keep drawing for the kids that use it at game detail).
@@ -1330,6 +1332,7 @@ export class Character {
 
   dispose() {
     LIVE.delete(this);
+    for (const m of this._inkMeshes || []) unregisterHeroMesh(m);
     this.root.parent?.remove(this.root);
     for (const k of ['skin', 'cloth', 'hair', 'eye', 'fill', 'squid', 'squidGhost', 'glow']) this.mats[k].dispose();
     for (const m of this._ownMats) m.dispose();

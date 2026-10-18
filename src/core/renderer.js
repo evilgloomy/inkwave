@@ -11,6 +11,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { QUALITY, rendererQuality } from '../config.js';
 import { G } from './ctx.js';
+import { HeroOutlinePass } from '../game/hero-outline.js';
 import { shouldUseTouch } from './touch.js';
 
 const BLOOM = [0.28, 0.45, 2.4];   // default bloom: strength, radius, HDR threshold
@@ -130,6 +131,10 @@ export class Renderer {
     comp.setSize(w, h);
     this.renderPass = new RenderPass(this.scene, this.camera);
     comp.addPass(this.renderPass);
+    // hi-fi heroine ink lines: right after the scene, on the buffer that still holds the scene depth (occlusion test)
+    this.heroLines = new HeroOutlinePass(this.scene, this.camera);
+    this.heroLines.enabled = this.settings.heroLines !== false;
+    comp.addPass(this.heroLines);
     this.gtao = null;
     if (q.ao) {
       const ao = (this.gtao = new GTAOPass(this.scene, this.camera, w, h));

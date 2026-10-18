@@ -28,6 +28,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, damp, lerp, rng } from '../core/ctx.js';
 import { WEAPONS } from '../config.js';
+import { inkHeroLines } from './hero-outline.js';
 
 // ================================================================================================ helpers
 const TAU = Math.PI * 2;
@@ -2964,6 +2965,7 @@ export class Showcase {
     r.setClearColor(0x000000, 0);
     r.clear(true, true, false);
     r.render(this.scene, cam);
+    inkHeroLines(r, this.scene, cam, this._prt);
     this._pres.uniforms.tMap.value = this._prt.texture;
     this._pres.uniforms.uExposure.value = r.toneMappingExposure;
     r.setRenderTarget(this._prt8);
@@ -3062,6 +3064,7 @@ export class Showcase {
       r.setClearColor(L.bg, 1);
       r.clear(true, true, false);
       r.render(L.scene, L.cam);
+      inkHeroLines(r, L.scene, L.cam, target);
       r.setRenderTarget(prevRT);
       const covered = this._ffFrame;   // nothing was drawn under us this frame
       if (covered) { r.setClearColor(0x000000, 1); r.clear(true, false, false); }
@@ -3079,6 +3082,7 @@ export class Showcase {
       r.setClearColor(0x000000, 0);
       r.clear(true, true, false);
       r.render(this.scene, this.camera);
+      inkHeroLines(r, this.scene, this.camera, target);
       r.setRenderTarget(prevRT);
       this.compMat.uniforms.tMap.value = target.texture;
       this.compMat.uniforms.uOpacity.value = opacity;
