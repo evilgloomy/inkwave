@@ -9,6 +9,9 @@ from PIL import Image, ImageDraw, ImageFont
 REFS = {
     'chloe': dict(art='concepts/chloe/round2/chloe_2d_outfit_A_cardigan_skirt.jpg',
                   panels=dict(front=(40, 362), q34=(362, 662), side=(662, 962), back=(962, 1262)), ppm=594 / 1.45, ground=655, bg=233),
+    # Momo (Shiba): r2 2D turnaround, 604 px = 1.45 m; her side / 3/4 views face right (renders: az −80 / −25)
+    'momo': dict(art='skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround.png',
+                 panels=dict(front=(99, 325), q34=(325, 604), side=(604, 913), back=(913, 1160)), ppm=604 / 1.45, ground=655, bg=245),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
@@ -55,18 +58,57 @@ def art_panel(view, w=320):
     out.paste(c, (round(w / 2 - c.width / 2), 0)); return out
 
 
+def crop_pad(im, box, bg):
+    """crop() that fills outside the image with the background grey (PIL pads with black, which reads as silhouette)."""
+    out = Image.new('RGB', (box[2] - box[0], box[3] - box[1]), bg)
+    src = Image.new('L', im.size, 255); m = Image.new('L', out.size, 0); m.paste(src.crop(box), (0, 0))
+    return Image.composite(im.crop(box), out, m)
+
+
+def _head_cx(a, top, bot, x0, x1, bg):
+    """Column centre of the head (bbox of the non-background pixels between y 1.03 m and the window top)."""
+    import numpy as np
+    A = np.asarray(a).astype(int)[int(top):int(bot), x0:x1]
+    m = np.abs(A - np.array(bg)).sum(2) > 40
+    cols = np.nonzero(m.any(0))[0]
+    return x0 + (cols.min() + cols.max() + 1) / 2 if len(cols) else (x0 + x1) / 2
+
+
+HEAD_CENTRED = False      # True: head crops centred on each head's own bbox (review sheets with a head IoU)
+
+
 def art_head(view, size=420):
-    """Head crop of the sheet panel: y 1.0 … 1.5 m square around the panel centre."""
+    """Head crop of the sheet panel: y 0.92 … 1.48 m square around the panel centre (or the head's own centre)."""
     a = Image.open(ART).convert('RGB'); x0, x1 = PANELS[view]; cx = (x0 + x1) / 2
     top = ART_GROUND - 1.48 * ART_PPM; bot = ART_GROUND - 0.92 * ART_PPM; hh = bot - top
-    return a.crop((round(cx - hh / 2), round(top), round(cx + hh / 2), round(bot))).resize((size, size), Image.LANCZOS)
+    if HEAD_CENTRED: cx = _head_cx(a, top, ART_GROUND - 1.03 * ART_PPM, x0, x1, (ART_BG,) * 3)
+    return crop_pad(a, (round(cx - hh / 2), round(top), round(cx + hh / 2), round(bot)), (ART_BG,) * 3).resize((size, size), Image.LANCZOS)
 
 
 def render_head(path, size=420):
     """Blender head frame (0.56 m centred at 1.2) → same 0.92 … 1.48 window as art_head."""
     im = Image.open(path).convert('RGB'); ppm = im.width / 0.56
     top = im.height / 2 - (1.48 - 1.2) * ppm; bot = im.height / 2 - (0.92 - 1.2) * ppm; hh = bot - top
-    return im.crop((round(im.width / 2 - hh / 2), round(top), round(im.width / 2 + hh / 2), round(bot))).resize((size, size), Image.LANCZOS)
+    cx = im.width / 2
+    if HEAD_CENTRED: cx = _head_cx(im, top, im.height / 2 - (1.03 - 1.2) * ppm, 0, im.width, (232, 232, 232))
+    return crop_pad(im, (round(cx - hh / 2), round(top), round(cx + hh / 2), round(bot)), (232, 232, 232)).resize((size, size), Image.LANCZOS)
+
+
+def head_iou(art_im, model_im, bg_art, bg_model=(232, 232, 232)):
+    """Head silhouette IoU of two same-window head crops (0.92…1.48 m), above the collar (y ≥ 1.03 m), best of ±2 cm
+    horizontal shifts (head-centred, as headmatch.py)."""
+    import numpy as np
+    from scipy import ndimage as ndi
+    def mk(im, bg):
+        A = np.asarray(im).astype(int); m = np.abs(A - np.array(bg)).sum(2) > 40
+        m = ndi.binary_fill_holes(ndi.binary_closing(m, np.ones((5, 5), bool)))
+        lab, n = ndi.label(m)
+        if n > 1: sz = ndi.sum(m, lab, range(1, n + 1)); m = np.isin(lab, 1 + np.nonzero(sz > 0.02 * sz.max())[0])
+        r = int(round((1.48 - 1.03) / 0.56 * m.shape[0])); m[r:] = False
+        return m
+    A, E = mk(art_im, bg_art), mk(model_im, bg_model)
+    sh = int(round(0.02 / 0.56 * A.shape[1]))
+    return max(((A & np.roll(E, k, 1)).sum() / max((A | np.roll(E, k, 1)).sum(), 1)) for k in range(-sh, sh + 1))
 
 
 def label(im, text, xy=(8, 6), sz=18, col=(30, 30, 30)):
@@ -122,13 +164,17 @@ def review_sheet(cols, out, title, views=('front', 'q34', 'side'), sil=True):
     heads = Image.new('RGB', (width, hs + 10), (233, 233, 233))
     srow = Image.new('RGB', (width, 640), (255, 255, 255))
     M = {d: ST.masks(d) for _, d in cols if d}
+    HIOU = {}
     for i, v in enumerate(views):
         for j, (name, d) in enumerate(cols):
             x = i * (W * len(cols) + gap) + j * W
             body = art_panel(v) if d is None else to_art_scale(Image.open(os.path.join(d, f'toon_{v}.png')).convert('RGB'))
             top.paste(label(body, f'{name} {v}'), (x, 0))
             hd = art_head(v, hs) if d is None else render_head(os.path.join(d, f'toonhead_{v}.png'), hs)
-            heads.paste(label(hd, f'{name}'), (x + (W - hs) // 2, 5))
+            htxt = f'{name}'
+            if d is not None and HEAD_CENTRED:
+                HIOU[(name, v)] = head_iou(art_head(v, hs), hd, (ART_BG,) * 3); htxt += f'  head IoU {HIOU[(name, v)]:.3f}'
+            heads.paste(label(hd, htxt), (x + (W - hs) // 2, 5))
             if sil:
                 A = M[next(dd for _, dd in cols if dd)][v][0]
                 m = A if d is None else M[d][v][1]
@@ -144,6 +190,7 @@ def review_sheet(cols, out, title, views=('front', 'q34', 'side'), sil=True):
     sheet.paste(top, (0, 40)); sheet.paste(heads, (0, 40 + 720 + 15))
     if sil: sheet.paste(srow, (0, 40 + 720 + 15 + hs + 10 + 20))
     sheet.save(out); print('wrote', out, sheet.size)
+    for k, val in HIOU.items(): print('head IoU', k, f'{val:.3f}')
 
 
 def turnaround(toon_dir, eng_dir, eng_prefix, out, title, name='model', views=('front', 'q34', 'side', 'back'),
@@ -177,3 +224,8 @@ if __name__ == '__main__':
                      'bottom: silhouettes, body IoU vs art')
     if sys.argv[1] == 'preview': preview(sys.argv[2], sys.argv[3])
     if sys.argv[1] == 'v4b': v4b(sys.argv[2], sys.argv[3], sys.argv[4])
+    if sys.argv[1] == 'review':
+        # HERO=<id> python3 tools/hifi/compose_v4.py review <out.png> <title> <name> <toon_dir> [<name> <toon_dir> …]
+        HEAD_CENTRED = True
+        a = sys.argv[4:]
+        review_sheet([(a[k], a[k + 1]) for k in range(0, len(a), 2)], sys.argv[2], sys.argv[3])
