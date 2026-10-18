@@ -566,7 +566,7 @@ def face_frames(out_dir):
     E = FACE_EYE
     for s in (1, -1):
         eye |= ((XX - E['x'] * s) / (E['rx'] * 1.12)) ** 2 + ((YY - E['y']) / (E['ry'] * 1.12)) ** 2 < 1
-    cover = np.zeros_like(cell[0]); cover[eye] = fur
+    cover = np.zeros_like(cell[0]); cover[eye] = np.concatenate([CP.hex3(E['cover']) / 255, [1.0]]) if 'cover' in E else fur
     closed = over(cover, cell[3]); happy = over(cover, cell[4])
     mc = np.zeros_like(cell[0])
     Mo = FACE_MOUTH
@@ -574,7 +574,7 @@ def face_frames(out_dir):
     mm = cell[5][..., 3] > 0.02
     from scipy.ndimage import binary_dilation
     mm = binary_dilation(mm, iterations=10) & mreg
-    mc[mm] = fur
+    mc[mm] = np.concatenate([CP.hex3(Mo['cover']) / 255, [1.0]]) if 'cover' in Mo else fur
     mouth = over(mc, cell[6] * np.where(mreg[..., None], 1, np.array([1, 1, 1, 0.0])))
     def save(a, path, size=None):
         im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA')
@@ -817,7 +817,10 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
 
 # ------------------------------------------------------------------------------------------------ rig
 import json
-RIG = json.load(open(os.path.join(HERE, 'rig-chloe.json')))
+# the shared heroine rig (same bones, order and parents for everyone); a heroine's own dump (node tools/hifi/dump-rig.mjs
+# <hero>) carries the engine's per-heroine rest overrides (ear roots, tail chain) so the bind matches the game
+_rig = os.path.join(HERE, f'rig-{HERO}.json')
+RIG = json.load(open(_rig if os.path.exists(_rig) else os.path.join(HERE, 'rig-chloe.json')))
 REST = {b['name']: np.array(b['rest'], float) for b in RIG['bones']}
 END = {'hips': 'spine', 'spine': 'chest', 'chest': 'neck', 'neck': 'head'}
 for _s in 'LR':
