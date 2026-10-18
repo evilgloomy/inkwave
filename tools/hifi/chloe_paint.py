@@ -83,8 +83,11 @@ def paint(R, team_default=True):
     b = is_('body')
     put(b, C.FUR)
     for s, rn in ((1, 'earL'), (-1, 'earR')):
-        e = b & (reg == REGIONS.index(rn))
+        # no per-face region gate (its stair-step boundary showed as a jagged edge at 3/4): the ear's side + the
+        # front-facing test below bound the patch smoothly
+        e = b & (np.sign(x) == s) & (reg != REGIONS.index('torso'))
         m = C.ear_mark(np.stack([x, y, z], -1), s)
+        m = np.minimum(m, (nrm[..., 2] - 0.25) * 0.02)          # the front of the ear only (soft at the rim)
         # only on the ear itself: above its base line (inner base EAR_A → outer base EAR_B) — the head faces cut
         # into the ear region round the base stay fur, as on the sheet
         (ax_, ay_), (bx_, by_) = C.EAR_A, C.EAR_B

@@ -194,6 +194,8 @@ def head_v4(P):
     d = C.head_sdf(P)
     # fuller, rounder back of the skull (low-back mass of the sheet's side view)
     d = C.smin(d, C.ellipsoid(P, (0.0, 1.165, -0.01), (0.15, 0.155, 0.175)), 0.03)
+    # rounder dome: crown carried over toward the back (sheet side view; x stays inside the front silhouette)
+    d = C.smin(d, C.ellipsoid(P, (0.0, 1.165, -0.03), (0.12, 0.155, 0.145)), 0.03)
     # forehead: the front may not pass an ellipse (y, z) centred at (1.19, 0), semi-axes 0.14 (y) and 0.19 (z) above
     # the brow; under it the plane z = 0.19 (the muzzle is added after this cut)
     t = np.clip((y - 1.19) / 0.14, 0.0, 0.999)
