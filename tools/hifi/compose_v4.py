@@ -1,0 +1,72 @@
+"""Review sheets for the Chloe v4 asset: art vs Blender (vs engine) at the sheet's scale, ground-aligned.
+
+usage: python3 tools/hifi/compose_v4.py preview <render_dir> <out.png>
+Renders are the orthographic outputs of chloe_asset.py (900 px over 1.55 m, centre y 0.74; head frame 0.56 m at 1.2)."""
+import sys, os
+from PIL import Image, ImageDraw, ImageFont
+
+ART = 'concepts/chloe/round2/chloe_2d_outfit_A_cardigan_skirt.jpg'
+PANELS = dict(front=(40, 362), q34=(362, 662), side=(662, 962), back=(962, 1262))
+ART_PPM = 594 / 1.45; ART_GROUND = 655
+
+
+def font(sz):
+    for p in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf'):
+        if os.path.exists(p): return ImageFont.truetype(p, sz)
+    return ImageFont.load_default()
+
+
+def to_art_scale(im, ortho=1.55, cy=0.74, w=320, h=720):
+    """Rescale an ortho render to the sheet's px/m and put y = 0 on the sheet's ground row."""
+    s = ART_PPM / (im.width / ortho)
+    r = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    ground = (im.height / 2 + cy * im.width / ortho) * s
+    out = Image.new('RGB', (w, h), (233, 233, 233))
+    out.paste(r, (round(w / 2 - r.width / 2), round(ART_GROUND - ground)))
+    return out
+
+
+def art_panel(view, w=320):
+    a = Image.open(ART).convert('RGB'); x0, x1 = PANELS[view]
+    c = a.crop((x0, 0, x1, 720)); out = Image.new('RGB', (w, 720), (233, 233, 233))
+    out.paste(c, (round(w / 2 - c.width / 2), 0)); return out
+
+
+def art_head(view, size=420):
+    """Head crop of the sheet panel: y 1.0 … 1.5 m square around the panel centre."""
+    a = Image.open(ART).convert('RGB'); x0, x1 = PANELS[view]; cx = (x0 + x1) / 2
+    top = ART_GROUND - 1.48 * ART_PPM; bot = ART_GROUND - 0.92 * ART_PPM; hh = bot - top
+    return a.crop((round(cx - hh / 2), round(top), round(cx + hh / 2), round(bot))).resize((size, size), Image.LANCZOS)
+
+
+def render_head(path, size=420):
+    """Blender head frame (0.56 m centred at 1.2) → same 0.92 … 1.48 window as art_head."""
+    im = Image.open(path).convert('RGB'); ppm = im.width / 0.56
+    top = im.height / 2 - (1.48 - 1.2) * ppm; bot = im.height / 2 - (0.92 - 1.2) * ppm; hh = bot - top
+    return im.crop((round(im.width / 2 - hh / 2), round(top), round(im.width / 2 + hh / 2), round(bot))).resize((size, size), Image.LANCZOS)
+
+
+def label(im, text, xy=(8, 6), sz=18, col=(30, 30, 30)):
+    ImageDraw.Draw(im).text(xy, text, fill=col, font=font(sz)); return im
+
+
+def preview(rdir, out, views=('front', 'q34', 'side')):
+    W = 320; rows = []
+    top = Image.new('RGB', (W * 2 * len(views), 720), (233, 233, 233))
+    for i, v in enumerate(views):
+        top.paste(label(art_panel(v), f'art {v}'), (i * 2 * W, 0))
+        top.paste(label(to_art_scale(Image.open(os.path.join(rdir, f'toon_{v}.png')).convert('RGB')), f'v4 Blender {v}'), (i * 2 * W + W, 0))
+    hs = 420
+    heads = Image.new('RGB', (len(views) * (2 * hs + 20), hs + 10), (233, 233, 233))
+    x = 0
+    for v in views:
+        heads.paste(label(art_head(v, hs), f'art {v}'), (x, 5)); x += hs + 5
+        heads.paste(label(render_head(os.path.join(rdir, f'toonhead_{v}.png'), hs), f'v4 {v}'), (x, 5)); x += hs + 15
+    sheet = Image.new('RGB', (max(top.width, x), 720 + hs + 60), (245, 245, 245))
+    label(sheet, 'Chloe outfit A — v4 authored asset (preview): art | Blender toon render (EEVEE + Freestyle ink)', (10, 8), 20)
+    sheet.paste(top, (0, 40)); sheet.paste(heads, (0, 40 + 720 + 10))
+    sheet.save(out); print('wrote', out, sheet.size)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'preview': preview(sys.argv[2], sys.argv[3])
