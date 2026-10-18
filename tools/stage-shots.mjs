@@ -13,6 +13,7 @@
 //   --cams     camera exploration: {"<stage>": [cam, ...]} (cam as in SHOTS below, or { pos, dir: [yaw°, pitch°],
 //              fov }) renders every candidate of each stage into /private/tmp/menus/stages/explore/ plus one numbered
 //              sheet per stage × time
+//   --quality  settings quality tier for the run (default ultra; 'low' = no MSAA, for a box without a GPU)
 //   --verbose  print every console error/warning from the game pages (default hides known capture noise)
 // outputs: <out>/<id>-<time>.webp (1920×1080, q ≈ 0.86, kept ≤ ~350 KB), <out>/<id>-<time>-sm.webp (640×360,
 //          q ≈ 0.82), <out>/manifest.json, and a review sheet /private/tmp/menus/stages/contact.png (the crop of the
@@ -57,18 +58,22 @@ const SHOTS = {
   // Cargo Terminal — over the gate-side shoulder of the Alpha base looking up the turned berth: K7's portal over the
   // Landing, the stacks either side of the truck lane, CORAL MAXIMA's bow (the layout's own `art` camera, in world space)
   cargo: { pos: [11.3, 26, -64.07], look: [-0.98, 4, 5.57], fov: 60, t: 40, palette: 'tangerine-cobalt' },
+  // Rainline Junction — the layout's `art` overview (same framing as the r1 stage-select art; game default 82° h-fov):
+  // high over the Alpha lift lobby looking N across Rooftop Run + the helipad toward the Skyway Station platform.
+  rainline: { pos: [30, 32, -60], look: [-3, 0, -2], fov: 82, t: 40, palette: 'tangerine-cobalt' },
 };
 // A stage missing from the table gets a generic 3/4 aerial from its layout bounds (computed in the page).
 const FALLBACK = { pos: null, look: null, fov: 60, t: 40, palette: 'tangerine-cobalt' };
 
 // ------------------------------------------------------------------------------------------------ options
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SCRATCH = '/private/tmp/menus/stages';
+const SCRATCH = process.env.STAGE_SHOTS_SCRATCH || '/private/tmp/menus/stages';   // env override for non-macOS boxes
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] !== undefined && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 const flag = (k) => args.includes('--' + k);
 const BASE = opt('base', 'http://localhost:8490').replace(/\/$/, '');
 const DSF = +opt('dsf', 2);
+const QUALITY = opt('quality', 'ultra');
 const W = 1920, H = 1080, SW = 640, SH = 360;
 const Q_BIG = 0.86, Q_SM = 0.82, MAX_BIG = 350 * 1024;
 const outOpt = opt('out', 'assets/stages');
@@ -201,14 +206,15 @@ async function boot(id, time) {
     const logs = [];
     page.on('console', (m) => { const t = m.type(); if (t === 'error' || t === 'warn' || t === 'warning') logs.push(`[${t}] ${m.text()}`); });
     page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
-    // ultra quality for the run, set before any game script reads it (fresh headless profile)
-    await page.evaluateOnNewDocument(() => {
+    // ultra quality for the run (--quality low on a GPU-less box: MSAA there renders only the clear colour), set
+    // before any game script reads it (fresh headless profile)
+    await page.evaluateOnNewDocument((Q) => {
       try {
         const k = 'inkwave.settings';
         const s = JSON.parse(localStorage.getItem(k) || '{}') || {};
-        localStorage.setItem(k, JSON.stringify({ ...s, quality: 'ultra', fovMode: 'h', shadows: true, bloom: true }));
+        localStorage.setItem(k, JSON.stringify({ ...s, quality: Q, qualityChosen: true, fovMode: 'h', shadows: true, shadowsChosen: true, bloom: true }));
       } catch { /* no storage */ }
-    });
+    }, QUALITY);
     const t0 = Date.now();
     try {
       await page.goto(url, { waitUntil: 'load', timeout: 180000 });
