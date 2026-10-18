@@ -1,0 +1,441 @@
+"""Momo (Shiba) — outfit A, over Chloe's locked v4c body / 93-bone rig (HERO=momo tools/hifi/chloe_asset.py).
+
+Measured off skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround.png (1280×720; front panel x 99…325, centre 201.8 px;
+side panel 604…913, centre 756.9 px; 604 px = 1.45 m → 416.6 px/m; ground row 655) and her r2 README:
+  head  crown 1.39, chin 1.05; front half-widths 0.188 (1.25), 0.195 (1.19), 0.212 at the cheek tufts (1.15), 0.176
+        (1.09), 0.12 (1.05); side: back of the skull −0.132 (1.25) / −0.149 (1.15), face +0.19, nose tip +0.259 (1.17)
+  ears  tall upright triangles to 1.465, outer edge near vertical at |x| 0.19, merged into the skull below 1.375; side:
+        front edge z ≈ +0.11…0.13, back edge −0.074 (1.35) → tip; grey inner ear (team) with a cream tuft
+  face  eyes (±0.077, 1.20), nose 1.12…1.167, open smile + tongue at 1.07…1.09, cream brow dots (±0.08, 1.272), cream
+        muzzle / cheeks under the eyes, blush
+  body  ringer tee (hem 0.755, short sleeves to 0.86, charcoal collar + cuff rings, paw badge on her left chest),
+        charcoal pleated skort 0.75 → 0.535 (hem ±0.195), cream knee socks to 0.32 with a charcoal stripe, charcoal Mary
+        Janes, grey bow clip on her RIGHT ear, charcoal straps, grey capsule tank on the back (0.73…0.99)
+  tail  a fluffy curled ball behind the skort (side: z −0.30…−0.12, y 0.535…0.745), cream fringe, grey (team) tip
+Team colour (user spec): inner ears + tail tip only; the fur stays natural orange / cream.
+Her art faces right in the side / 3/4 views (camera on her right side): review renders use az −25 / −80."""
+import math
+import numpy as np
+import chloe as C
+import chloe_model as CM
+import chloe_soft as CS
+import chloe_clothes as CC
+import chloe_paint as CP
+from chloe import V, ellipsoid, smin, smax, chain, round_cone, sstep, nrm
+
+TAU = 2 * np.pi
+
+# ------------------------------------------------------------------------------------------------ palette
+ORANGE = '#eb9949'     # sheet lit fur (235,153,73); README natural toasted orange #d9853b is the shaded tone
+CREAM = '#fdeed6'      # muzzle / cheeks / brows / tail fringe (255,238,212)
+TEAM_GREY = '#99918a'  # inner ears + tail tip: the sheet's neutral team slot (152,143,134)
+TEE = '#fbf2e2'
+CHAR = '#4d4c4f'       # sheet charcoal as lit (77,77,79; README #2e2b2a is its shadow): rings, skort, stripe, shoes
+CHAR_FOLD = '#38373a'
+STRAP_C = '#3e3c3d'
+BOW = '#5b5b5f'
+SOCK_C = '#fbf2e2'
+TANK_BODY = '#8e9195'; TANK_GLASS = '#c9cdd1'; TANK_RIM = '#5d6066'
+
+C.FUR = ORANGE; C.INNER = TEAM_GREY
+C.BLOUSE = TEE; C.SKIRT = CHAR; C.SOCK = SOCK_C; C.SHOE = CHAR; C.SOLE = '#3a3634'
+
+# ------------------------------------------------------------------------------------------------ head
+HEAD_C = V(0.0, 1.215, 0.02)
+
+
+def head_sdf(P):
+    d = ellipsoid(P, (0.0, 1.235, 0.025), (0.188, 0.152, 0.165))           # round skull: crown 1.387, face +0.19
+    d = smin(d, ellipsoid(P, (0.0, 1.15, -0.02), (0.15, 0.09, 0.13)), 0.04)  # full low back of the head (−0.15 @ 1.15)
+    for s in (1, -1):
+        d = smin(d, ellipsoid(P, (0.115 * s, 1.145, 0.05), (0.10, 0.068, 0.11)), 0.035)    # cheeks: widest at 1.15
+        # cheek fur tufts (the sheet's two flicks a side at 1.15 / 1.10)
+        d = smin(d, round_cone(P, V(0.172 * s, 1.158, 0.03), V(0.214 * s, 1.15, 0.02), 0.03, 0.006), 0.012)
+        d = smin(d, round_cone(P, V(0.162 * s, 1.11, 0.05), V(0.198 * s, 1.098, 0.04), 0.026, 0.005), 0.012)
+    d = smin(d, ellipsoid(P, (0.0, 1.10, 0.06), (0.12, 0.05, 0.12)), 0.03)    # under-jaw (chin 1.05)
+    d = smin(d, ellipsoid(P, (0.0, 1.09, 0.03), (0.165, 0.05, 0.12)), 0.03)   # low cheek fur: ±0.158 @ 1.07, ±0.12 @ 1.05
+    d = smin(d, ellipsoid(P, (0.0, 1.142, 0.185), (0.068, 0.052, 0.075)), 0.035)  # snout: nose tip +0.26 @ 1.14
+    d = smin(d, ellipsoid(P, (0.0, 1.078, 0.158), (0.064, 0.038, 0.074)), 0.025)  # lower jaw under the smile (+0.2 @ 1.06)
+    return d
+
+
+# ------------------------------------------------------------------------------------------------ ears
+C.EAR_A = (0.02, 1.345)     # inner base (runs into the crown)
+C.EAR_B = (0.212, 1.29)     # outer base (the head side carries up into the near-vertical outer edge)
+C.EAR_T = (0.163, 1.468)    # tip
+C.EAR_R = 0.02
+# side: the sheet draws both ears offset (near ear z −0.09…0.0, far ear 0.0…+0.13); one physical cone between them
+_ZF = ([1.25, 1.33, 1.39, 1.43, 1.47], [0.085, 0.07, 0.056, 0.045, 0.03])          # ear front edge
+_ZB = ([1.25, 1.33, 1.39, 1.43, 1.455, 1.475], [-0.1, -0.072, -0.05, -0.03, -0.012, 0.012])   # back edge → tip
+
+
+def ear_zfront(y): return np.interp(y, *_ZF)
+def ear_zback(y): return np.interp(y, *_ZB)
+
+
+def ear_sdf_side(P, s):
+    x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
+    zf, zb = ear_zfront(y), ear_zback(y)
+    d = smax(C.ear_front2d(x, y), np.maximum(z - zf, zb - z), 0.01)
+    cav = smax(C.ear_front2d(x, y, 0.016), zf - 0.016 - z, 0.006)          # inner-ear cup in the front face
+    return smax(d, -cav, 0.005)
+
+
+def ear_solid(P, s):
+    x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
+    return smax(C.ear_front2d(x, y), np.maximum(z - ear_zfront(y), ear_zback(y) - z), 0.01)
+
+
+# ------------------------------------------------------------------------------------------------ arms / legs / tail
+ARM_REF_R = [0.036, 0.034, 0.033, 0.033, 0.033]     # bare fur arms, fuller than Chloe's sleeved ones
+
+
+def paw_ref(P, s):
+    q = C.round_cone(P, V(0.183 * s, 0.585, -0.01), V(0.187 * s, 0.545, -0.004), 0.034, 0.037)
+    q = C.smin(q, C.ellipsoid(P, (0.19 * s, 0.5, 0.0), (0.045, 0.052, 0.047)), 0.028)       # round orange paw
+    q = C.smin(q, C.ellipsoid(P, (0.174 * s, 0.522, 0.036), (0.017, 0.022, 0.017)), 0.012)
+    return q
+
+
+LEG_RS = [0.062, 0.064, 0.054, 0.056, 0.043]          # sheet: legs ~0.13 m wide (Chloe 0.105)
+SOCK_TOP = 0.322; STRIPE = (0.272, 0.288)
+
+
+def sock_sdf(P):
+    d = None
+    for s in (1, -1):
+        q = chain(P, CS.LEG_PTS[s][2:], [r + 0.0045 for r in LEG_RS[2:]], 0.025)
+        q = smax(q, np.maximum(P[..., 1] - SOCK_TOP, 0.075 - P[..., 1]), 0.002)
+        d = q if d is None else np.minimum(d, q)
+    return d
+
+
+TAIL = [V(0.0, 0.63, -0.15), V(0.008, 0.62, -0.185), V(0.02, 0.632, -0.212), V(0.03, 0.645, -0.225)]
+TAIL_R = [0.042, 0.052, 0.07, 0.076]
+TAIL_BALL = (V(0.03, 0.645, -0.212), V(0.086, 0.105, 0.094))    # side: z −0.31…−0.12, y 0.54…0.75; a little to her left
+
+
+def tail_sdf(P):
+    return smin(chain(P, TAIL, TAIL_R, 0.035), ellipsoid(P, *TAIL_BALL), 0.03)
+
+
+# ------------------------------------------------------------------------------------------------ tee (ringer)
+# rows (y, half-width x, front z, back z): round chibi chest / belly (side: front +0.155, tank side −0.105), narrow
+# enough between the arms (front: arms' inner edge ≈ ±0.136 at the hem)
+TEE_ROWS = [(0.745, 0.134, 0.156, -0.106), (0.755, 0.134, 0.157, -0.106), (0.775, 0.133, 0.158, -0.105),
+            (0.80, 0.131, 0.158, -0.104), (0.83, 0.13, 0.157, -0.103), (0.855, 0.132, 0.155, -0.102),
+            (0.875, 0.142, 0.152, -0.101), (0.895, 0.156, 0.148, -0.1), (0.915, 0.166, 0.143, -0.099),
+            (0.935, 0.17, 0.136, -0.097), (0.953, 0.167, 0.127, -0.094), (0.968, 0.158, 0.116, -0.089),
+            (0.98, 0.142, 0.1, -0.082), (0.989, 0.118, 0.082, -0.073), (0.996, 0.088, 0.066, -0.062),
+            (1.001, 0.064, 0.056, -0.055), (1.005, 0.052, 0.052, -0.051)]
+_TY = np.array([r[0] for r in TEE_ROWS])
+
+
+def tee_axes(y):
+    return [np.interp(y, _TY, [r[k] for r in TEE_ROWS]) for k in (1, 2, 3)]
+
+
+def tee_sdf(P):
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    ax, zf, zb = tee_axes(y)
+    zc = (zf + zb) / 2; az = (zf - zb) / 2
+    r = np.hypot(x / ax, (z - zc) / az)
+    d = (r - 1) * np.minimum(ax, az)
+    return np.maximum(d, np.maximum(_TY[0] - y, y - _TY[-1]))
+
+
+def tee(nu=40):
+    th = np.linspace(0, TAU, nu, endpoint=False)
+    rows = []
+    for y, ax, zf, zb in TEE_ROWS:
+        zc = (zf + zb) / 2; az = (zf - zb) / 2
+        # a squarer superellipse at the belly (the sheet's tee is round, not an egg)
+        c, s_ = np.cos(th), np.sin(th)
+        k = 2.4
+        ex = np.sign(s_) * np.abs(s_) ** (2 / k); ez = np.sign(c) * np.abs(c) ** (2 / k)
+        rows.append(np.stack([ex * ax, np.full(nu, y), zc + ez * az], -1))
+    return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
+
+
+SLEEVE_R = [0.054, 0.058, 0.058, 0.055]     # puffy short sleeves (front: ±0.2 over the shoulders)
+SLEEVE_END = 0.857          # cuff height (sheet: 0.86)
+
+
+def short_sleeve(s, nu=24):
+    """Short set-in sleeve: from inside the tee's shoulder down the arm to the cuff at y ≈ 0.86 (cuff ring painted)."""
+    A0 = C.ARM[s][0] + (C.ARM[s][0] - C.ARM[s][1]) * 0.3
+    A = [A0, C.ARM[s][0], C.ARM[s][1]]
+    path = CC.resample(A, 40)
+    seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    iend = np.searchsorted(-path[:, 1], -SLEEVE_END)
+    L = seg[min(iend, len(seg) - 1)]
+    stations = list(np.linspace(0, L - 0.012, 7)) + [L - 0.004, L]
+    rows = []
+    for st in stations:
+        c = np.array([np.interp(st, seg, path[:, k]) for k in range(3)])
+        i = min(np.searchsorted(seg, st), len(path) - 1)
+        tg = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]; tg /= np.linalg.norm(tg)
+        a, b = CC.frame_from(tg, (0, 0, 1.0))
+        if s < 0: a = -a
+        t = st / L
+        r = np.interp(t, [0, 0.4, 0.85, 1.0], SLEEVE_R) + (0.0015 if st >= L else 0.0)
+        D = np.cos(th := np.linspace(0, TAU, nu, endpoint=False))[:, None] * a + np.sin(th)[:, None] * b
+        rows.append(c + D * r)
+    return CC.piece('sleeve' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.004, mat='blouse')
+
+
+# ------------------------------------------------------------------------------------------------ skort
+SK_TOP, SK_HEM = 0.75, 0.535
+SK_N = 14
+
+
+def skort_R(y, th):
+    """Pleated skort: round waist ring under the tee hem, quick flare, full rounded fall to the hem (±0.195)."""
+    t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
+    R = 0.128 + (0.197 - 0.128) * (0.9 * (1 - (1 - t) ** 2.4) + 0.1 * t ** 3)
+    f = (th / TAU * SK_N + 0.5) % 1.0
+    u = np.clip(1 - np.abs(f - 0.5) / 0.07, 0, 1)
+    pf = ((f + 0.5) % 1.0 - 0.5)
+    R = R * (1 + 0.006 * np.cos(np.clip(pf / 0.43, -1, 1) * np.pi / 2)) - (0.002 + 0.009 * t) * u * u * sstep(0.0, 0.25, t)
+    kz = 1.0 - 0.15 * t                   # deeper at the waist (round tummy), the fall a little flatter front / back
+    zc = 0.025 - 0.0 * t
+    return R, kz, zc, t
+
+
+def skort():
+    us = np.array([(k + f) / SK_N for k in range(SK_N) for f in CC.PLEAT_F])
+    ys = [0.75, 0.735, 0.722, 0.70, 0.675, 0.65, 0.625, 0.60, 0.58, 0.56, 0.545, 0.535]
+    rows = []
+    for y in ys:
+        th = (us * SK_N - 0.5) * TAU / SK_N
+        yy = y - 0.01 * np.abs(np.cos(th)) ** 1.5 * np.clip((0.70 - y) / (0.70 - SK_HEM), 0, 1)    # soft rounded hem
+        R, kz, zc, _ = skort_R(yy, th)
+        rows.append(np.stack([np.sin(th) * R, yy, zc + np.cos(th) * R * kz], -1))
+    return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
+
+
+def sock(s, nu=16):
+    pts = C.LEG[s]
+    ys = [SOCK_TOP, SOCK_TOP - 0.005, 0.30, 0.288, 0.272, 0.25, 0.22, 0.19, 0.16, 0.135, 0.115, 0.1, 0.085]
+    rows = []
+    for y in ys:
+        t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
+        rows.append(CC.ring_cast(sock_sdf, c, nu, tmax=0.12))
+    return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
+
+
+SHOE_SCALE = V(1.18, 1.08, 1.14)       # sheet: shoes ±0.19 at the toes (Chloe ±0.149)
+
+
+def shoes():
+    out = []
+    for s in (1, -1):
+        for pc in (CC.shoe(s), CC.shoe_strap(s), CC.shoe_button(s), CC.sole(s)):
+            o = V(0.086 * s, 0.0, 0.02)
+            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE
+            out.append(pc)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ bow clip / straps / tank
+def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(P, -1), 0.01), 0.015)
+
+
+def _surface(f, o, d):
+    from chloe_model import raycast
+    d = nrm(d); return raycast(f, np.array([o]), np.array([d]), tmax=0.5)[0]
+
+
+_bn = nrm(V(-0.72, 0.12, 0.68))                     # faces out-front: full bow in both the front and side views
+_up = V(0.0, 1.0, 0.0)
+_w0 = nrm(np.cross(_up, _bn))
+_a = math.radians(-22)                               # loops tilted, the outer loop lower (front view)
+_bw = nrm(_w0 * math.cos(_a) + np.cross(_bn, _w0) * math.sin(_a))
+HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
+HBOW_O = None   # set in apply() (seated on the skull / ear base under the front-view knot (−0.176, 1.289))
+HBOW_SCALE = 0.5
+
+
+def straps():
+    out = []
+    outer = lambda P: tee_sdf(P) - 0.001
+    for s in (1, -1):
+        pts = [V(0.128 * s, 0.85, 0.07), V(0.118 * s, 0.91, 0.085), V(0.1 * s, 0.97, 0.05), V(0.085 * s, 1.0, -0.02),
+               V(0.08 * s, 0.965, -0.085), V(0.065 * s, 0.91, -0.11)]
+        pts = [C.project_to(outer, q0, 0.0035) for q0 in pts]
+        path = CC.resample(pts, 18)
+        path = np.array([C.project_to(outer, q0, 0.0035) for q0 in path])
+        G = []
+        for i, p in enumerate(path):
+            n = C._grad(outer, p)
+            tg = path[min(i + 1, 17)] - path[max(i - 1, 0)]; tg /= np.linalg.norm(tg)
+            sd = np.cross(n, tg); sd /= np.linalg.norm(sd)
+            G.append([p - sd * 0.01, p, p + sd * 0.01])
+        G = np.array(G).transpose(1, 0, 2)
+        out.append(CC.piece('strap' + ('L' if s > 0 else 'R'), G, thick=0.0025, mat='strap'))
+    return out
+
+
+TANK_C = V(0.0, 0.862, -0.152); TANK_H = 0.125; TANK_R = 0.062
+
+
+def tank(nu=16):
+    """Grey capsule backpack tank (sheet side view 0.73…0.99, z −0.10…−0.19). The engine keeps its procedural tank."""
+    c = TANK_C; h = TANK_H; r = TANK_R
+    rows = []
+    prof = [(-h, 0.0), (-h + 0.004, 0.6), (-h + 0.014, 0.85), (-h + 0.035, 1.0), (h - 0.035, 1.0), (h - 0.014, 0.85), (h - 0.004, 0.6), (h, 0.0)]
+    th = np.linspace(0, TAU, nu, endpoint=False)
+    for y, f in prof:
+        rr = max(r * f, 1e-4)
+        rows.append(c + np.stack([np.sin(th) * rr, np.full(nu, y), np.cos(th) * rr * 0.75], -1))
+    pc = CC.piece('tank', np.array(rows[1:-1]), close_u=True, mat='tank')
+    v = np.vstack([pc['v'], c + V(0, -h, 0), c + V(0, h, 0)]); b, t = len(v) - 2, len(v) - 1
+    k = (len(rows) - 3) * nu
+    pc['f'] += [(b, (j + 1) % nu, j) for j in range(nu)] + [(k + j, k + (j + 1) % nu, t) for j in range(nu)]
+    pc['v'] = v
+    return pc
+
+
+def all_pieces():
+    P = [tee(), short_sleeve(1), short_sleeve(-1), skort(), sock(1), sock(-1)] + shoes()
+    P += CC.bow('hbow', C.HBOW_O, C.HBOW_F, HBOW_SCALE) + straps() + [tank()]
+    return P
+
+
+# ------------------------------------------------------------------------------------------------ paint
+def paint(R, team_default=True):
+    P, N, part, reg = R['P'], R['N'], R['part'], R['reg']
+    H, W = part.shape
+    col = np.zeros((H, W, 3)); team = np.zeros((H, W)); shade = np.zeros((H, W)); patent = np.zeros((H, W))
+    ok = part >= 0
+    x, y, z = (np.nan_to_num(P[..., k]) for k in range(3))
+    Pk = np.stack([x, y, z], -1)
+    nrm_ = N / np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
+    hex3 = CP.hex3; RG = CP.REGIONS
+    def put(mask, c, a=1.0):
+        a = np.where(mask, a, 0.0)[..., None]
+        col[:] = col * (1 - a) + hex3(c) * a
+    def is_(name): return part == CP.PARTS.index(name)
+    def soft(d, w=0.0012): return np.clip(d / w + 0.5, 0, 1)        # signed distance (+ inside) → coverage
+    inner = reg == -2
+
+    # ---- body: orange fur; cream muzzle / cheeks / throat; cream brow dots
+    b = is_('body')
+    put(b, ORANGE)
+    head = b & ((reg == RG.index('head')) | (reg == RG.index('neck')) | (reg == RG.index('torso')))
+    ax_ = np.abs(x)
+    m_top = 1.168 - 0.6 * np.maximum(ax_ - 0.19, 0) - y          # under the eyes, across to the cheek tufts
+    m_bot = y - (1.0 + 0.5 * ax_)                                 # orange jaw edge low on the sides
+    m_z = z - (0.045 - 0.5 * np.clip(1.13 - y, 0, 0.09))          # side view: cream from the muzzle back to z ≈ 0.04
+    cream = np.minimum(np.minimum(m_top, m_bot * 0.6), m_z * 0.5)
+    put(head & (y > 0.94), CREAM, soft(cream))
+    # throat / neck front (under the chin, above the collar)
+    neck = b & (y > 0.96) & (y < 1.08) & ((reg == RG.index('neck')) | (reg == RG.index('torso')))
+    put(neck, CREAM, soft(np.minimum(z + 0.005, 1.075 - y)))
+    for s in (1, -1):
+        e = ((x - 0.08 * s) / 0.0175) ** 2 + ((y - 1.272) / 0.0098) ** 2
+        put(b & (z > 0.08), CREAM, soft((1 - e) * 0.006))
+    # ---- inner ears: team grey (+ team mask); cream tuft at the inner base
+    for s, rn in ((1, 'earL'), (-1, 'earR')):
+        e = b & (np.sign(x) == s) & (reg != RG.index('torso'))
+        m = C.ear_mark(Pk, s)
+        m = np.minimum(m, (nrm_[..., 2] - 0.2) * 0.02)
+        (ax0, ay0), (bx0, by0) = C.EAR_A, C.EAR_B
+        yb = ay0 + (x * s - ax0) * (by0 - ay0) / (bx0 - ax0)
+        m = np.minimum(m, y - yb - 0.035)
+        a = soft(m) * e
+        put(e, TEAM_GREY, a); team[e] = np.maximum(team[e], (a[e] > 0.5).astype(float))
+        tuft = 1 - (((x * s - 0.122) / 0.024) ** 2 + ((y - 1.362) / 0.02) ** 2)
+        put(e, CREAM, soft(np.minimum(tuft * 0.006, m)))
+    # ---- tail: cream underside / outer fringe, team-grey tip on the upper back of the curl
+    tl = b & (reg == RG.index('tail'))
+    c0, rad = TAIL_BALL
+    q = (Pk - c0) / rad
+    up_back = q @ nrm(V(0.15, 0.75, -0.65))
+    under = -q[..., 1] * 0.8 + q[..., 2] * -0.25
+    put(tl, CREAM, soft((under - 0.35) * 0.02, 0.003))
+    tip = tl & (up_back > 0.42)
+    put(tl, TEAM_GREY, soft((up_back - 0.42) * 0.03, 0.003)); team[tip] = 1.0
+    # ---- tee: cream; charcoal collar ring + cuff rings; black paw badge on her left chest
+    te = is_('blouse')
+    put(te, TEE)
+    put(te & (y > 0.982), CHAR, soft(y - 0.984, 0.0008))
+    sl = te & (tee_sdf(Pk) > 0.0025) & (np.abs(x) > 0.1)          # sleeve (off the tee body): cuff ring
+    put(sl, CHAR, soft(SLEEVE_END + 0.017 - y, 0.0008))
+    bd = te & (z > 0.05)
+    pc = V(0.072, 0.888)
+    def dot(cx, cy, rx, ry): return 1 - (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)
+    pad = dot(pc[0], pc[1] - 0.004, 0.012, 0.0095)
+    for dx, dy in ((-0.0125, 0.012), (-0.0045, 0.019), (0.0045, 0.019), (0.0125, 0.012)):
+        pad = np.maximum(pad, dot(pc[0] + dx, pc[1] + dy, 0.0045, 0.0055))
+    put(bd, CHAR, soft(pad * 0.004, 0.0009))
+    shade[te & inner] = 1.0
+    # ---- skort: charcoal, darker pleat folds, waistband line
+    sk = is_('skirt'); put(sk, CHAR)
+    th = np.arctan2(x, z - 0.025)
+    f = (th / TAU * SK_N + 0.5) % 1.0
+    fold = np.clip(1 - np.abs(f - 0.5) / 0.05, 0, 1) * sstep(0.735, 0.70, y)
+    put(sk, CHAR_FOLD, fold * 0.8)
+    put(sk, '#4a4644', CP._line(y - 0.728, 0.0008))
+    shade[sk & inner] = 1.0
+    # ---- socks: cream, charcoal stripe, top fold line
+    so = is_('sock'); put(so, SOCK_C)
+    put(so, CHAR, soft(np.minimum(y - STRIPE[0], STRIPE[1] - y), 0.0008))
+    put(so, '#e4dccd', CP._line(y - (SOCK_TOP - 0.012), 0.0008))
+    shade[so & inner] = 1.0
+    # ---- shoes (patent charcoal), soles
+    sh = is_('shoe'); put(sh, CHAR); patent[sh & ~inner] = 1.0
+    put(sh & inner, '#1b1a19')
+    put(is_('sole'), C.SOLE)
+    # ---- bow clip (grey, not team), straps (charcoal), tank (grey capsule + glass window on the back)
+    hb = is_('hbow'); put(hb, BOW)
+    if hb.any():
+        Wb, Ub, Nb = C.HBOW_F
+        L = (Pk - C.HBOW_O) @ np.array([Wb, Ub, Nb]).T / HBOW_SCALE
+        k = np.clip(1 - (np.abs(np.abs(L[..., 0]) - 0.022)) / 0.0018, 0, 1) * (np.abs(L[..., 1]) < 0.03)
+        shade[hb] = np.maximum(shade[hb], k[hb])
+    put(is_('strap'), STRAP_C)
+    tk = is_('tank'); put(tk, TANK_BODY)
+    gl = tk & (z < TANK_C[2] - 0.02) & (np.abs(y - TANK_C[1]) < TANK_H - 0.03)
+    put(gl, TANK_GLASS)
+    put(tk & (np.abs(np.abs(y - TANK_C[1]) - (TANK_H - 0.03)) < 0.004), TANK_RIM)
+    return dict(col=col, team=team, shade=shade, patent=patent, ok=ok)
+
+
+# ------------------------------------------------------------------------------------------------ apply
+def apply():
+    global HBOW_O
+    C.head_sdf = head_sdf
+    C.HEAD_C = HEAD_C; CM.HEAD_C = HEAD_C
+    CM.head_v4 = head_sdf
+    C.ear_zfront = ear_zfront; C.ear_sdf_side = ear_sdf_side; CM.ear_solid = ear_solid
+    CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
+    CS.LEG_RS = LEG_RS
+    C.sock_sdf = sock_sdf
+    C.TAIL = TAIL; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
+    CM.TAIL_LEAD = [V(0.0, 0.665, -0.098), V(0.0, 0.645, -0.122)]
+    C.HBOW_F = HBOW_F
+    o = _surface(_head_and_ears, V(-0.02, 1.29, -0.005), V(-1.0, 0.0, 0.0))
+    HBOW_O = o + _bn * 0.012
+    C.HBOW_O = HBOW_O
+    # face: atlas window y 1.05…1.25 (src/game/heroine-face.js FACE_SPEC.momo win.y0)
+    C.FACE = dict(x0=-0.2, x1=0.2, y0=1.05, y1=1.25, zmin_n=0.18)
+    C.FACE_EYE = dict(x=0.077, y=1.2, rx=0.033, ry=0.037)
+    C.FACE_MOUTH = dict(x=0.0, y=1.083, rx=0.05, ry=0.022, half_w=0.05, cover=CREAM)
+    CP.paint = paint
+
+
+def asset(G):
+    """chloe_asset.py table overrides (called with its globals once they are defined)."""
+    G['GROUPS'] = [('tee', ('blouse', 'sleeve')), ('skirt', ('skirt',)), ('socks', ('sock',)),
+                   ('shoes', ('shoe', 'strap_shoe', 'sbtn', 'sole')), ('hbow', ('hbow',)), ('straps', ('strapL', 'strapR')),
+                   ('tank', ('tank',))]
+    G['TOPS'] = ('tee',)
+    G['SKIRT_W'] = (SK_TOP, SK_HEM)
+    G['MAT_COL'].update(body=ORANGE, blouse=TEE, skirt=CHAR, sock=SOCK_C, shoe=CHAR, hbow=BOW, strap=CHAR, tank=TANK_BODY)
+    G['DENSITY_PART'].update(blouse=1.0, hbow=0.8)
+    G['VIEWS'] = dict(front=0, q34=-25, side=-80, back=180)        # her art faces right (camera on her right side)
+    G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)
+
+
+apply()
