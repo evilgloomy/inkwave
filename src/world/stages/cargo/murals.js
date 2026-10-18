@@ -15,7 +15,7 @@
 //      aprons see the canvas mirrored to each other)
 //   7  base slab (x ±16.16, z −47.4 … −31.6): zebra crossing at the ops stair, walkway band, stop lines at the gate
 //   8  reefer block slab (x −16.16 … −6): slot ends, alley walkway
-//   9  KRAKEN LINES (40' long sides)  10  TIDEBANK (40')
+//   9  MARLIN LINES (40' long sides)  10  TIDEBANK (40')
 //   11 the Landing (single slab x ±16.16, z ±7, drawn once): the round crane working zone, KEEP CLEAR, box slots,
 //      4A / R2 block ids for both teams
 const PI = Math.PI;
@@ -226,13 +226,16 @@ export function drawMurals(g, R, kit) {
   };
   const cream = 'rgba(244,240,230,0.94)';
   logo(9, 1190, 420, 600, 150, [2.3, 7.6, 0.6, 1.9], (g, w, h) => {
-    // KRAKEN LINES: a squid roundel + wordmark
+    // MARLIN LINES: a sail-over-swell roundel + wordmark
     g.fillStyle = cream; g.beginPath(); g.arc(70, h / 2, 58, 0, PI * 2); g.fill();
-    kit.squid(g, 70, h / 2 + 12, 0.78, 'rgba(60,70,90,0.9)', cream);
+    g.fillStyle = 'rgba(60,70,90,0.9)'; g.beginPath(); g.moveTo(74, h / 2 - 40); g.lineTo(74, h / 2 + 16); g.lineTo(108, h / 2 + 16); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(66, h / 2 - 30); g.lineTo(66, h / 2 + 16); g.lineTo(38, h / 2 + 16); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(60,70,90,0.9)'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(30, h / 2 + 32);
+    g.quadraticCurveTo(50, h / 2 + 20, 70, h / 2 + 32); g.quadraticCurveTo(90, h / 2 + 44, 110, h / 2 + 32); g.stroke();
     g.save(); g.translate(145, 0);
     g.font = `${kit.fontB ? '' : ''}900 92px Rubik, "Arial Black", sans-serif`; g.fillStyle = cream; g.textBaseline = 'alphabetic';
     if ('letterSpacing' in g) g.letterSpacing = '6px';
-    g.fillText('KRAKEN', 0, 96);
+    g.fillText('MARLIN', 0, 96);
     g.font = '800 34px Rubik, "Arial Black", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '14px';
     g.fillText('LINES', 6, 138);
     g.restore();

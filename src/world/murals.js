@@ -190,7 +190,7 @@ function drawShipping(g, y0, font) {
     const ox = k * 1024;
     g.font = font(110); g.textBaseline = 'middle';
     g.fillStyle = 'rgba(251,245,232,0.92)';
-    g.fillText('KRAKEN', ox + 140, 110);
+    g.fillText('MARLIN', ox + 140, 110);
     g.font = font(44); g.fillText('LINES  ~  SEA FREIGHT', ox + 150, 190);
     // tentacle wave
     g.strokeStyle = 'rgba(251,245,232,0.92)'; g.lineWidth = 16; g.lineCap = 'round';
@@ -324,7 +324,7 @@ function hazardBand(g, x0, z0, x1, z1) {
   g.restore();
 }
 
-// Kraken Lines roundel with a sail over the swell (the ferry's funnel mark / door plate), centred at the origin.
+// Marlin Lines roundel with a sail over the swell (the ferry's funnel mark / door plate), centred at the origin.
 function roundel(g, R) {
   g.fillStyle = K.teal; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
   g.strokeStyle = K.white; g.lineWidth = R * 0.11; g.beginPath(); g.arc(0, 0, R * 0.86, 0, Math.PI * 2); g.stroke();

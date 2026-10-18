@@ -46,10 +46,10 @@ const SHOTS = {
   // spanning the bay behind. Sun from the right (golden rim at dusk, bridge lights on).
   tidewater: { pos: [36, 12.5, -30], look: [-3.07, 5.19, 14.95], fov: 62, t: 40, palette: 'tangerine-cobalt' },
   // Kelpline Terminal — from off the Bravo yard (NW) looking SE: the steel gantry deck over the trench + grate bridges
-  // mid-frame, KRAKEN container stacks and the Alpha spawn wall behind, the container port's three cranes right above
+  // mid-frame, MARLIN container stacks and the Alpha spawn wall behind, the container port's three cranes right above
   // it. Sun from the left. (Height keeps Bravo's teal container at (-10.2, 23) just below the bottom edge.)
   kelpline: { pos: [-26, 14.5, 38], look: [6.38, 6.36, -11.85], fov: 60, t: 40, palette: 'tangerine-cobalt' },
-  // Halyard Marina — from over the water west of the Alpha quay looking NE along the ferry: KRAKEN LINES hull side,
+  // Halyard Marina — from over the water west of the Alpha quay looking NE along the ferry: MARLIN LINES hull side,
   // wheelhouse + funnel centred, both tugs on blocks flanking it, the Alpha houseboat in front, the Bravo clubhouse
   // (HALYARD MARINA sign) back right, the city skyline across the bay (windows lit at dusk). Sun behind-left.
   // (x/z nudged 3 m sideways so the quay palm at (-15.5, -38.5) stays out of the bottom-left corner.)

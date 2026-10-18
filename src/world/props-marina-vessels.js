@@ -456,11 +456,11 @@ export function registerMarinaVessels(D, H) {
           B.cyl('metal', C.steelDk, 0.024, 0.012, cx + sx * 0.203, y, FZ + 0.08, { rz: HP, seg: 6 });
         }
       }
-      // --- livery (reads from the fuel dock): HALYARD + home port at the +X end, Kraken roundel + KRAKEN LINES on
+      // --- livery (reads from the fuel dock): HALYARD + home port at the +X end, Marlin roundel + MARLIN LINES on
       //     the -X half, draft marks at both ends. Text faces -Z (ry = PI) and runs toward -X for a viewer at -Z.
       text(B, 'HALYARD', 0.46, C.white, 9.6, -0.08, FZ, { ry: PI, weight: 0.16 });
       text(B, 'INKWAVE', 0.19, C.white, 9.6, -0.5, FZ, { ry: PI, weight: 0.17, spacing: 0.45 });
-      const kl = textGeo('KRAKEN LINES', 0.52, { weight: 0.17, depth: 0.014 });
+      const kl = textGeo('MARLIN LINES', 0.52, { weight: 0.17, depth: 0.014 });
       const klW = kl.userData.width, klX = -8.7;
       B.add('paint', kl, C.white, klX, -0.34, FZ, { ry: PI });
       B.push(klX + klW / 2 + 0.72, -0.08, FZ, PI);                     // roundel reads before the lettering
@@ -639,7 +639,7 @@ export function registerMarinaVessels(D, H) {
 
   // Wheelhouse, funnel + radar mast (centred, placed once: mirror false)
   D.ferry_bridge = {
-    desc: 'HALYARD wheelhouse dressing (placed once at the wheelhouse base): raked wraparound windows, doors, sidelights, nameboards, wipers; the proud Kraken funnel (collider) with emblem, exhausts and horns; radar mast with two spinning scanners, yard, masthead lights, antennas and signal pennants.',
+    desc: 'HALYARD wheelhouse dressing (placed once at the wheelhouse base): raked wraparound windows, doors, sidelights, nameboards, wipers; the proud Marlin funnel (collider) with emblem, exhausts and horns; radar mast with two spinning scanners, yard, masthead lights, antennas and signal pennants.',
     params: {}, variants: 1, mount: 'ground',
     build(B) {
       B.aoBase = null;
@@ -671,7 +671,7 @@ export function registerMarinaVessels(D, H) {
         B.box('paint', mixc(C.hull, C.whiteDk, 0.35), W - 0.04, 0.1, 0.012, 0, 0.05, 0.006, { r: 0.004 });
         B.pop();
       }
-      // --- the funnel: rounded-oval casing lofted with crisp paint bands (Kraken mustard / white / teal / soot top),
+      // --- the funnel: rounded-oval casing lofted with crisp paint bands (Marlin mustard / white / teal / soot top),
       //     flared rim, dark top plate, twin rain-capped exhausts + generator stack, emblem roundels on both long sides
       const FB = 1.4, FH = 2.4, FA = 0.85, FBz = 0.58, FR = 0.3, TAP = 0.06;
       const kAt = (h) => 1 - TAP * (h / FH);
@@ -812,7 +812,7 @@ export function registerMarinaVessels(D, H) {
     for (let i = 0; i < nb; i++) B.box('wood', shade('#d2b082', B.r(0.9, 1.05)), 0.12, 0.022, W, -L / 2 + 0.06 + (i / (nb - 1)) * (L - 0.12), 0.121, 0, { r: 0.006 });
   }
   D.ferry_cargo = {
-    desc: 'Deck cargo on the ferry car deck (cover: carton half solid 1 × 2 × 0.9, mesh cage half 1 × 2 × 1.4 = rail): a galvanised mesh stillage of spare fenders, buoys and rope on one pallet, a strapped stack of KRAKEN LINES cartons on the other, ratchet straps to deck rings, a sack truck.',
+    desc: 'Deck cargo on the ferry car deck (cover: carton half solid 1 × 2 × 0.9, mesh cage half 1 × 2 × 1.4 = rail): a galvanised mesh stillage of spare fenders, buoys and rope on one pallet, a strapped stack of MARLIN LINES cartons on the other, ratchet straps to deck rings, a sack truck.',
     params: {}, variants: 1, mount: 'ground',
     build(B) {
       // low half (+X): pallet + cartons strapped to 0.9 m
@@ -1538,7 +1538,7 @@ export function registerMarinaVessels(D, H) {
     for (let k = 0; k < 3; k++) { const a = -HP + k * (TAU / 3); bx(B, 'metal', rim, 0.04, 0.05, 0.03, x + Math.cos(a) * (r + 0.05), y + Math.sin(a) * (r + 0.05), 0.02, { rz: a }); }
     });
   }
-  // Kraken fleet stack/funnel (rounded casing with company bands); returns its geometry (base at y 0).
+  // Marlin fleet stack/funnel (rounded casing with company bands); returns its geometry (base at y 0).
   function fleetFunnelGeo(a, b, r, h, key) {
     return cached('funnel|' + key, () => {
       const mb = new MB(), soot = '#23262c';
@@ -1555,7 +1555,7 @@ export function registerMarinaVessels(D, H) {
   }
 
   D.tug_dress = {
-    desc: 'Harbour tug NUDGE up on blocks (dresses the tug-hull/tug-house blocks, placed at the hull centre): raked stem with bow fender + tyre stack, gunwale fender, tyre fenders all round on chains, rubbing strake, portholes, boot-top + load line, low deck rail open at the ramp (rail colliders), H-bitt + towing winch (colliders), towing hook, windowed deckhouse with doors + sidelights, Kraken stack (collider), mast with towing lights, radar, horn, searchlight, antennas + flag; boat stands, timber cribbing and a ladder in the yard.',
+    desc: 'Harbour tug NUDGE up on blocks (dresses the tug-hull/tug-house blocks, placed at the hull centre): raked stem with bow fender + tyre stack, gunwale fender, tyre fenders all round on chains, rubbing strake, portholes, boot-top + load line, low deck rail open at the ramp (rail colliders), H-bitt + towing winch (colliders), towing hook, windowed deckhouse with doors + sidelights, Marlin stack (collider), mast with towing lights, radar, horn, searchlight, antennas + flag; boat stands, timber cribbing and a ladder in the yard.',
     params: { access: 'Zone Control build: open the bow rail for the boarding stair (local x 0.35…2.65) and the west rail for the crate steps (local z 1.55…5.25, to the stern corner)' },
     variants: 1, mount: 'ground',
     build(B, o = {}) {

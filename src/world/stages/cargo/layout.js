@@ -85,7 +85,7 @@ const CW = 2.44, CH = 2.6, LEN = { 20: 6.06, 40: 12.19 };
 // a container along z: x0 = its −X side, z0 = its −Z end, tier 0 = on the ground. o.door: 1 = doors at the +Z end
 // (0 = −Z), o.logo: 1–3 = 40' line logo (murals 9/10 on both long sides), o.reefer: machinery end.
 // The tag carries the dressing spec for props.js (container castings, doors, reefer units).
-const LOGO_ID = { 1: 9, 2: 10, 3: 9 };   // 1 KRAKEN, 2 TIDEBANK, 3 KRAKEN (40')
+const LOGO_ID = { 1: 9, 2: 10, 3: 9 };   // 1 MARLIN, 2 TIDEBANK, 3 MARLIN (40')
 const LOGO = (o, n) => (LOGO_ID[o.logo] ? [{ n: n[0], id: LOGO_ID[o.logo] }, { n: n[1], id: LOGO_ID[o.logo] }] : undefined);
 const NOCLIMB = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 function box(x0, z0, len, tier, color, o = {}) {

@@ -392,7 +392,7 @@ function squidPath(x, cx, cy, s) {
 }
 function drawAtlas(x) {
   x.clearRect(0, 0, AW, AH);
-  // --- sign0: KRAKEN LINES (shipping line)
+  // --- sign0: MARLIN LINES (shipping line)
   region(x, 'sign0', (x, w, h) => {
     x.fillStyle = '#35405a'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#3e4c6b'; for (let i = -4; i < 12; i++) { x.beginPath(); x.moveTo(i * 60, h); x.lineTo(i * 60 + 30, h); x.lineTo(i * 60 + 130, 0); x.lineTo(i * 60 + 100, 0); x.fill(); }
@@ -400,7 +400,7 @@ function drawAtlas(x) {
     x.strokeStyle = '#f2eee6'; x.lineWidth = 15; x.lineCap = 'round';
     x.beginPath(); x.moveTo(56, 150); x.bezierCurveTo(74, 72, 140, 62, 160, 110); x.bezierCurveTo(175, 150, 120, 170, 110, 135); x.bezierCurveTo(102, 110, 135, 100, 140, 120); x.stroke();
     x.beginPath(); x.moveTo(52, 180); x.quadraticCurveTo(80, 164, 108, 180); x.quadraticCurveTo(136, 196, 164, 180); x.stroke();
-    txt(x, 'KRAKEN', 355, 100, 74, FD, '#f2eee6', null, 0, 280);
+    txt(x, 'MARLIN', 355, 100, 74, FD, '#f2eee6', null, 0, 280);
     txt(x, 'LINES', 355, 168, 60, FD, '#e5b94d', null, 0, 280);
     txt(x, 'HARBOR FREIGHT  ·  EST. 1998', 355, 218, 18, FT, '#9fb0cc', null, 0, 280);
   });
@@ -419,7 +419,7 @@ function drawAtlas(x) {
     txt(x, 'SNACKS', 368, 172, 58, FD, '#35405a', '#fff', 10, 270);
     x.save(); x.translate(470, 36); x.rotate(0.25); x.fillStyle = '#35405a'; rr(x, -44, -16, 88, 32, 10); x.fill(); txt(x, 'CRUNCH!', 0, 1, 20, FD, '#f0c65c', null, 0, 80); x.restore();
   });
-  // --- sign2: SQUIDKID SKATE
+  // --- sign2: PAWPRINT SKATE
   region(x, 'sign2', (x, w, h) => {
     x.fillStyle = '#f2eee6'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#d9d2f3'; for (let i = -6; i < 14; i++) { x.beginPath(); x.moveTo(i * 44, h); x.lineTo(i * 44 + 22, h); x.lineTo(i * 44 + 122, 0); x.lineTo(i * 44 + 100, 0); x.fill(); }
@@ -430,7 +430,7 @@ function drawAtlas(x) {
     x.fillStyle = '#2c2e35'; x.beginPath(); x.arc(-14, -17, 7, 0, TAU); x.arc(18, -17, 7, 0, TAU); x.fill();
     x.fillStyle = '#e5b94d'; for (const yy of [-78, 78]) for (const xx of [-30, 30]) { x.beginPath(); x.arc(xx, yy, 11, 0, TAU); x.fill(); }
     x.restore();
-    x.save(); x.translate(350, 100); x.rotate(-0.08); txt(x, 'SQUIDKID', 0, 0, 70, FD, '#2c2e35', null, 0, 300); x.restore();
+    x.save(); x.translate(350, 100); x.rotate(-0.08); txt(x, 'PAWPRINT', 0, 0, 70, FD, '#2c2e35', null, 0, 300); x.restore();
     x.save(); x.translate(356, 172); x.rotate(-0.08); x.fillStyle = '#e9836c'; rr(x, -104, -32, 208, 64, 16); x.fill(); txt(x, 'SKATE', 0, 2, 50, FD, '#fff', null, 0, 190); x.restore();
     txt(x, 'DECKS · WHEELS · GEAR', 350, 228, 16, FT, '#7c70bd', null, 0, 280);
   });
@@ -502,9 +502,9 @@ function drawAtlas(x) {
   // container stencil (alpha)
   region(x, 'stencil', (x, w, h) => {
     x.clearRect(0, 0, w, h);
-    txt(x, 'KRAKEN LINES', w / 2, 62, 66, FD, '#fff', null, 0, w - 30);
+    txt(x, 'MARLIN LINES', w / 2, 62, 66, FD, '#fff', null, 0, w - 30);
     x.fillStyle = '#fff'; x.fillRect(24, 106, w - 48, 8);
-    txt(x, 'KRKU 204519  3', 30, 150, 40, FT, '#fff', null, 0, w - 60, 'left');
+    txt(x, 'MRLU 204519  3', 30, 150, 40, FT, '#fff', null, 0, w - 60, 'left');
     txt(x, 'MAX GROSS 30,480 KG', 30, 196, 26, FT, '#fff', null, 0, w - 60, 'left');
     txt(x, 'TARE 2,200 KG', 30, 230, 26, FT, '#fff', null, 0, w - 60, 'left');
   });
@@ -641,7 +641,7 @@ function drawStreetPrint(x) {
     txt(x, 'FINALS', w / 2, 284, 36, FD, I.navy, null, 0, 160);
     txt(x, 'SAT · 8PM', w / 2, 326, 22, FT, I.navy, null, 0, w - 30, 'center');
     txt(x, 'PIER 3 ARENA · FREE ENTRY', w / 2, 348, 12, FT, I.coraldk, null, 0, w - 30);
-    x.fillStyle = I.navy; x.fillRect(0, h - 18, w, 18); txt(x, 'LIVE ON SQUID RADIO 88.2 FM', w / 2, h - 9, 10, FT, I.cream, null, 0, w - 20);
+    x.fillStyle = I.navy; x.fillRect(0, h - 18, w, 18); txt(x, 'LIVE ON TIDAL RADIO 88.2 FM', w / 2, h - 9, 10, FT, I.cream, null, 0, w - 20);
     vignette(x, w, h);
   });
   region(x, 'pst1', (x, w, h) => { // LOW TIDE RIOT gig
@@ -740,10 +740,10 @@ function drawStreetPrint(x) {
     txt(x, 'SKATE', w / 2, 52, 52, FD, I.cream, I.navy, 10, w - 20);
     txt(x, 'JAM', w / 2, 114, 70, FD, I.mustard, I.navy, 10, w - 20);
     txt(x, 'BEST TRICK CONTEST', w / 2, 276, 15, FT, I.navy, null, 0, w - 24);
-    txt(x, 'SUN 3PM · SQUIDKID SKATE', w / 2, 298, 12, FT, '#5a4f93', null, 0, w - 24);
+    txt(x, 'SUN 3PM · PAWPRINT SKATE', w / 2, 298, 12, FT, '#5a4f93', null, 0, w - 24);
     vignette(x, w, h, 0.14);
   });
-  region(x, 'pst7', (x, w, h) => { // SQUID RADIO 88.2
+  region(x, 'pst7', (x, w, h) => { // TIDAL RADIO 88.2
     paperBG(x, w, h, '#e48a73', 71, 0.07);
     x.strokeStyle = I.cream; x.lineCap = 'round';
     for (let i = 0; i < 5; i++) { x.lineWidth = 9 - i; x.beginPath(); x.arc(128, 150, 36 + i * 26, -PI * 0.8, -PI * 0.2); x.stroke(); }
@@ -752,12 +752,12 @@ function drawStreetPrint(x) {
     txt(x, '88.2', w / 2 + 4, 262, 72, FD, '#8c3f31', null, 0, w - 20);
     txt(x, '88.2', w / 2, 258, 72, FD, I.cream, null, 0, w - 20);
     txt(x, 'FM', 220, 222, 22, FD, I.navy, null, 0, 60);
-    txt(x, 'SQUID RADIO', w / 2, 44, 32, FD, I.navy, null, 0, w - 24);
+    txt(x, 'TIDAL RADIO', w / 2, 44, 32, FD, I.navy, null, 0, w - 24);
     txt(x, 'NONSTOP INK HITS', w / 2, 316, 14, FT, I.navy, null, 0, w - 24);
     txt(x, 'ALL DAY · ALL SPLAT', w / 2, 340, 11, FT, I.cream, null, 0, w - 24);
     vignette(x, w, h);
   });
-  region(x, 'pst8', (x, w, h) => { // KRAKEN LINES cruises
+  region(x, 'pst8', (x, w, h) => { // MARLIN LINES cruises
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f3a57'); g.addColorStop(1, '#3d5a7a'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     const rnd = mulberry32(81); x.fillStyle = 'rgba(244,236,216,0.7)'; for (let i = 0; i < 40; i++) x.fillRect(rnd() * w, rnd() * 150, 2, 2);
     x.fillStyle = I.cream; x.beginPath(); x.arc(196, 70, 22, 0, TAU); x.fill();
@@ -767,7 +767,7 @@ function drawStreetPrint(x) {
     x.strokeStyle = I.mustard; x.lineWidth = 12; x.lineCap = 'round';
     x.beginPath(); x.moveTo(30, 300); x.bezierCurveTo(24, 240, 70, 230, 52, 196); x.stroke(); x.beginPath(); x.arc(52, 188, 8, 0, TAU); x.stroke();
     wavesBand(x, 258, w, 7, 50, I.teal, 0.3); wavesBand(x, 282, w, 6, 44, I.tealdk, 2.1);
-    txt(x, 'KRAKEN LINES', w / 2, 36, 32, FD, I.cream, null, 0, w - 24);
+    txt(x, 'MARLIN LINES', w / 2, 36, 32, FD, I.cream, null, 0, w - 24);
     txt(x, 'SAIL THE SEVEN REEFS', w / 2, 118, 16, FT, I.mustard, null, 0, w - 24);
     txt(x, 'DAILY FERRIES · PIER 1', w / 2, 336, 13, FT, I.cream, null, 0, w - 24);
     txt(x, 'kids ride free', w / 2, 358, 11, (p) => FT(p, 600), '#bcd6e8', null, 0, w - 24);
@@ -1002,7 +1002,7 @@ function drawStreetPrint(x) {
   });
   lbl(0, 'DANGER 400V', '#f1c95c', I.ink, true); lbl(1, 'POTABLE WATER', '#3f6fb0', '#fff'); lbl(2, 'PROPANE', I.red, '#fff'); lbl(3, 'FIRE HOSE', I.red, '#fff');
   lbl(4, 'NO SMOKING', '#fff', I.red); lbl(5, 'SQD · 042', '#fbfaf4', I.navy); lbl(6, 'KEEP CLEAR', '#f1c95c', I.ink, true); lbl(7, 'CLEARANCE 2.0 M', '#fff', I.ink);
-  lbl(8, 'KRKU 882130', '#fff', I.ink); lbl(9, 'SERVICE 24H', I.navy, I.cream); lbl(10, 'FIRE INLET', I.red, '#fff'); lbl(11, 'BAIT · ICE · TACKLE', I.teal, I.cream);
+  lbl(8, 'MRLU 882130', '#fff', I.ink); lbl(9, 'SERVICE 24H', I.navy, I.cream); lbl(10, 'FIRE INLET', I.red, '#fff'); lbl(11, 'BAIT · ICE · TACKLE', I.teal, I.cream);
   lbl(12, 'MIND THE GAP', '#f1c95c', I.ink, true); lbl(13, 'MOORING 12', '#fff', I.navy); lbl(14, 'NO PARKING', '#fff', I.red); lbl(15, 'WASH DOWN', '#3f6fb0', '#fff');
 }
 
@@ -1618,7 +1618,7 @@ D.ladder = {
 };
 
 D.sign = {
-  desc: 'Billboard with a bold original brand graphic on twin steel posts with goose-neck spot lamps. variant 0 KRAKEN LINES, 1 TIDE SNACKS, 2 SQUIDKID SKATE, 3 BARNACLE BREW. wall:true mounts it flat on a wall (z=0).',
+  desc: 'Billboard with a bold original brand graphic on twin steel posts with goose-neck spot lamps. variant 0 MARLIN LINES, 1 TIDE SNACKS, 2 PAWPRINT SKATE, 3 BARNACLE BREW. wall:true mounts it flat on a wall (z=0).',
   params: { width: 'm board (2.8)', height: 'm board (1.4)', color: 'frame (charcoal)', wall: 'bool' }, variants: 4, mount: 'ground|wall',
   build(B, o) {
     const W = o.width ?? 2.8, Hs = o.height ?? 1.4, v = (o.variant ?? 0) % 4, wall = !!o.wall, fc = o.color ?? 'charcoal';
@@ -2009,7 +2009,7 @@ D.lightpole = {
 };
 
 D.container_door = {
-  desc: 'Shipping-container door end panel to stick on the end face of a container box (face at z=0, pos = bottom centre): corner posts, header/sill, twin ribbed leaves, four lock bars with cams + handles, hinges, KRAKEN LINES stencil.',
+  desc: 'Shipping-container door end panel to stick on the end face of a container box (face at z=0, pos = bottom centre): corner posts, header/sill, twin ribbed leaves, four lock bars with cams + handles, hinges, MARLIN LINES stencil.',
   params: { width: 'm (2.44)', height: 'm (2.59)', color: 'container paint (coral)' }, variants: 1, mount: 'wall',
   build(B, o) {
     const W = o.width ?? 2.44, H = o.height ?? 2.59, c = o.color ?? 'coraldark', dark = shade(c, 0.82);
