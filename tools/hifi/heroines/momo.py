@@ -110,13 +110,16 @@ def sock_sdf(P):
     return d
 
 
-TAIL = [V(0.0, 0.63, -0.15), V(0.008, 0.62, -0.185), V(0.02, 0.632, -0.212), V(0.03, 0.645, -0.225)]
-TAIL_R = [0.042, 0.052, 0.07, 0.076]
 TAIL_BALL = (V(0.03, 0.645, -0.212), V(0.086, 0.105, 0.094))    # side: z −0.31…−0.12, y 0.54…0.75; a little to her left
+# the cage tube's path runs THROUGH the ball, front to back, so its rings sweep the ball like latitude rings (a path that
+# ends inside the ball collapses the rings → stretched UVs and smeared paint); the field is root chain + ball
+TAIL = [V(0.0, 0.63, -0.15), V(0.012, 0.632, -0.17), V(0.022, 0.64, -0.195), V(0.03, 0.645, -0.225), V(0.033, 0.647, -0.255),
+        V(0.035, 0.648, -0.28)]
+TAIL_R = [0.042, 0.05, 0.06, 0.06, 0.06, 0.06]
 
 
 def tail_sdf(P):
-    return smin(chain(P, TAIL, TAIL_R, 0.035), ellipsoid(P, *TAIL_BALL), 0.03)
+    return smin(chain(P, TAIL[:3], TAIL_R[:3], 0.035), ellipsoid(P, *TAIL_BALL), 0.03)
 
 
 # ------------------------------------------------------------------------------------------------ tee (ringer)
@@ -357,8 +360,8 @@ def paint(R, team_default=True):
     up_back = q @ nrm(V(0.15, 0.75, -0.65))
     under = -q[..., 1] * 0.8 + q[..., 2] * -0.25
     put(tl, CREAM, soft((under - 0.35) * 0.02, 0.003))
-    tip = tl & (up_back > 0.42)
-    put(tl, TEAM_GREY, soft((up_back - 0.42) * 0.03, 0.003)); team[tip] = 1.0
+    tip = tl & (up_back > 0.3)
+    put(tl, TEAM_GREY, soft((up_back - 0.3) * 0.03, 0.003)); team[tip] = 1.0
     # ---- tee: cream; charcoal collar ring + cuff rings; black paw badge on her left chest
     te = is_('blouse')
     put(te, TEE)
