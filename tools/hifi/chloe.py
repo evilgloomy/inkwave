@@ -135,7 +135,7 @@ ARM[-1] = [p * V(-1, 1, 1) for p in ARM[1]]
 SLEEVE_R = [0.036, 0.035, 0.036, 0.037, 0.039]
 
 
-HEM_Y = 0.676
+HEM_Y = 0.657    # sheet: the roomy cardigan hangs to the skirt's waistband line
 
 
 def sleeves_d(P, dr=0.0):
@@ -258,7 +258,7 @@ def straps_sdf(P):
         # sheet: wide bands at the outer shoulder, down beside the chest into the armpit, back over to the tank
         pts = [V(0.112 * s, 0.83, 0.062), V(0.106 * s, 0.9, 0.08), V(0.1 * s, 0.965, 0.05), V(0.094 * s, 0.995, -0.02), V(0.088 * s, 0.96, -0.095), V(0.07 * s, 0.9, -0.125)]
         pts = [project_to(lambda Q: torso_core(Q, neck=False) - 0.016, q0, 0.003) for q0 in pts]
-        q = chain(P, pts, [0.0125] * 6, 0.005)
+        q = chain(P, pts, [0.009] * 6, 0.004)    # thin team bands (v2 read too wide)
         # flatten into a band: intersect with an offset shell of the cardigan outer surface
         o = cardigan_sdf(P) - 0.0005
         q = smax(q, np.abs(o - 0.0035) - 0.0028, 0.0015)
@@ -269,7 +269,7 @@ def straps_sdf(P):
 # ---------------------------------------------------------------------------------------------- lower body
 LEG = {1: [V(0.07, 0.668, 0.0), V(0.082, 0.347, 0.008), V(0.084, 0.1, 0.004)]}
 LEG[-1] = [p * V(-1, 1, 1) for p in LEG[1]]
-LEG_R = [0.044, 0.041, 0.036]
+LEG_R = [0.051, 0.047, 0.036]    # sheet: tights 0.10–0.11 m wide over the knee, socks 0.085–0.09
 
 
 def leg_sdf(P, s=None):
@@ -282,9 +282,9 @@ def leg_sdf(P, s=None):
 def sock_sdf(P):
     d = None
     for s in (1, -1):
-        q = chain(P, LEG[s][1:], [r + 0.0065 for r in LEG_R[1:]], 0.02)   # clear of the tights' ink hull when the knee bends
-        band = 0.305 - P[..., 1]
-        q = smin(q, chain(P, [V(0.0822 * s, 0.282, 0.0075), V(0.0822 * s, 0.305, 0.0077)], [0.0482, 0.0482]), 0.002)
+        q = chain(P, LEG[s][1:], [0.0495, 0.041], 0.02)        # clear of the tights' ink hull when the knee bends
+        band = 0.281 - P[..., 1]                              # sheet: sock tops just below the knee (0.281 m)
+        q = smin(q, chain(P, [V(0.0822 * s, 0.258, 0.0075), V(0.0822 * s, 0.281, 0.0077)], [0.0495, 0.0495]), 0.002)
         q = smax(q, np.maximum(-band, 0.075 - P[..., 1]), 0.002)
         d = q if d is None else np.minimum(d, q)
     return d
@@ -334,9 +334,11 @@ def paw_sdf(P):
     return d
 
 
-TAIL = [V(0, 0.625, -0.07), V(0.022, 0.5, -0.115), V(0.08, 0.4, -0.212),   # inside the skirt until its hem, as drawn V(0.165, 0.305, -0.29), V(0.25, 0.285, -0.31),
-        V(0.315, 0.33, -0.315), V(0.34, 0.405, -0.305), V(0.32, 0.46, -0.29)]
-TAIL_R = [0.03, 0.029, 0.028, 0.028, 0.028, 0.027, 0.026, 0.022]
+# sheet front / 3/4 / side: the tail drops from under the skirt at the back, hangs down behind the legs, then swings out
+# to her left and back in a J and curls up (tip ~0.42 m); 1.5× v2's thickness, close to the rig's tail0…5 chain
+TAIL = [V(0, 0.6, -0.075), V(0.004, 0.5, -0.112), V(0.02, 0.43, -0.145), V(0.062, 0.362, -0.188), V(0.13, 0.318, -0.228),
+        V(0.2, 0.316, -0.252), V(0.252, 0.345, -0.258), V(0.276, 0.395, -0.248), V(0.27, 0.44, -0.232)]
+TAIL_R = [0.042, 0.041, 0.04, 0.039, 0.038, 0.037, 0.036, 0.034, 0.03]
 
 
 def tail_sdf(P):
@@ -383,9 +385,9 @@ HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
 # sheet front puts the knot at (0.128, 1.296), the side view at z ≈ 0.03 — the drawings disagree by ~3 cm; split it
 HBOW_O = V(0.14, 1.298, 0.1) + _bn * 0.012
 # tail bow: tied on the low point of the curve, facing front, loops across the tail (up-left / down-right as drawn)
-_tb = TAIL[4] * 0.45 + TAIL[5] * 0.55
-_tt = nrm(TAIL[5] - TAIL[4])
-TBOW_O = _tb + V(0, 0, 0.03)
+_tb = TAIL[5] * 0.45 + TAIL[6] * 0.55
+_tt = nrm(TAIL[6] - TAIL[5])
+TBOW_O = _tb + V(0, 0, 0.05)
 TBOW_F = frame(_tt, (0.0, 0.0, 1.0))
 
 
@@ -396,7 +398,7 @@ def head_bow_sdf(P):
 
 def tail_bow_sdf(P):
     W, U, N = TBOW_F
-    return bow_local(local(P, TBOW_O, W, U, N), 0.85, tails=True)
+    return bow_local(local(P, TBOW_O, W, U, N), 0.95, tails=True)
 
 
 # ---------------------------------------------------------------------------------------------- parts
@@ -466,8 +468,8 @@ PARTS = [
     dict(name='shoes', sdf=shoe_sdf, lo=(-0.16, 0.0, -0.1), hi=(0.16, 0.14, 0.2), step=0.0016, tris=2600, paint=paint_shoe, wt='feet'),
     dict(name='soles', sdf=sole_sdf, lo=(-0.16, -0.004, -0.1), hi=(0.16, 0.04, 0.2), step=0.0016, tris=900, paint=flat(SOLE), wt='feet'),
     dict(name='paws', sdf=paw_sdf, lo=(-0.25, 0.43, -0.06), hi=(0.25, 0.62, 0.07), step=0.0016, tris=1600, paint=flat(FUR), wt='paws'),
-    dict(name='tail', sdf=tail_sdf, lo=(-0.05, 0.24, -0.36), hi=(0.39, 0.68, -0.04), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
-    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.14, 0.18, -0.4), hi=(0.42, 0.44, -0.2), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
+    dict(name='tail', sdf=tail_sdf, lo=(-0.06, 0.2, -0.3), hi=(0.33, 0.66, -0.02), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
+    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.1, 0.14, -0.3), hi=(0.38, 0.44, -0.1), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
 ]
 
 
