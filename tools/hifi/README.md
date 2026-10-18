@@ -83,19 +83,35 @@ Sheets: `concepts/ingame/hifi/<hero>_asset_*.png`.
 ## A new heroine
 
 Chloe's body, rig, weights logic, UV/bake/export and review tools are shared; a heroine is a spec module
-`tools/hifi/heroines/<hero>.py` that, on import, patches the reference module `chloe` (as `chloe_soft.py` does) and
-declares what differs:
+`tools/hifi/heroines/<hero>.py` (see `momo.py`) that, on import, patches the reference modules (`chloe`, `chloe_model`,
+`chloe_soft`, `chloe_paint`) and declares what differs. Chloe's defaults are untouched by `HERO=chloe` (fields, cage and
+garments verified bit-identical).
 
-- **head** — `head_sdf(P)` matched to her turnaround (front view first; check with `headmatch.py`), `HEAD_C` / ring
-  latitudes if her head is bigger, `FACE` (planar face decal box) and her `FACE_SPEC` entry in `src/game/heroine-face.js`
-  (eyes, nose, mouth, blush, closed / happy frames);
-- **ears** (`ear_front2d`, `ear_zfront`, `EAR_*`), **tail** (`TAIL` points, `tail_sdf`), **arm radii** (bare fur arms
-  are fuller than Chloe's under-sleeve arms);
-- **garments** — `GARMENTS()` returning garment pieces built with `chloe_clothes` helpers (`piece`, `ring_cast`,
-  `cap_ring`, skirt / sock / shoe / bow builders);
-- **paint** — fur, markings and garment colours, and the team mask slots from her spec;
-- **refs** — her turnaround in `compose_v4.REFS` (image, view columns, px/m, ground row).
+- **head** — `head_sdf(P)` matched to her turnaround (front view first), installed as `C.head_sdf` and `CM.head_v4`;
+  `HEAD_C` (`C` and `CM`); `C.FACE` (planar face decal box; keep the 0.4 × 0.2 m span and move it with `y0`, mirrored by
+  `win.y0` in her `FACE_SPEC` entry in `src/game/heroine-face.js`), `C.FACE_EYE` / `C.FACE_MOUTH` (blink / mouth card
+  regions; `cover` = the colour under them);
+- **ears** — `C.EAR_A/B/T/R` (front triangle), `C.ear_zfront`, `C.ear_sdf_side`, `CM.ear_solid`;
+- **tail** — `C.TAIL` / `TAIL_R` / `tail_sdf`, `CM.TAIL_LEAD`; **arms / legs** — `CM.ARM_REF_R`, `CM.paw_ref`,
+  `chloe_soft.LEG_RS`, `C.sock_sdf`;
+- **garments** — `all_pieces()` built with `chloe_clothes` helpers (`piece`, `ring_cast`, `resample`, `bow`, shoes …);
+  reuse the existing part names (`blouse`, `skirt`, `sock`, `shoe`, `sole`, `hbow`, `strap`, `tank`) so `PARTS` stays the same;
+- **paint** — `paint(R)` replacing `chloe_paint.paint`: fur, markings, garment colours and her team mask slots;
+- **asset(G)** — overrides of `chloe_asset.py` tables: `GROUPS`, `TOPS`, `SKIRT_W`, `MAT_COL`, `DENSITY_PART`, `VIEWS` /
+  `POSE_VIEWS` (match her sheet's facing: Momo's side / 3/4 face right → az −80 / −25), `GAME_INSET`;
+- **rig** — `node tools/hifi/dump-rig.mjs <hero> > tools/hifi/rig-<hero>.json` (same 93 bones / order / parents; the
+  engine's per-heroine ear-root and tail rests), loaded automatically when present;
+- **refs** — her turnaround in `compose_v4.REFS` (image, view columns, px/m, ground row, background grey).
 
-Then build with `HERO=<hero>`, add her to `HIFI` (and `TANK_OFFSET` if her sheet carries the tank differently) in
-`src/game/heroine-hifi.js`, run `npm run check`, and make `concepts/ingame/hifi/<hero>_asset_v1.png` with
-`compose_v4.review_sheet`.
+Then:
+
+```bash
+node .botlab/face-dump.mjs /tmp/face_<hero> <hero>          # her runtime face atlas cells
+HERO=<hero> blender -b --factory-startup -P tools/hifi/chloe_asset.py -- export toon poses   # → /tmp/<hero>_asset
+# add her to HIFI (+ TANK_OFFSET / HIFI_TANK) in src/game/heroine-hifi.js / heroine-geo.js
+npm run check
+HERO=<hero> VIEWS=front,q34:-25,side:-80 node tools/hifi/apose.mjs /tmp/<hero>_eng <hero> 1000 hero
+HERO=<hero> python3 tools/hifi/compose_v4.py review concepts/ingame/hifi/<hero>_asset_v1.png "<title>" v1 /tmp/<hero>_asset
+```
+
+The review sheet prints the head silhouette IoU (head-centred, above the collar) and the body silhouette IoU per view.
