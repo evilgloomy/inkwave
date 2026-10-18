@@ -960,6 +960,18 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
             if sl.any():
                 Wa = transfer(ob, body, bodyW, np.isin(keys, ['armL', 'armR']))
                 W[sl] = Wa[sl]
+            # v4c armpit: sleeve and body are separate shells (the seam smoothing below never crosses them), so with the
+            # arms up the sleeve left the body side behind and the black arm showed in a wedge. Both sides of the
+            # armhole now take the body's own heat weights there (torso + uArm cap + clavicle), so they move together.
+            Wb = transfer(ob, body, bodyW, np.isin(keys, ['torso', 'armL', 'armR', 'neck']))
+            up = C.sstep(0.78, 0.86, P[:, 1]) * C.sstep(0.06, 0.105, np.abs(P[:, 0]))
+            g = np.where(sl, 0.0, up)
+            for s_ in (1, -1):
+                A0, A1 = C.ARM[s_][0], C.ARM[s_][1]; ax = (A1 - A0) / np.linalg.norm(A1 - A0)
+                along = (P - A0) @ ax
+                m = sl & (P[:, 0] * s_ > 0)
+                g[m] = C.sstep(0.07, 0.0, along[m])                # sleeve cap → body weights, fading 7 cm down the arm
+            W = W * (1 - g[:, None]) + Wb * g[:, None]
             # blend 1.5 cm around the sleeve cap so the set-in seam does not crease
             W = smooth_weights(ob, W, it=4, lam=0.5)
         elif ob.name == 'straps':
@@ -967,7 +979,10 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
         elif ob.name == 'blouse':
             W = transfer(ob, body, bodyW, np.isin(keys, ['torso', 'neck']))
         elif ob.name == 'skirt':
-            t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1); side = C.sstep(-0.06, 0.06, P[:, 0]); a = 0.75 * t ** 1.1
+            # v4c squat: the front panels follow the thighs more (0.75 → 0.96 at the front hem) and each side follows its
+            # own thigh (narrower centre blend), so raised thighs no longer pass through the front of the skirt
+            t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1); side = C.sstep(-0.035, 0.035, P[:, 0])
+            front = C.sstep(-0.02, 0.09, P[:, 2]); a = np.minimum((0.72 + 0.24 * front) * t ** 1.1, 0.96)
             W = np.zeros((len(P), len(DEFORM)))
             W[:, DEFORM.index('hips')] = 1 - a; W[:, DEFORM.index('thighL')] = a * side; W[:, DEFORM.index('thighR')] = a * (1 - side)
         elif ob.name == 'socks':
