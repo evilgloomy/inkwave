@@ -135,6 +135,13 @@ ARM[-1] = [p * V(-1, 1, 1) for p in ARM[1]]
 SLEEVE_R = [0.036, 0.035, 0.036, 0.037, 0.039]
 
 
+def card_core(P):
+    """The cardigan's outer surface: 1.6 cm over the torso, hanging looser toward the hem (sheet: roomy, ~0.125 m
+    half-width at the hem, not tucked to the body)."""
+    y = P[..., 1]
+    return torso_core(P, neck=False) - 0.016 - 0.011 * sstep(0.86, 0.68, y)
+
+
 HEM_Y = 0.657    # sheet: the roomy cardigan hangs to the skirt's waistband line
 
 
@@ -148,11 +155,11 @@ def sleeves_d(P, dr=0.0):
 
 def sleeve_mask(P):
     """True where a point belongs to a sleeve rather than the cardigan body."""
-    return sleeves_d(P) < torso_core(P, neck=False) - 0.016
+    return sleeves_d(P) < card_core(P)
 
 
 def cardigan_outer(P, cut=False):
-    t = torso_core(P, neck=False) - 0.016
+    t = card_core(P)
     if cut: t = smax(t, HEM_Y - P[..., 1], 0.003)       # the body hem — the sleeves hang past it to the wrists
     return smin(t, sleeves_d(P), 0.016)
 
@@ -168,8 +175,8 @@ def sleeve_shell_sdf(P):
 
 def cardigan_sdf(P):
     """Cardigan body (sleeves are sleeve_shell_sdf)."""
-    o = smax(torso_core(P, neck=False) - 0.016, HEM_Y - P[..., 1], 0.003)
-    d = smax(o, -(torso_core(P, neck=False) - 0.005), 0.002)
+    o = smax(card_core(P), HEM_Y - P[..., 1], 0.003)
+    d = smax(o, -(card_core(P) + 0.011), 0.002)
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     # neck hole + open front: a V that closes at the top button (y 0.80)
     d = smax(d, (0.064 - np.hypot(x, (z + 0.0) * 0.9)) * (y > 0.9) - 1.0 * (y <= 0.9), 0.004)
@@ -213,7 +220,7 @@ def buttons_sdf(P):
 def card_buttons_sdf(P):
     d = None
     for y in (0.835, 0.775, 0.715):   # on her left front edge, as drawn
-        z = project_to(lambda Q: torso_core(Q, neck=False) - 0.016, V(0.05, y, 0.12), 0.0)[2]
+        z = project_to(card_core, V(0.05, y, 0.12), 0.0)[2]
         q = ellipsoid(P, (0.05, y, z), (0.0065, 0.0065, 0.0035)); d = q if d is None else np.minimum(d, q)
     return d
 
@@ -257,7 +264,7 @@ def straps_sdf(P):
     for s in (1, -1):
         # sheet: wide bands at the outer shoulder, down beside the chest into the armpit, back over to the tank
         pts = [V(0.112 * s, 0.83, 0.062), V(0.106 * s, 0.9, 0.08), V(0.1 * s, 0.965, 0.05), V(0.094 * s, 0.995, -0.02), V(0.088 * s, 0.96, -0.095), V(0.07 * s, 0.9, -0.125)]
-        pts = [project_to(lambda Q: torso_core(Q, neck=False) - 0.016, q0, 0.003) for q0 in pts]
+        pts = [project_to(card_core, q0, 0.003) for q0 in pts]
         q = chain(P, pts, [0.009] * 6, 0.004)    # thin team bands (v2 read too wide)
         # flatten into a band: intersect with an offset shell of the cardigan outer surface
         o = cardigan_sdf(P) - 0.0005
@@ -336,8 +343,8 @@ def paw_sdf(P):
 
 # sheet front / 3/4 / side: the tail drops from under the skirt at the back, hangs down behind the legs, then swings out
 # to her left and back in a J and curls up (tip ~0.42 m); 1.5× v2's thickness, close to the rig's tail0…5 chain
-TAIL = [V(0, 0.6, -0.075), V(0.004, 0.5, -0.112), V(0.02, 0.43, -0.145), V(0.062, 0.362, -0.188), V(0.13, 0.318, -0.228),
-        V(0.2, 0.316, -0.252), V(0.252, 0.345, -0.258), V(0.276, 0.395, -0.248), V(0.27, 0.44, -0.232)]
+TAIL = [V(0, 0.6, -0.075), V(0.004, 0.5, -0.115), V(0.02, 0.43, -0.155), V(0.062, 0.362, -0.21), V(0.13, 0.318, -0.262),
+        V(0.2, 0.316, -0.295), V(0.252, 0.345, -0.308), V(0.276, 0.395, -0.302), V(0.27, 0.44, -0.288)]
 TAIL_R = [0.042, 0.041, 0.04, 0.039, 0.038, 0.037, 0.036, 0.034, 0.03]
 
 
@@ -468,8 +475,8 @@ PARTS = [
     dict(name='shoes', sdf=shoe_sdf, lo=(-0.16, 0.0, -0.1), hi=(0.16, 0.14, 0.2), step=0.0016, tris=2600, paint=paint_shoe, wt='feet'),
     dict(name='soles', sdf=sole_sdf, lo=(-0.16, -0.004, -0.1), hi=(0.16, 0.04, 0.2), step=0.0016, tris=900, paint=flat(SOLE), wt='feet'),
     dict(name='paws', sdf=paw_sdf, lo=(-0.25, 0.43, -0.06), hi=(0.25, 0.62, 0.07), step=0.0016, tris=1600, paint=flat(FUR), wt='paws'),
-    dict(name='tail', sdf=tail_sdf, lo=(-0.06, 0.2, -0.3), hi=(0.33, 0.66, -0.02), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
-    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.1, 0.14, -0.3), hi=(0.38, 0.44, -0.1), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
+    dict(name='tail', sdf=tail_sdf, lo=(-0.06, 0.2, -0.36), hi=(0.33, 0.66, -0.02), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
+    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.1, 0.14, -0.36), hi=(0.38, 0.44, -0.14), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
 ]
 
 
