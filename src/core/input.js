@@ -184,8 +184,8 @@ export class Input {
     if (fresh) { this.lastDevice = 'pad'; setDetectedFamily(this._family); }
   }
 
-  /** Is a (remappable) game action held on the active pad? Triggers count from 0.3 of their travel, exactly the
-   *  threshold the game always used for RT / LT; digital buttons are 0 or 1 so the same test reads them. */
+  /** Is a (remappable) game action held on the active pad? Per button exactly as the game always read it: the
+   *  triggers (6 / 7) from 0.3 of their travel, every other button by its `pressed` flag. */
   padHeld(action) {
     const pad = this.pad;
     if (!pad) return false;
@@ -194,7 +194,7 @@ export class Input {
     for (const i of list) {
       const b = pad.buttons[i];
       if (!b) continue;
-      if (b.value > 0.3 || (b.pressed && !(b.value > 0))) return true;
+      if (i === 6 || i === 7 ? b.value > 0.3 : b.pressed) return true;
     }
     return false;
   }
