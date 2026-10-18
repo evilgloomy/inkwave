@@ -1021,7 +1021,7 @@ export function tagArt(seed = 1) {
     const cx = 170 + R() * 40, cy = 64;
     for (let i = 0; i < 16; i += 2) { const a0 = Math.PI + (i / 16) * Math.PI, a1 = Math.PI + ((i + 1) / 16) * Math.PI; b += `<path class="iw-tf2" d="M${f1(cx)} ${cy} L${f1(cx + Math.cos(a0) * 320)} ${f1(cy + Math.sin(a0) * 320)} L${f1(cx + Math.cos(a1) * 320)} ${f1(cy + Math.sin(a1) * 320)} Z" opacity=".55"/>`; }
     b = `<rect class="iw-tf0" width="240" height="64"/>${b}<circle class="iw-tf1" cx="${f1(cx)}" cy="${cy}" r="16"/>`;
-  } else if (kind === 4) { // squid school
+  } else if (kind === 4) { // paw-print trail
     for (let i = 0; i < 9; i++) b += sq(14 + i * 27 + R() * 8, 10 + (i % 2) * 34 + R() * 10, 0.36 + R() * 0.12, -30 + R() * 60, i % 3 ? 'iw-tf0' : 'iw-tf2');
     b = `<rect class="iw-tf1" width="240" height="64"/>${b}`;
   } else if (kind === 5) { // zigzag

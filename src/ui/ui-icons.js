@@ -283,6 +283,9 @@ export const SUB_ICONS = {
     <path d="M18 27 Q20.5 21.5 26 19.5" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>`),
 };
 
+// paw print (64 box): main pad + four toe beans — shared by SQUID (id kept), GLYPHS.squidlet and Bubble Guard
+const PAW_PAD = 'M32 31 C42.5 31 50.5 41 50.5 48.5 C50.5 55 45 58.5 39 57.5 C35.5 57 34.5 55.2 32 55.2 C29.5 55.2 28.5 57 25 57.5 C19 58.5 13.5 55 13.5 48.5 C13.5 41 21.5 31 32 31 Z';
+const PAW_TOES = 'M6.9 28.5 A5.6 7.2 0 1 0 18.1 28.5 A5.6 7.2 0 1 0 6.9 28.5 Z M17.2 15.5 A6.3 8.2 0 1 0 29.8 15.5 A6.3 8.2 0 1 0 17.2 15.5 Z M34.2 15.5 A6.3 8.2 0 1 0 46.8 15.5 A6.3 8.2 0 1 0 34.2 15.5 Z M45.9 28.5 A5.6 7.2 0 1 0 57.1 28.5 A5.6 7.2 0 1 0 45.9 28.5 Z';
 export const SPECIAL_ICONS = {
   slam: svg(`<g ${O}>
       <ellipse cx="32" cy="51" rx="25" ry="7" fill="none" stroke="currentColor" stroke-width="4.6"/>
@@ -312,14 +315,11 @@ export const SPECIAL_ICONS = {
       <circle cx="32" cy="43" r="4.8" fill="#fff" stroke="${K}" stroke-width="${w(2.4)}"/>
       <path d="M25 29 Q21.5 35 19.5 42" stroke="#fff" stroke-opacity=".6" stroke-width="${w(3.2)}" fill="none" stroke-linecap="round"/></g>`;
     }).join('')),
-  // Bubble Guard: a squid tucked inside a shield bubble
+  // Bubble Guard: a paw print tucked inside a shield bubble
   bubbler: svg(`<circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity=".2" stroke="${K}" stroke-width="7.5"/>
     <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="3"/>
-    <g transform="translate(32 34) scale(0.56) translate(-32 -32)"><g stroke="${K}" stroke-width="5.5" stroke-linejoin="round">
-      <path d="M22 44 Q19 53 13 58 Q20 61 26 50 Z M29 46 Q28.5 55 25 61 Q32.5 61 33 48 Z M35 46 Q35.5 55 39 61 Q31.5 61 31 48 Z M42 44 Q45 53 51 58 Q44 61 38 50 Z" fill="currentColor"/>
-      <path d="M32 3 C36.5 3 50.5 17.5 55.5 24.5 C57.5 27.8 55.5 31 51.5 30.2 L46 29.4 L46 39.5 C46 46.5 41.5 49 32 49 C22.5 49 18 46.5 18 39.5 L18 29.4 L12.5 30.2 C8.5 31 6.5 27.8 8.5 24.5 C13.5 17.5 27.5 3 32 3 Z" fill="currentColor"/></g>
-      <ellipse cx="26" cy="36" rx="5" ry="6" fill="#fff" stroke="${K}" stroke-width="3.6"/><ellipse cx="38" cy="36" rx="5" ry="6" fill="#fff" stroke="${K}" stroke-width="3.6"/>
-      <ellipse cx="27" cy="37" rx="2.4" ry="3.2" fill="${K}"/><ellipse cx="37" cy="37" rx="2.4" ry="3.2" fill="${K}"/></g>
+    <g transform="translate(32 33) scale(0.6) translate(-32 -32)"><g stroke="${K}" stroke-width="5.5" stroke-linejoin="round">
+      <path d="${PAW_TOES}" fill="currentColor"/><path d="${PAW_PAD}" fill="currentColor"/></g></g>
     <path d="M12 24 Q16 13 27 9.5" stroke="#fff" stroke-opacity=".85" stroke-width="3.6" fill="none" stroke-linecap="round"/>
     <circle cx="48.5" cy="46" r="2.4" fill="#fff" fill-opacity=".8"/>`),
   // Deep Sonar: sonar screen — range rings, sweep wedge, blips
@@ -367,16 +367,16 @@ export const SPECIAL_ICONS = {
     <g fill="currentColor"><rect x="15" y="16" width="3" height="4" rx="1"/><rect x="19.5" y="15" width="3" height="5" rx="1"/><rect x="24" y="14" width="3" height="6" rx="1"/></g>
     <circle cx="9.5" cy="17.5" r="2.4" fill="${DK}"/><circle cx="34.5" cy="17.5" r="2.4" fill="${DK}"/>
     <path d="M20.5 35 Q21 34 22.5 33.8" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" fill="none" stroke-linecap="round"/>`),
-  // Kraken: big squid face — arrowhead fins, goggle mask with huge eyes, tentacle skirt
+  // Undertow (id kraken): a big ink-drop beast — drop body, goggle mask with huge eyes, drips at the hem
   kraken: svg(`<g ${O}>
-      <path d="M15 49 Q9 56 11 61 Q16 63 21 53 Z M24 52 Q21 59 24 62.5 Q29 63 30 54 Z M40 52 Q43 59 40 62.5 Q35 63 34 54 Z M49 49 Q55 56 53 61 Q48 63 43 53 Z" fill="currentColor"/>
-      <path d="M32 2.5 C35.5 2.5 45 12 51 19 L60 25.5 Q62.5 29 58.5 30 L53.5 30.5 Q56 35.5 56 41 C56 51 46.5 56 32 56 C17.5 56 8 51 8 41 Q8 35.5 10.5 30.5 L5.5 30 Q1.5 29 4 25.5 L13 19 C19 12 28.5 2.5 32 2.5 Z" fill="currentColor"/>
+      <path d="M14 50 Q12 58 15.5 61 Q20 61.5 21 53 Z M27 54 Q26 60.5 29.5 62.5 Q33.5 61.5 33 55 Z M43 53 Q44 59.5 47.5 60.5 Q51 58.5 49.5 51 Z" fill="currentColor"/>
+      <path d="M32 2.5 C36 9 56 27 56 40 C56 51 46.5 56.5 32 56.5 C17.5 56.5 8 51 8 40 C8 27 28 9 32 2.5 Z" fill="currentColor"/>
       <path d="M9.5 38 Q9 29.5 19.5 28.5 Q27 28 32 32.5 Q37 28 44.5 28.5 Q55 29.5 54.5 38 Q54 46.5 44 46 Q37.5 45.5 32 42.5 Q26.5 45.5 20 46 Q10 46.5 9.5 38 Z" fill="${K}"/>
     </g>
     <ellipse cx="20.5" cy="37.5" rx="6.5" ry="7" fill="#fff"/><ellipse cx="43.5" cy="37.5" rx="6.5" ry="7" fill="#fff"/>
     <ellipse cx="22.5" cy="38.5" rx="3.3" ry="4.2" fill="${K}"/><ellipse cx="41.5" cy="38.5" rx="3.3" ry="4.2" fill="${K}"/>
     <circle cx="23.8" cy="36.6" r="1.3" fill="#fff"/><circle cx="42.8" cy="36.6" r="1.3" fill="#fff"/>
-    <path d="M25 11.5 Q29 7 32 6.8" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+    <path d="M24 15 Q28 10 31 9" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>`),
   // Bubble Blower: bubble wand (soapy ring on a handle) with bubbles floating off
   blower: svg(`<g stroke-linecap="round"><path d="M13 47 L4.5 59.5" stroke="${K}" stroke-width="10"/><path d="M13 47 L4.5 59.5" stroke="${DK}" stroke-width="4.5"/></g>
     <circle cx="20" cy="36" r="12" fill="currentColor" fill-opacity=".3" stroke="${K}" stroke-width="9"/>
@@ -452,21 +452,13 @@ export const SPECIAL_ICONS = {
     <path d="M14 33 Q17 29 21 28" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" fill="none" stroke-linecap="round"/>`),
 };
 
-// ------------------------------------------------------------------ squid (team icons, avatar)
+// ------------------------------------------------------------------ paw (team icons, avatar) — export name SQUID kept (internal id)
 export const SQUID = svg(`<g ${O} stroke-width="3.4">
-    <path d="M22 44 Q19 53 13 58 Q20 61 26 50 Z" fill="currentColor"/>
-    <path d="M29 46 Q28.5 55 25 61 Q32.5 61 33 48 Z" fill="currentColor"/>
-    <path d="M35 46 Q35.5 55 39 61 Q31.5 61 31 48 Z" fill="currentColor"/>
-    <path d="M42 44 Q45 53 51 58 Q44 61 38 50 Z" fill="currentColor"/>
-    <path d="M32 3 C36.5 3 50.5 17.5 55.5 24.5 C57.5 27.8 55.5 31 51.5 30.2 L46 29.4 L46 39.5 C46 46.5 41.5 49 32 49 C22.5 49 18 46.5 18 39.5 L18 29.4 L12.5 30.2 C8.5 31 6.5 27.8 8.5 24.5 C13.5 17.5 27.5 3 32 3 Z" fill="currentColor"/>
+    <path d="${PAW_TOES}" fill="currentColor"/>
+    <path d="${PAW_PAD}" fill="currentColor"/>
   </g>
-  <path d="M25 13 Q29 8.5 32 8" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <g class="iw-squid-eyes">
-    <ellipse cx="26" cy="36" rx="4.6" ry="5.6" fill="#fff" stroke="${K}" stroke-width="2.4"/>
-    <ellipse cx="38" cy="36" rx="4.6" ry="5.6" fill="#fff" stroke="${K}" stroke-width="2.4"/>
-    <ellipse cx="27" cy="37" rx="2.2" ry="3" fill="${K}"/>
-    <ellipse cx="37" cy="37" rx="2.2" ry="3" fill="${K}"/>
-  </g>`, '0 0 64 64', 'iw-squid');
+  <path d="M21 41 Q25 35.5 31 35" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M20 11.5 Q21.5 9 24 8.6 M37 11.5 Q38.5 9 41 8.6" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" fill="none" stroke-linecap="round"/>`, '0 0 64 64', 'iw-squid');
 
 // ------------------------------------------------------------------ line glyphs (single colour, currentColor)
 const G = `fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"`;
@@ -479,8 +471,8 @@ function gearPath() {
   }
   return 'M' + pts.join('L') + 'Z';
 }
-/** Squid silhouette (64 box): pointed mantle, fins, four tentacles. Shared by GLYPHS.squidlet and the splashtag art. */
-export const SQUID_PATH = 'M32 3 C40 10 49 19 50 29 L44 31.5 L44 41 C44 44.5 42 46.5 39.5 46.5 L39.5 58 L35.5 53 L32 60 L28.5 53 L24.5 58 L24.5 46.5 C22 46.5 20 44.5 20 41 L20 31.5 L14 29 C15 19 24 10 32 3 Z';
+/** Paw-print silhouette (64 box): main pad + four toe beans. Shared by GLYPHS.squidlet and the splashtag art (export name kept). */
+export const SQUID_PATH = PAW_PAD + ' ' + PAW_TOES;
 export const GLYPHS = {
   play: svg(`<path d="M21 12 L51 32 L21 52 Z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>`),
   gear: svg(`<path d="${gearPath()}" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="32" r="8.5" fill="var(--k, #15121c)"/>`),
@@ -531,8 +523,8 @@ export const GLYPHS = {
   note: svg(`<path d="M24 46 L24 12 L52 6 L52 40" ${G} stroke-width="6"/><ellipse cx="17" cy="47" rx="9" ry="7" fill="currentColor" transform="rotate(-18 17 47)"/><ellipse cx="45" cy="41" rx="9" ry="7" fill="currentColor" transform="rotate(-18 45 41)"/><path d="M24 21 L52 15" ${G} stroke-width="6"/>`),
   flex: svg(`<path d="M14 54 Q8 40 16 30 L24 20 Q22 14 26 10 Q32 6 37 10 L40 14 Q36 18 33 18 L30 24 Q38 22 46 26 Q56 32 54 44 Q52 54 40 56 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M30 36 Q38 32 46 38" fill="none" stroke="var(--k, #15121c)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>`),
   signal: svg(`<rect x="8" y="40" width="10" height="16" rx="3" fill="currentColor"/><rect x="27" y="28" width="10" height="28" rx="3" fill="currentColor"/><rect x="46" y="12" width="10" height="44" rx="3" fill="currentColor"/>`),
-  // squid silhouette (lobby head-count pips, splashtag patterns): outlined in ink, eyes cut out
-  squidlet: svg(`<path d="${SQUID_PATH}" fill="currentColor" stroke="var(--k, #15121c)" stroke-width="4" stroke-linejoin="round"/><circle cx="26.5" cy="36" r="3.4" fill="var(--k, #15121c)"/><circle cx="37.5" cy="36" r="3.4" fill="var(--k, #15121c)"/>`),
+  // paw-print silhouette (lobby head-count pips, splashtag patterns): outlined in ink (id squidlet kept)
+  squidlet: svg(`<path d="${SQUID_PATH}" fill="currentColor" stroke="var(--k, #15121c)" stroke-width="4" stroke-linejoin="round"/>`),
 };
 
 /** Kill-feed / stat glyphs */
