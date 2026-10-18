@@ -68,5 +68,25 @@ def preview(rdir, out, views=('front', 'q34', 'side')):
     sheet.save(out); print('wrote', out, sheet.size)
 
 
+def v4b(boxy_dir, soft_dir, out, views=('front', 'q34', 'side')):
+    """'Too squared off' review: art | v4 boxy | v4b rounded per view at the sheet's scale, then the head row."""
+    W = 320; cols = [('art', None), ('v4 boxy', boxy_dir), ('v4b rounded', soft_dir)]
+    top = Image.new('RGB', (W * len(cols) * len(views) + 20 * (len(views) - 1), 720), (233, 233, 233))
+    hs = 300
+    heads = Image.new('RGB', (top.width, hs + 10), (233, 233, 233))
+    for i, v in enumerate(views):
+        for j, (name, d) in enumerate(cols):
+            x = i * (W * len(cols) + 20) + j * W
+            body = art_panel(v) if d is None else to_art_scale(Image.open(os.path.join(d, f'toon_{v}.png')).convert('RGB'))
+            top.paste(label(body, f'{name} {v}'), (x, 0))
+            hd = art_head(v, hs) if d is None else render_head(os.path.join(d, f'toonhead_{v}.png'), hs)
+            heads.paste(label(hd, f'{name}'), (x + (W - hs) // 2, 5))
+    sheet = Image.new('RGB', (top.width, 720 + hs + 70), (245, 245, 245))
+    label(sheet, 'Chloe outfit A — "too squared off" fix: art | v4 boxy | v4b rounded (Blender toon render, EEVEE + Freestyle ink)', (10, 8), 20)
+    sheet.paste(top, (0, 40)); sheet.paste(heads, (0, 40 + 720 + 15))
+    sheet.save(out); print('wrote', out, sheet.size)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'preview': preview(sys.argv[2], sys.argv[3])
+    if sys.argv[1] == 'v4b': v4b(sys.argv[2], sys.argv[3], sys.argv[4])
