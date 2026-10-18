@@ -371,7 +371,7 @@ export class DioramaOverlay {
     const pad = G.input?.lastDevice === 'pad';
     const plan = !!this._planning;
     this.foot.innerHTML = pad
-      ? richText(plan ? 'Right stick to point · A or D-pad to plan your Super Jump · release VIEW to close' : 'Right stick to point · A or D-pad to Super Jump · release VIEW to close')
+      ? richText(plan ? 'Right stick to point · {A} or {DPad} to plan your Super Jump · release {@map} to close' : 'Right stick to point · {A} or {DPad} to Super Jump · release {@map} to close')
       : `${keycap('1')}${keycap('2')}${keycap('3')} <span>${plan ? 'Plan a jump to a teammate' : 'Super Jump to a teammate'}</span> ${keycap('4')} <span>${plan ? 'Base (no jump)' : 'Base'}</span>` +
         (G.match?.local && beaconsOf(G.match.local.team).length ? ` ${keycap('5')}–${keycap('0')} <span>Beacons</span>` : '') +
         ` <em>·</em> <span>Point + click a pin</span> <em>·</em> <span>release</span> ${keycap('TAB')}`;

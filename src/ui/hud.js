@@ -29,7 +29,7 @@
 // Boss mode (docs/BOSS.md): src/ui/hud-boss.js (hud.boss) adds the boss bar / title card / callouts / damage numbers and
 // the endings; the roster slots show the 8-kid squad in squad ink. It switches on match.mode === 'boss' or boss:spawn.
 import { h, clamp, colorVars, toHex, fmtTime, fmtInt, splatSVG, splatShape, pct, shade, lerp, easeOutBack, easeOutCubic, restartAnim, prefersReducedMotion } from './ui-util.js';
-import { SQUID, SPLAT_ICON, DEATH_ICON, GLYPHS, SUB_ICONS, WEAPON_ICONS, richText, keycap, specialIcon, weaponIcon } from './ui-icons.js';
+import { SQUID, SPLAT_ICON, DEATH_ICON, GLYPHS, SUB_ICONS, WEAPON_ICONS, richText, keycap, specialIcon, weaponIcon, padGlyph, padActionLive } from './ui-icons.js';
 import { WEAPONS, SPECIALS, TEAM_NAMES, SUB, PLAYER, MATCH, ZONES } from '../config.js';
 import { on, G } from '../core/ctx.js';
 import { SFX } from '../audio/audio.js';
@@ -1704,11 +1704,21 @@ export class HUD {
     }
     // Vortex Strike targeting reuses the big map: no super-jump list, a targeting title instead
     const strike = !!m.strike;
-    if (strike !== L.mapStrike) {
-      L.mapStrike = strike;
+    const padDev = G.input?.lastDevice === 'pad';
+    if (strike !== L.mapStrike || padDev !== L.mapPad) {
+      L.mapStrike = strike; L.mapPad = padDev;
       this.map.classList.toggle('is-strike', strike);
       this.mapLegend.querySelector('.iw-lg__title').textContent = strike ? 'VORTEX STRIKE' : 'SUPER JUMP';
-      this.mapLegend.querySelector('.iw-lg__sub').textContent = strike ? 'Move the mouse to aim · click to launch' : 'Pick a landing spot';
+      const sub = this.mapLegend.querySelector('.iw-lg__sub');
+      if (strike && padDev) sub.innerHTML = richText('Move a stick to aim · {@fire} to launch');
+      else sub.textContent = strike ? 'Move the mouse to aim · click to launch' : 'Pick a landing spot';
+      // controller: the d-pad picks the jump (left / up / right = teammates 1-3, down = base: player.js _mapKeys)
+      this.mapLegend.querySelector('.iw-lg__foot').innerHTML = padDev
+        ? richText('{Left} {Up} {Right} teammates · {Down} base · or point + {A} · release {@map} to cancel')
+        : richText('Press [1] – [4] or click · release [TAB] to cancel');
+      const PADK = ['Left', 'Up', 'Right', 'Down'];
+      this.legendRows.forEach((row, i) => { const k = row.querySelector('.iw-lg__key'); if (k) k.innerHTML = padDev && i < 4 ? padGlyph(PADK[i]) : keycap(slotKey(i)); });
+      this.mapLabel.firstChild.innerHTML = padDev ? padActionLive('map') : keycap('TAB');
     }
     // the big map only opens during live play (the controller's TAB state can stay latched through time's up)
     const target = m.expanded && (this.lab || !G.match || G.match.state === 'playing') ? 1 : 0;
