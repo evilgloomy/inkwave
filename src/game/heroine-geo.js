@@ -237,6 +237,7 @@ function loft(B, { root, axis, side, fwd, len, wid, thk, bend = null, nu = 12, n
 /** Direction from head azimuth / elevation (az 0 = front, + toward the kid's left; el + up). */
 const dirAE = (az, el) => new V3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 const angDist = (a, b) => Math.acos(clamp(a.dot(b), -1, 1));
+const FACE_DIR = new V3(0, -0.12, 1).normalize();
 function makeHead(H) {
   const c = H.c;
   const surf = (d0) => {
@@ -251,6 +252,12 @@ function makeHead(H) {
     if (H.muzzle) {
       const M = H.muzzle, md = dirAE(0, M.el), a = angDist(d, md);
       r += M.len * Math.exp(-((a / M.w) ** 2)) * (d.y < Math.sin(M.el) ? 1 : 1 - M.top * sstep(0, 0.25, d.y - Math.sin(M.el)));
+    }
+    if (H.fluff) {
+      const F = H.fluff, az = Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1));
+      const face = sstep(F.face || 0.75, (F.face || 0.75) + 0.35, angDist(d, F.fc || FACE_DIR));
+      const bump = Math.abs(Math.sin(az * F.n)) * Math.abs(Math.cos(el * F.n * 0.9)) ;
+      r += face * (F.base + F.amp * Math.sqrt(bump));
     }
     return c.clone().addScaledVector(d, r);
   };
@@ -465,9 +472,9 @@ function ear(B, HD, sd, E) {
     paint: (p, t, a, lat) => {
       // front face inside a smaller triangle = inner ear
       const front = Math.sin(a);
-      const inW = E.w * Math.pow(1 - t, E.pw || 0.85) * 0.62;
+      const inW = E.w * Math.pow(1 - t, E.pw || 0.85) * (E.inW || 0.62);
       const d = Math.min(front - 0.25, (inW - Math.abs(lat) * E.w * Math.pow(1 - t, E.pw || 0.85)) * 3, 0.86 - t, t - 0.08) * 0.02;
-      return P(E.fur, E.inner, d, false);
+      return P(E['fur' + sd] || E.fur, E.inner, d, false);
     },
     w: (p, t) => Wmix('head', 'ear' + sd, sstep(0.0, 0.25, t)),
   });
@@ -718,11 +725,449 @@ function buildMomo(B) {
   tank(B, { body: '#a6abb2', trim: '#6c7179', straps: '#3f3c3b' });
 }
 
+// ---------------------------------------------------------------- shared kit for the r2 / r3 / r3b heroines
+/** Cat face: small nose + "ω" mouth (+ whiskers). */
+function catFace(B, HD, { el = -0.2, nose = '#2a1c18', mouth = '#2a1c18', whisk = '#3a2c26', whiskers = true, size = 1 }) {
+  const fz = dirAE(0, el), k = size;
+  headDecal(B, HD, { at: fz, off: 0.003, K: 2, nu: 10, outline: (a) => { const r = 0.011 * k * (1 - 0.35 * Math.max(0, -Math.sin(a))); return [Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.75 + 0.006]; }, paint: () => P(nose) });
+  headStroke(B, HD, { at: fz, pts: [[0, 0.002], [0, -0.012 * k]], wd: 0.003, col: mouth });
+  for (const s of [1, -1]) headStroke(B, HD, { at: fz, pts: [[0, -0.012 * k], [0.01 * s * k, -0.02 * k], [0.022 * s * k, -0.012 * k]], wd: 0.003, col: mouth });
+  if (whiskers) for (const s of [1, -1]) for (let i = 0; i < 2; i++) {
+    const d = dirAE(0.72 * s, -0.12 - 0.08 * i), o = HD.surf(d).addScaledVector(HD.nrm(d), -0.004);
+    const dir = new V3(s, 0.1 - 0.16 * i, 0.12).normalize();
+    tube(B, { pts: [o, o.clone().addScaledVector(dir, 0.05), o.clone().addScaledVector(dir, 0.1).add(new V3(0, -0.008, 0))], r: [0.0014, 0.0011, 0.0006], nu: 4, ns: 4, caps: [false, false], paint: () => P(whisk), w: W1('head'), outline: false });
+  }
+}
+/** Dog face: button nose on the snout tip + open smile with a pink tongue (jaw-weighted). */
+function dogFace(B, HD, { noseEl = -0.14, mouthEl = -0.33, nose = '#151110', noseK = 1, mouthW = 0.032, open = 0.026, tongue = '#ec7f8e', lip = '#5a2424' }) {
+  const tip = HD.surf(dirAE(0, noseEl));
+  blob(B, { c: tip.clone().add(new V3(0, 0.0, -0.004)), ax: new V3(0.024 * noseK, 0, 0), ay: new V3(0, 0.016 * noseK, 0.002), az: new V3(0, 0, 0.017 * noseK), nu: 12, nv: 8, paint: () => P(nose), w: W1('head'), outline: false });
+  const md = dirAE(0, mouthEl);
+  headDecal(B, HD, { at: md, off: 0.0028, K: 3, nu: 16, outline: (a) => { const s = Math.sin(a); return [Math.cos(a) * mouthW, s > 0 ? s * 0.005 : s * open]; }, paint: () => P(lip), w: [['head', 0.5], ['jaw', 0.5]] });
+  headDecal(B, HD, { at: md, off: 0.0036, K: 2, nu: 12, outline: (a) => [Math.cos(a) * mouthW * 0.53, -open * 0.58 + Math.sin(a) * open * 0.38], paint: () => P(tongue), w: [['head', 0.4], ['jaw', 0.6]] });
+  headStroke(B, HD, { at: dirAE(0, (noseEl + mouthEl) / 2 - 0.01), pts: [[0, 0.0], [0, -0.016]], wd: 0.003, col: nose });
+}
+/** Neck tube (hidden under the head / collar; colour = throat fur or a turtleneck). */
+function neck(B, col, r = [0.058, 0.056, 0.062]) {
+  tube(B, { pts: [new V3(0, 0.95, -0.012), new V3(0, 1.02, -0.005), new V3(0, 1.08, 0.002)], r, nu: 12, ns: 3, paint: () => P(col), w: (p) => Wmix('chest', 'neck', sstep(0.96, 1.02, p.y)), outline: false });
+}
+/** Shorts / culotte legs: a tube round each thigh from the hip to hemY (+ cuff band); the pelvis blob joins them. */
+function shortsLegs(B, { col, hemY = 0.5, r = [0.084, 0.08, 0.078], cuff = null, cuffH = 0.022, flare = 0, paint = null }) {
+  for (const sd of ['L', 'R']) {
+    const sx = sd === 'L' ? 1 : -1, T = R('thigh' + sd), K = R('shin' + sd);
+    const t = clamp((T.y - hemY) / Math.max(0.01, T.y - K.y), 0, 1);
+    const end = T.clone().lerp(K, t).add(new V3(0.006 * sx, 0, 0.004));
+    const rr = r.map((v, i) => v + flare * (i / (r.length - 1)));
+    tube(B, {
+      pts: [new V3(0.062 * sx, 0.72, -0.006), T.clone().lerp(end, 0.45).add(new V3(0.004 * sx, 0, 0)), end], r: rr, nu: 16, ns: 8, caps: [true, false],
+      paint: (p, s, a) => { if (paint) { const q = paint(p, s, a, sd); if (q) return q; } return cuff ? P(col, cuff, p.y - (hemY + cuffH), true) : P(col); },
+      w: (p) => chainW(p, [['hips', new V3(0, 0.76, 0)], ['thigh' + sd, T], [null, K]], 0.05),
+    });
+    // open end disc (seen from below)
+    lathe(B, { cx: end.x, cz: end.z, prof: [[end.y + 0.0005, rr[rr.length - 1] * 0.98], [end.y - 0.0005, rr[rr.length - 1] * 0.35]], nu: 16, paint: () => P(cuff || col), w: W1('thigh' + sd), outline: false });
+  }
+  blob(B, { c: new V3(0, 0.7, -0.008), ax: new V3(0.112, 0, 0), ay: new V3(0, 0.07, 0), az: new V3(0, 0, 0.086), nu: 16, nv: 10, paint: () => P(col), w: (p) => chainW(p, [['hips', new V3(0, 0.55, 0)], ['spine', R('spine')], [null, new V3(0, 0.8, 0)]], 0.04) });
+}
+/** Flower clip (daisy): n petals + centre, on the head at direction d. */
+function flower(B, HD, { at, n = 6, r = 0.026, col = TEAM, mid = '#f7d34a', w = W1('head') }) {
+  const F = HD.frame(at), o = F.o.clone().addScaledVector(F.n, 0.012);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, dir = F.t1.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.t2, Math.sin(a));
+    blob(B, { c: o.clone().addScaledVector(dir, r * 0.62), ax: dir.clone().multiplyScalar(r * 0.5), ay: new V3().crossVectors(F.n, dir).multiplyScalar(r * 0.32), az: F.n.clone().multiplyScalar(r * 0.18), nu: 10, nv: 6, paint: () => P(col), w });
+  }
+  blob(B, { c: o.clone().addScaledVector(F.n, 0.004), ax: F.t1.clone().multiplyScalar(r * 0.36), ay: F.t2.clone().multiplyScalar(r * 0.36), az: F.n.clone().multiplyScalar(r * 0.2), nu: 10, nv: 6, paint: () => P(mid), w });
+}
+/** Five-point star clip (puffy), at direction `at` on the head. */
+function starClip(B, HD, { at, r = 0.03, col = TEAM, w = W1('head') }) {
+  const F = HD.frame(at), o = F.o.clone().addScaledVector(F.n, 0.01);
+  blob(B, { c: o, ax: F.t1.clone().multiplyScalar(r), ay: F.t2.clone().multiplyScalar(r), az: F.n.clone().multiplyScalar(r * 0.32), nu: 30, nv: 8,
+    shape: (d) => { const a = Math.atan2(d.y, d.x) - Math.PI / 2, k = Math.cos(a * 5); const flat = Math.hypot(d.x, d.y); return flat < 0.2 ? 0.75 : 0.56 + 0.44 * Math.pow((k + 1) / 2, 2.2); },
+    paint: () => P(col), w });
+}
+/** Ruffle ring (frilly sock cuff / blouse cuff) around a point, axis = the limb direction. */
+function ruffle(B, { c, axis, r = 0.04, h = 0.016, col = '#fbf8f1', waves = 10, w }) {
+  const n = axis.clone().normalize(), t1 = new V3(1, 0, 0); if (Math.abs(n.x) > 0.9) t1.set(0, 0, 1);
+  const a = new V3().crossVectors(n, t1).normalize(), b = new V3().crossVectors(n, a).normalize();
+  const NU = B.seg(waves * 3, 12);
+  B.grid(NU, 2, (u, v) => {
+    const th = u * TAU, rr = r * (1 + 0.12 * Math.sin(th * waves)) * (1 + 0.25 * v);
+    const p = c.clone().addScaledVector(a, Math.cos(th) * rr).addScaledVector(b, Math.sin(th) * rr).addScaledVector(n, -h * v);
+    return { p, paint: P(col), w };
+  }, { wrapU: true });
+}
+
+// ---------------------------------------------------------------- Bluebell (Ragdoll: cream with seal points)
+const BLUEBELL = {
+  head: { c: HEAD_C.clone().add(new V3(0, 0.008, 0)), rx: 0.19, ry: 0.172, rz: 0.166, ryLo: 0.2, cheek: 0.11, crown: 0.03, muzzle: { el: -0.2, len: 0.018, w: 0.3, top: 0.5 } },
+  ear: { az: 1.42, el: 0.78, sink: 0.018, tipX: 0.5, tipY: 1, tipZ: -0.05, yaw: 0.25, len: 0.105, w: 0.064, t: 0.016, pw: 1.0, cup: 0.004, fur: '#5a4436', inner: TEAM, inW: 0.46 },
+  fur: '#f3e9da', point: '#5a4436',
+  tail: [new V3(0, 0.62, -0.09), new V3(0.02, 0.5, -0.15), new V3(0.06, 0.4, -0.19), new V3(0.11, 0.33, -0.21), new V3(0.16, 0.31, -0.2), new V3(0.2, 0.32, -0.18), new V3(0.23, 0.35, -0.16)],
+};
+function buildBluebell(B) {
+  const F = BLUEBELL.fur, PT = BLUEBELL.point, HD = makeHead(BLUEBELL.head);
+  // seal-point mask: nose bridge + muzzle in a soft diamond between the eyes
+  const mask = (d) => {
+    const az = Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1));
+    const muz = 1 - Math.hypot(az / 0.27, (el + 0.2) / 0.2);
+    const bridge = 1 - Math.hypot(az / (0.07 + 0.08 * sstep(0.2, -0.1, el)), (el - 0.02) / 0.24);
+    return Math.max(muz, bridge) * 0.05;
+  };
+  blob(B, { surf: HD.surf, c: HD.c, nu: 40, nv: 26, paint: (p, d) => P(F, PT, mask(d), false), w: W1('head') });
+  eyes(B, HD, { az: 0.38, el: 0.11, rx: 0.036, ry: 0.041 });
+  blush(B, HD, { az: 0.68, el: -0.12, rx: 0.026, ry: 0.016, col: '#f2a3a8' });
+  catFace(B, HD, { el: -0.17, nose: '#2b1f19', mouth: '#2b1f19', whiskers: false });
+  // cheek fluff tufts
+  for (const s of [1, -1]) blob(B, { c: HD.surf(dirAE(1.15 * s, -0.32)), ax: new V3(0.03 * s, -0.01, 0), ay: new V3(0, 0.026, 0), az: new V3(0, 0, 0.03), nu: 10, nv: 6, shape: (d) => 1 + 0.25 * Math.max(0, d.x * s) * Math.max(0, -d.y), paint: () => P(F), w: W1('head') });
+  for (const sd of ['L', 'R']) ear(B, HD, sd, BLUEBELL.ear);
+  // pearl-and-bow clip at her left ear (team)
+  const bd = dirAE(1.05, 0.62);
+  bow(B, { at: HD.surf(bd).addScaledVector(HD.nrm(bd), 0.01), nrm: HD.nrm(bd).lerp(new V3(0, 0, 1), 0.5), upv: new V3(-0.3, 1, 0), size: 1.1, col: TEAM, knot: '#f6f1e8', roll: -0.2 });
+  neck(B, F);
+  // cream ruffle-collar blouse: buttons + lace placket, long puff sleeves with ruffle cuffs
+  const BL = '#f7f1e4', BL2 = '#e7dcc6';
+  torso(B, {
+    prof: [[1.012, 0.056], [1.0, 0.079], [0.982, 0.11], [0.955, 0.126], [0.89, 0.126], [0.82, 0.12], [0.76, 0.114], [0.725, 0.113], [0.7, 0.106], [0.68, 0.096]],
+    paint: (p, th, y) => { const plk = 0.012 - Math.abs(p.x); if (p.z > 0 && y < 0.96) return P(BL, BL2, plk, true); return P(BL); },
+  });
+  for (const y of [0.92, 0.87, 0.82]) blob(B, { c: new V3(0, y, 0.089), ax: new V3(0.0055, 0, 0), ay: new V3(0, 0.0055, 0), az: new V3(0, 0, 0.003), nu: 6, nv: 4, paint: () => P('#9a8c7a'), w: W1('chest'), outline: false });
+  collar(B, { col: '#fbf8f1', y: 0.978, r: 0.036, spread: 0.032, z: 0.06 });
+  ruffle(B, { c: new V3(0, 0.99, 0.0), axis: new V3(0, 1, 0), r: 0.074, h: 0.014, col: '#fbf8f1', waves: 14, w: [['chest', 0.6], ['neck', 0.4]] });
+  for (const sd of ['L', 'R']) {
+    const sx = sd === 'L' ? 1 : -1;
+    arm(B, sd, { r: [0.044, 0.04, 0.038, 0.034], paint: (p, s) => P(BL, BL2, (s - 0.84) * 0.05, true), paw: P(PT) });
+    const H = R('hand' + sd), Fa = R('fArm' + sd);
+    ruffle(B, { c: H.clone().add(new V3(0, 0.03, 0)), axis: Fa.clone().sub(H), r: 0.038, h: 0.016, col: '#fbf8f1', waves: 9, w: [['hand' + sd, 0.4], ['fArm' + sd, 0.6]] });
+    void sx;
+  }
+  // dusty-blue wide-leg culottes (high waist) with team piping at the hem + pocket lines
+  const CU = '#8fa9c9', CU2 = '#7891b4';
+  shortsLegs(B, {
+    col: CU, hemY: 0.33, r: [0.098, 0.1, 0.112], flare: 0.012,
+    paint: (p, s, a, sd) => {
+      const sx = sd === 'L' ? 1 : -1;
+      const pip = 0.0045 - Math.abs(p.y - 0.355); if (pip > -0.003) return P(CU, TEAM, pip, true);
+      // slanted front pocket opening (team piping)
+      const pk = p.z > 0.03 && p.y > 0.6 ? 0.004 - Math.abs((p.x * sx - 0.07) - (p.y - 0.66) * 0.9) : -1;
+      if (pk > -0.003 && p.y < 0.71) return P(CU, TEAM, pk, true);
+      return P(CU);
+    },
+  });
+  // waistband over the blouse
+  lathe(B, { cz: -0.01, prof: [[0.745, 0.114], [0.73, 0.118], [0.7, 0.12]], sz: 0.8, nu: 30, paint: () => P(CU, CU2, -1), w: W1('hips') });
+  for (const sd of ['L', 'R']) {
+    leg(B, sd, { r: [0.05, 0.042, 0.036, 0.03], paint: (p) => P('#f8f5ee'), shoe: (B2, s) => shoe(B2, s, { upper: '#f3eadb', sole: '#d9cdb8', opening: '#f8f5ee', strap: '#e8dcc6' }) });
+    const A = R('foot' + sd);
+    lathe(B, { cx: A.x, cz: A.z + 0.004, prof: [[0.16, 0.036], [0.148, 0.043], [0.136, 0.038]], nu: 20, rmod: (th) => 1 + 0.08 * Math.sin(th * 10), paint: () => P('#fbf8f1'), w: W1('shin' + sd) });
+  }
+  // seal tail: fluffy, dark
+  tailTube(B, { pts: BLUEBELL.tail, r: [0.026, 0.032, 0.036, 0.038, 0.036, 0.03, 0.016], nu: 12, paint: () => P(PT) });
+  tank(B, { body: '#c4c8ce', trim: '#878d96', straps: '#a7acb4' });
+}
+
+// ---------------------------------------------------------------- Dumpling (Scottish Fold: silver tabby, folded ears)
+const DUMPLING = {
+  head: { c: HEAD_C.clone().add(new V3(0, 0.014, 0)), rx: 0.21, ry: 0.198, rz: 0.178, ryLo: 0.214, cheek: 0.1, crown: 0.0, muzzle: { el: -0.2, len: 0.016, w: 0.32, top: 0.5 } },
+  ear: { az: 1.0, el: 0.86, sink: 0.012, tipX: 0.55, tipY: 0.35, tipZ: 0.75, yaw: 0.1, len: 0.06, w: 0.06, t: 0.02, pw: 0.6, cup: -0.012, fur: '#a7abb2', inner: '#c6c8cc' },
+  fur: '#a7abb2', dark: '#7c8189', pale: '#eceae6',
+  tail: [new V3(0, 0.62, -0.09), new V3(0.03, 0.5, -0.15), new V3(0.08, 0.4, -0.2), new V3(0.15, 0.33, -0.22), new V3(0.22, 0.31, -0.2), new V3(0.27, 0.33, -0.17), new V3(0.29, 0.36, -0.15)],
+};
+function buildDumpling(B) {
+  const D = DUMPLING, F = D.fur, HD = makeHead(D.head);
+  const paint = (p, d) => {
+    const az = Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1));
+    const muz = (1 - Math.hypot(az / 0.4, (el + 0.27) / 0.24)) * 0.05;
+    if (muz > -0.006) return P(F, D.pale, muz, false);
+    // forehead stripes (three, running back over the crown) + side bands
+    let st = -1;
+    if (el > 0.32) { const k = az / 0.17; const f = Math.abs(k - Math.round(k)); st = (0.2 - f) * 0.06 * sstep(0.32, 0.45, el) * (Math.abs(az) < 0.5 || d.z < 0 ? 1 : 0); }
+    if (Math.abs(az) > 1.05 && el < 0.5 && el > -0.35) { const k = el / 0.16; const f = Math.abs(k - Math.round(k)); st = Math.max(st, (0.16 - f) * 0.05); }
+    return P(F, D.dark, st, false);
+  };
+  blob(B, { surf: HD.surf, c: HD.c, nu: 40, nv: 26, paint, w: W1('head') });
+  eyes(B, HD, { az: 0.39, el: 0.1, rx: 0.042, ry: 0.046 });
+  blush(B, HD, { az: 0.66, el: -0.14, rx: 0.024, ry: 0.014, col: '#ef9ea6' });
+  catFace(B, HD, { el: -0.19, nose: '#2e2422', mouth: '#2e2422', whisk: '#55585e' });
+  for (const sd of ['L', 'R']) ear(B, HD, sd, D.ear);
+  // two bobble clips (team) on the crown
+  for (const s of [1, -1]) { const d = dirAE(0.42 * s, 0.98); blob(B, { c: HD.surf(d).addScaledVector(HD.nrm(d), 0.016), ax: new V3(0.019, 0, 0), ay: new V3(0, 0.019, 0), az: new V3(0, 0, 0.019), nu: 12, nv: 8, paint: () => P(TEAM), w: W1('head') }); }
+  // cream turtleneck (neck roll + long sleeves) under mustard corduroy shortalls
+  const TN = '#f6eed8', TN2 = '#e5d9bb', MU = '#d9a441', MU2 = '#bd8a2f';
+  neck(B, TN, [0.07, 0.07, 0.066]);
+  lathe(B, { cz: -0.008, prof: [[1.04, 0.062], [1.02, 0.074], [0.995, 0.08], [0.975, 0.078]], sz: 0.9, nu: 24, rmod: (th, y, t) => 1 + 0.02 * Math.sin(th * 18), paint: (p, th, y) => P(TN, TN2, 0.004 - Math.abs(y - 1.01), false), w: (p) => Wmix('chest', 'neck', sstep(0.98, 1.03, p.y)) });
+  torso(B, {
+    prof: [[1.012, 0.058], [1.0, 0.08], [0.982, 0.11], [0.955, 0.127], [0.89, 0.128], [0.82, 0.124], [0.76, 0.12], [0.725, 0.12], [0.7, 0.112], [0.68, 0.1]],
+    paint: (p, th, y) => {
+      const ax = Math.abs(p.x);
+      // straps over the shoulders (front + back) with a brass button at the front
+      const strap = 0.015 - Math.abs(ax - 0.07);
+      const bib = p.z > 0 ? Math.min(0.068 - ax, 0.9 - y) : Math.min(0.06 - ax, 0.84 - y);
+      const body = 0.775 - y;
+      const m = Math.max(bib, body, y > 0.83 ? strap : -1);
+      if (m > -0.004) {
+        // bib pocket with a team trim outline
+        if (p.z > 0.05 && y > 0.79 && y < 0.875 && ax < 0.05) { const e = Math.min(0.045 - ax, 0.87 - y, y - 0.795); const tr = 0.0035 - Math.abs(e - 0.006); return tr > -0.002 ? P(MU, TEAM, tr, true) : P(MU, MU2, -1); }
+        return P(TN, MU, m, true);
+      }
+      return P(TN);
+    },
+  });
+  for (const s of [1, -1]) for (const [y, z] of [[0.885, 0.092], [0.755, 0.1]]) blob(B, { c: new V3(0.07 * s, y, z), ax: new V3(0.008, 0, 0), ay: new V3(0, 0.008, 0), az: new V3(0, 0, 0.004), nu: 8, nv: 5, paint: () => P('#8a6a3a'), w: W1('chest'), outline: false });
+  for (const sd of ['L', 'R']) arm(B, sd, { r: [0.042, 0.038, 0.036, 0.034], paint: (p, s) => P(TN, TN2, (s - 0.86) * 0.05, true), paw: P(F) });
+  shortsLegs(B, { col: MU, hemY: 0.49, r: [0.086, 0.084, 0.082], flare: 0.008, cuff: MU2, cuffH: 0.026,
+    paint: (p) => { const cord = Math.sin(Math.atan2(p.x, p.z) * 60); return p.y > 0.55 && cord > 0.85 ? P(MU, MU2, 0.001) : null; } });
+  // striped knee socks (grey / cream) + brown penny loafers
+  for (const sd of ['L', 'R']) leg(B, sd, {
+    r: [0.054, 0.045, 0.038, 0.032],
+    paint: (p) => { const y = p.y; if (y < 0.47) { const k = (y - 0.04) / 0.042, f = Math.abs(k - Math.round(k)); return P('#f2ede2', '#9a9ea6', 0.25 - f, false); } return P(F); },
+    shoe: (B2, s) => shoe(B2, s, { upper: '#6b4430', sole: '#3c271c', strap: '#4f3123', opening: '#f2ede2' }),
+  });
+  tailTube(B, { pts: D.tail, r: [0.026, 0.028, 0.03, 0.032, 0.032, 0.028, 0.018], nu: 12,
+    paint: (p, s) => { const tip = s - 0.86; if (tip > -0.01) return P(F, TEAM, tip, false); const k = s / 0.11, f = Math.abs(k - Math.round(k)); return P(F, D.dark, 0.22 - f, false); } });
+  tank(B, { body: '#b6bac1', trim: '#7d838c', straps: '#8e7340' });
+}
+
+// ---------------------------------------------------------------- Patch (calico: white, ginger + black patches)
+const PATCH = {
+  head: { c: HEAD_C.clone().add(new V3(0, 0.004, 0)), rx: 0.186, ry: 0.172, rz: 0.164, ryLo: 0.205, cheek: 0.08, crown: 0.03, muzzle: { el: -0.2, len: 0.014, w: 0.3, top: 0.5 } },
+  ear: { az: 1.42, el: 0.8, sink: 0.018, tipX: 0.42, tipY: 1, tipZ: -0.04, yaw: 0.25, len: 0.118, w: 0.064, t: 0.016, pw: 1.0, cup: 0.004, fur: '#fbf7f0', furL: '#2b2a2e', furR: '#d98a3d', inner: TEAM, inW: 0.48 },
+  fur: '#fbf7f0', ginger: '#d98a3d', black: '#2b2a2e',
+  tail: [new V3(0, 0.62, -0.09), new V3(-0.03, 0.5, -0.15), new V3(-0.09, 0.41, -0.19), new V3(-0.16, 0.35, -0.2), new V3(-0.23, 0.33, -0.18), new V3(-0.28, 0.35, -0.15), new V3(-0.3, 0.38, -0.13)],
+};
+function buildPatch(B) {
+  const S = PATCH, F = S.fur, HD = makeHead(S.head);
+  const paint = (p, d) => {
+    const az = -Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1));   // mirrored: patches per the sheet's front view
+    // ginger: her right side of the crown down over the left eye; black: the right crown / back-right
+    const g = Math.min((az - 0.08) * 0.08 + (el - 0.12) * 0.05 + 0.012 * Math.sin(az * 5 + el * 3), (el + 0.05) * 0.06);
+    const gk = d.z > -0.2 ? g : Math.min(g, (az - 1.4) * 0.05);
+    const b = Math.min((-az - 0.35) * 0.06 + (el - 0.35) * 0.05 + 0.01 * Math.sin(az * 4), (el - 0.15) * 0.06);
+    if (gk > -0.006) return P(F, S.ginger, gk, false);
+    return P(F, S.black, b, false);
+  };
+  blob(B, { surf: HD.surf, c: HD.c, nu: 40, nv: 26, paint, w: W1('head') });
+  eyes(B, HD, { az: 0.38, el: 0.1, rx: 0.038, ry: 0.044 });
+  blush(B, HD, { az: 0.66, el: -0.13, rx: 0.024, ry: 0.014, col: '#f3a2aa' });
+  catFace(B, HD, { el: -0.18, nose: '#e08d95', mouth: '#2c2626', whisk: '#6a6a70' });
+  for (const sd of ['L', 'R']) ear(B, HD, sd, S.ear);
+  flower(B, HD, { at: dirAE(-0.95, 0.72), r: 0.03, col: TEAM, mid: '#f6d44c' });
+  neck(B, F);
+  // white top under a cropped light-wash denim jacket (team collar + cuffs)
+  const DN = '#8db3d6', DN2 = '#7299c0', TOP = '#fbfaf6';
+  torso(B, {
+    prof: [[1.012, 0.056], [1.0, 0.079], [0.982, 0.11], [0.955, 0.127], [0.89, 0.127], [0.82, 0.12], [0.76, 0.112], [0.725, 0.111], [0.7, 0.104], [0.68, 0.094]],
+    paint: (p, th, y) => {
+      const ath = Math.abs(Math.atan2(p.x, p.z + 0.012));
+      if (y < 0.79) return P(TOP);
+      const open = lerp(0.42, 0.62, sstep(0.86, 1.0, y)), v = open - ath;
+      if (v > -0.01) return P(DN, TOP, v * 0.12, true);
+      // hem band + chest pocket flaps + yoke seam
+      const hem = 0.81 - y; if (hem > -0.004) return P(DN, DN2, hem, true);
+      if (p.z > 0.05 && Math.abs(Math.abs(p.x) - 0.075) < 0.026 && Math.abs(y - 0.9) < 0.012) return P(DN, DN2, 0.004, true);
+      return P(DN, DN2, 0.002 - Math.abs(y - 0.93), true);
+    },
+  });
+  // jacket collar (team), folded over at the neck
+  for (const s of [1, -1]) blob(B, { c: new V3(0.048 * s, 0.975, 0.045), ax: new V3(0.038 * s, -0.012, 0.0), ay: new V3(0, 0.026, -0.012), az: new V3(0.004 * s, 0.006, 0.012), nu: 12, nv: 6, paint: () => P(TEAM), w: [['chest', 0.6], ['neck', 0.4]] });
+  for (const sd of ['L', 'R']) { const Hd = R('hand' + sd); arm(B, sd, { r: [0.044, 0.04, 0.037, 0.036], paint: (p, s) => { const c = 0.03 - p.distanceTo(Hd); if (c > -0.004) return P(DN, TEAM, c, true); return P(DN, DN2, 0.002 - Math.abs(s - 0.42), true); }, paw: P(F) }); }
+  // tiered mint tulle tutu: three ruffled tiers
+  const MT = '#9fd9c4', MT2 = '#86c6af';
+  const tiers = [[0.735, 0.61, 0.118, 0.19], [0.66, 0.55, 0.16, 0.225], [0.6, 0.495, 0.19, 0.245]];
+  tiers.forEach(([top, hem, rT, rH], i) => {
+    const prof = []; for (let k = 0; k <= 6; k++) { const t = k / 6; prof.push([lerp(top, hem, t), lerp(rT, rH, Math.pow(t, 0.7))]); }
+    lathe(B, { cz: -0.01, prof, sz: 0.86, nu: 48, sub: 1, rmod: (th, y, t) => 1 + 0.05 * t * Math.sin(th * (13 + i * 2)),
+      paint: (p, th, y) => P(MT, MT2, (hem + 0.012) - y, true),
+      w: (p, th, t) => { const k = clamp((0.735 - p.y) / 0.24, 0, 1); const front = Math.cos(th); return [['hips', 1 - 0.5 * k], [front > 0 ? 'hemF' : 'hemB', 0.4 * k * Math.abs(front)], [p.x > 0 ? 'thighL' : 'thighR', 0.25 * k * Math.abs(Math.sin(th))], ['spine', 0.0001]]; } });
+  });
+  pelvis(B, MT);
+  for (const sd of ['L', 'R']) leg(B, sd, {
+    paint: (p) => P(p.y < 0.3 ? '#fbfaf6' : F, '#e8e6e0', p.y < 0.3 ? 0.3 - p.y - 0.29 : -1),
+    shoe: (B2, s) => shoe(B2, s, { upper: '#fbfaf6', sole: '#bfc3c6', soleH: 0.008, laces: MT, toecap: '#eef0f0', h: 0.052 }),
+  });
+  // high-top collar on each ankle
+  for (const sd of ['L', 'R']) { const A = R('foot' + sd); lathe(B, { cx: A.x, cz: A.z + 0.004, prof: [[0.12, 0.038], [0.09, 0.042], [0.07, 0.042]], nu: 18, paint: (p) => P('#fbfaf6', '#bfc3c6', p.y - 0.115, true), w: W1('shin' + sd) }); }
+  // ringed tail: white / ginger / black, black tip
+  tailTube(B, { pts: S.tail, r: [0.022, 0.022, 0.021, 0.021, 0.021, 0.02, 0.016],
+    paint: (p, s) => { if (s > 0.86) return P(S.black); if (s > 0.68) return P(F, S.ginger, 0.86 - s - 0.06); if (s > 0.5) return P(S.black, F, 0.6 - s); return P(F); } });
+  tank(B, { body: '#b2b6bd', trim: '#7b8088', straps: '#5d6168' });
+}
+
+// ---------------------------------------------------------------- Mochi (Bichon Frise: cloud head, sailor romper)
+const MOCHI = {
+  head: { c: HEAD_C.clone().add(new V3(0, 0.012, -0.008)), rx: 0.196, ry: 0.186, rz: 0.178, ryLo: 0.2, cheek: 0.1, crown: 0.0, muzzle: { el: -0.24, len: 0.04, w: 0.3, top: 0.6 },
+    fluff: { base: 0.026, amp: 0.022, n: 6, face: 0.62 } },
+  ear: { az: 1.5, el: 0.5, sink: 0.04, tipX: 1, tipY: -0.4, tipZ: 0, yaw: 0, len: 0.05, w: 0.05, t: 0.02, fur: '#fbf8f2', inner: '#fbf8f2' },
+  fur: '#fbf8f2', shade: '#e9e2d4',
+  tail: [new V3(0, 0.64, -0.095), new V3(0, 0.63, -0.13), new V3(0, 0.625, -0.16), new V3(0, 0.625, -0.185), new V3(0, 0.63, -0.205), new V3(0, 0.64, -0.22), new V3(0, 0.65, -0.23)],
+};
+function buildMochi(B) {
+  const S = MOCHI, F = S.fur, HD = makeHead(S.head);
+  blob(B, { surf: HD.surf, c: HD.c, nu: 52, nv: 32, paint: () => P(F), w: W1('head') });
+  eyes(B, HD, { az: 0.3, el: 0.04, rx: 0.03, ry: 0.034 });
+  blush(B, HD, { az: 0.56, el: -0.16, rx: 0.026, ry: 0.016, col: '#f4a3ab' });
+  dogFace(B, HD, { noseEl: -0.15, mouthEl: -0.32, noseK: 0.85, mouthW: 0.03, open: 0.026 });
+  // ribbon bow on the pompom crown (team)
+  const bd = dirAE(0.1, 1.2);
+  bow(B, { at: HD.surf(bd).addScaledVector(HD.nrm(bd), 0.006), nrm: new V3(0, 0.55, 1), upv: new V3(0, 1, -0.4), size: 1.5, col: TEAM, tails: false });
+  neck(B, F);
+  // powder-blue sleeveless sailor romper; navy sailor collar with a team trim stripe
+  const RB = '#a9cbe8', RB2 = '#8fb3d6', NV = '#2f4a7a';
+  torso(B, {
+    prof: [[1.012, 0.056], [1.0, 0.078], [0.982, 0.108], [0.955, 0.122], [0.89, 0.121], [0.82, 0.116], [0.76, 0.112], [0.725, 0.112], [0.7, 0.106], [0.68, 0.096]],
+    paint: (p, th, y) => {
+      const ax = Math.abs(p.x);
+      // armholes: fur shows at the shoulders (sleeveless)
+      if (ax > 0.1 && y > 0.88) return P(F);
+      // collar: back flap (square) + front V lapels down to the chest
+      const back = p.z < 0 ? y - 0.9 : -1;
+      const v = p.z >= 0 ? (y - 0.97) + ax * 1.15 : -1;  // > 0 above the V line
+      const lap = p.z >= 0 && y > 0.86 ? Math.min(v + 0.035, 0.035 - v) : -1;
+      const c = Math.max(back, lap);
+      if (c > -0.003) { const stripe = 0.0035 - Math.abs(c - 0.01); return stripe > -0.0015 ? P(NV, TEAM, stripe, true) : P(RB, NV, c, true); }
+      return P(RB, RB2, 0.0015 - Math.abs(y - 0.735), true);
+    },
+  });
+  for (const sd of ['L', 'R']) arm(B, sd, { r: [0.042, 0.036, 0.034, 0.032], paint: () => P(F), paw: P(F) });
+  shortsLegs(B, { col: RB, hemY: 0.58, r: [0.088, 0.086, 0.088], flare: 0.01 });
+  for (const sd of ['L', 'R']) {
+    leg(B, sd, { r: [0.054, 0.046, 0.039, 0.033], paint: (p) => P(p.y < 0.16 ? '#fdfcf8' : F, '#e9e2d4', p.y < 0.16 ? 0.16 - p.y - 0.15 : -1),
+      shoe: (B2, s) => shoe(B2, s, { upper: '#fdfcf8', sole: RB2, soleH: 0.008, laces: '#f3f1ea', toecap: '#eef3f8', h: 0.05 }) });
+    // little sock bow at the front of each ankle
+    const A = R('foot' + sd);
+    bow(B, { at: new V3(A.x, 0.135, A.z + 0.04), nrm: new V3(0, 0, 1), size: 0.5, col: '#fdfcf8', knot: '#e6e1d6', w: W1('shin' + sd), tails: false });
+  }
+  // pompom tail (team)
+  tailTube(B, { pts: S.tail, r: [0.012, 0.014, 0.02, 0.05, 0.062, 0.056, 0.02], nu: 14, paint: (p, s) => P(TEAM) });
+  tank(B, { body: '#b7bcc3', trim: '#7d838c', straps: '#9aa0a8' });
+}
+
+// ---------------------------------------------------------------- Honey (Golden Retriever: floppy ears, varsity)
+const HONEY = {
+  head: { c: HEAD_C.clone().add(new V3(0, 0.012, 0)), rx: 0.194, ry: 0.19, rz: 0.172, ryLo: 0.213, cheek: 0.1, crown: 0.0, muzzle: { el: -0.24, len: 0.055, w: 0.33, top: 0.6 },
+    fluff: { base: 0.0, amp: 0.012, n: 9, face: 0.95 } },
+  ear: { az: 1.22, el: 0.56, sink: 0.004, tipX: 0.5, tipY: -1, tipZ: 0.02, yaw: 0.55, len: 0.22, w: 0.078, t: 0.022, pw: 0.28, cup: -0.016, fur: '#d8994a', inner: '#cf9447' },
+  fur: '#e2a957', cream: '#f3d8a4',
+  tail: [new V3(0, 0.64, -0.09), new V3(-0.02, 0.56, -0.16), new V3(-0.07, 0.5, -0.22), new V3(-0.13, 0.48, -0.26), new V3(-0.19, 0.5, -0.28), new V3(-0.24, 0.54, -0.28), new V3(-0.27, 0.58, -0.27)],
+};
+function buildHoney(B) {
+  const S = HONEY, F = S.fur, C = S.cream, HD = makeHead(S.head);
+  const mask = (d) => { const az = Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1)); return (1 - Math.hypot(az / 0.44, (el + 0.3) / 0.26)) * 0.05; };
+  blob(B, { surf: HD.surf, c: HD.c, nu: 44, nv: 28, paint: (p, d) => P(F, C, mask(d), false), w: W1('head') });
+  eyes(B, HD, { az: 0.36, el: 0.1, rx: 0.036, ry: 0.042 });
+  blush(B, HD, { az: 0.62, el: -0.11, rx: 0.026, ry: 0.015, col: '#f2a07e' });
+  dogFace(B, HD, { noseEl: -0.15, mouthEl: -0.33, mouthW: 0.026, open: 0.018 });
+  // forelock tuft
+  blob(B, { c: HD.surf(dirAE(0, 0.92)).add(new V3(0, -0.004, 0.012)), ax: new V3(0.05, 0, 0), ay: new V3(0, 0.022, 0.006), az: new V3(0, -0.004, 0.026), nu: 14, nv: 8, shape: (d) => 1 + 0.25 * Math.abs(Math.sin(Math.atan2(d.x, d.z) * 3)), paint: () => P(F), w: W1('head') });
+  for (const sd of ['L', 'R']) ear(B, HD, sd, S.ear);
+  // ribbon on her left ear (team)
+  const er = earRoot(HD, S.ear, 'R');
+  bow(B, { at: er.clone().add(new V3(-0.03, 0.01, 0.03)), nrm: new V3(-0.6, 0.1, 1), upv: new V3(0.3, 1, 0), size: 1.15, col: TEAM, w: [['head', 0.5], ['earR', 0.5]], roll: 0.3 });
+  neck(B, C);
+  // cream tee under a forest-green varsity bomber (cream sleeves; team rib collar, cuffs, hem)
+  const GR = '#3f6b4f', GR2 = '#33583f', TEE = '#f6ead0', SL = '#f2e6cc', SL2 = '#ddcfae';
+  torso(B, {
+    prof: [[1.012, 0.058], [1.0, 0.08], [0.982, 0.112], [0.955, 0.13], [0.89, 0.131], [0.82, 0.126], [0.76, 0.122], [0.73, 0.124], [0.705, 0.118], [0.685, 0.104]],
+    paint: (p, th, y) => {
+      const ath = Math.abs(Math.atan2(p.x, p.z + 0.012));
+      const v = lerp(0.4, 0.6, sstep(0.76, 1.0, y)) - ath;
+      if (y < 0.755) return P(GR, TEAM, 0.755 - y - 0.026, true); // rib hem (team)
+      if (v > -0.004) return P(GR, TEE, v * 0.12, false);
+      // slanted welt pockets
+      if (p.z > 0.04 && Math.abs(y - 0.8) < 0.04) { const pk = 0.003 - Math.abs((Math.abs(p.x) - 0.085) - (y - 0.8) * 0.5); if (pk > -0.002) return P(GR, '#e9dfc4', pk, true); }
+      return P(GR);
+    },
+  });
+  // rib collar (team) round the neck opening
+  lathe(B, { cz: -0.01, prof: [[1.0, 0.07], [0.99, 0.084], [0.975, 0.09]], sz: 0.85, nu: 26, paint: () => P(TEAM), w: [['chest', 0.6], ['neck', 0.4]] });
+  for (const sd of ['L', 'R']) { const Hd = R('hand' + sd); arm(B, sd, { r: [0.046, 0.042, 0.04, 0.038], paint: (p, s) => { const c = 0.03 - p.distanceTo(Hd); if (c > -0.004) return P(SL, TEAM, c, true); return P(SL, SL2, 0.0016 - Math.abs(s - 0.06), true); }, paw: P(F) }); }
+  // red-brown + cream tartan wrap skirt with the tie at the front
+  const TA = '#8f3a2a', TA2 = '#6a2a20', TC = '#efe2c8';
+  // tartan wrap skirt (plaid painted per vertex band)
+  const tprof = []; for (let k = 0; k <= 26; k++) { const t = k / 26; tprof.push([lerp(0.735, 0.5, t), lerp(0.126, 0.202, Math.pow(t, 0.75))]); }
+  const frac = (x) => x - Math.floor(x);
+  lathe(B, { cz: -0.01, prof: tprof, sz: 0.86, nu: 96, sub: 1, rmod: (th, y, t) => 1 + 0.03 * t * Math.sin(th * 9) * Math.sin(th * 9),
+    paint: (p, th, y) => {
+      const fx = frac(th / TAU * 14), fy = frac((y - 0.49) / 0.058);
+      const cream = Math.max(0.05 - Math.abs(fx - 0.08), 0.05 - Math.abs(fy - 0.08));
+      if (cream > -0.03) return P(TA, TC, cream * 0.04, false);
+      const dark = Math.max(0.1 - Math.abs(fx - 0.55), 0.12 - Math.abs(fy - 0.55));
+      return P(TA, TA2, dark * 0.04, false);
+    },
+    w: (p, th, t) => { const k = clamp((0.735 - p.y) / 0.235, 0, 1), front = Math.cos(th); return [['hips', 1 - 0.55 * k], [front > 0 ? 'hemF' : 'hemB', 0.4 * k * Math.abs(front)], [p.x > 0 ? 'thighL' : 'thighR', 0.24 * k * Math.abs(Math.sin(th))], ['spine', 0.0001]]; } });
+  // wrap tie at her left hip
+  tube(B, { pts: [new V3(0.07, 0.72, 0.11), new V3(0.08, 0.66, 0.13), new V3(0.075, 0.58, 0.14)], r: [[0.012, 0.004], [0.011, 0.004]], nu: 6, ns: 6, up: new V3(0, 0, 1), paint: () => P(TA2), w: [['hips', 0.7], ['hemF', 0.3]] });
+  pelvis(B, TA);
+  for (const sd of ['L', 'R']) leg(B, sd, {
+    r: [0.056, 0.047, 0.04, 0.034],
+    paint: (p) => { const y = p.y; if (y < 0.24) return P('#f5ecda', '#e3d7bf', y - 0.225, true); return P(F); },
+    shoe: (B2, s) => shoe(B2, s, { upper: '#6e4a33', sole: '#e8dcc4', soleH: 0.004, strap: '#5a3b28', opening: '#f5ecda' }),
+  });
+  // feathered tail with a team tip
+  tailTube(B, { pts: S.tail, r: [0.03, 0.04, 0.046, 0.048, 0.044, 0.036, 0.016], nu: 12,
+    paint: (p, s, a) => { const tip = s - 0.78; if (tip > -0.01) return P(F, TEAM, tip, false); return P(F, C, Math.sin(a) * 0.02 - 0.006, false); } });
+  tank(B, { body: '#b7bcc3', trim: '#7d838c', straps: '#2e4a37' });
+}
+
+// ---------------------------------------------------------------- Pip (Chihuahua: huge ears, lilac knit dress)
+const PIP = {
+  head: { c: HEAD_C.clone().add(new V3(0, -0.006, 0.004)), rx: 0.176, ry: 0.162, rz: 0.158, ryLo: 0.2, cheek: 0.07, crown: 0.0, muzzle: { el: -0.22, len: 0.04, w: 0.28, top: 0.6 } },
+  ear: { az: 1.18, el: 0.72, sink: 0.016, tipX: 0.7, tipY: 1, tipZ: -0.08, yaw: 0.3, len: 0.17, w: 0.088, t: 0.016, pw: 1.05, cup: 0.006, fur: '#d9a86c', inner: TEAM, inW: 0.5 },
+  fur: '#d9a86c', cream: '#f4e1c1',
+  tail: [new V3(0, 0.64, -0.09), new V3(0.01, 0.6, -0.16), new V3(0.04, 0.6, -0.21), new V3(0.08, 0.64, -0.23), new V3(0.1, 0.7, -0.21), new V3(0.09, 0.74, -0.18), new V3(0.06, 0.75, -0.16)],
+};
+function buildPip(B) {
+  const S = PIP, F = S.fur, C = S.cream, HD = makeHead(S.head);
+  const mask = (d) => {
+    const az = Math.atan2(d.x, d.z), el = Math.asin(clamp(d.y, -1, 1));
+    const muz = 1 - Math.hypot(az / 0.36, (el + 0.3) / 0.28);
+    const brow = 1 - Math.hypot((Math.abs(az) - 0.36) / 0.09, (el - 0.33) / 0.06);
+    return Math.max(muz, brow) * 0.05;
+  };
+  blob(B, { surf: HD.surf, c: HD.c, nu: 40, nv: 26, paint: (p, d) => P(F, C, mask(d), false), w: W1('head') });
+  eyes(B, HD, { az: 0.38, el: 0.08, rx: 0.042, ry: 0.046 });
+  blush(B, HD, { az: 0.64, el: -0.14, rx: 0.022, ry: 0.013, col: '#eea08a' });
+  dogFace(B, HD, { noseEl: -0.15, mouthEl: -0.31, noseK: 0.8, mouthW: 0.024, open: 0.012, tongue: '#e57d8a' });
+  for (const sd of ['L', 'R']) ear(B, HD, sd, S.ear);
+  starClip(B, HD, { at: dirAE(0.82, 0.62), r: 0.03 });
+  neck(B, C);
+  // lilac ribbed knit dress: square neckline (charcoal band), puff sleeves with team cuffs, A-line skirt with team hem
+  const LI = '#c7b3e6', LI2 = '#b39dd6', NB = '#7d7686';
+  torso(B, {
+    prof: [[1.012, 0.056], [1.0, 0.078], [0.982, 0.108], [0.955, 0.123], [0.89, 0.122], [0.82, 0.114], [0.76, 0.108], [0.73, 0.109], [0.705, 0.104], [0.685, 0.095]],
+    paint: (p, th, y) => {
+      const ax = Math.abs(p.x);
+      if (p.z > 0) {
+        const sq = Math.min(0.06 - ax, y - 0.925);  // > 0 inside the square opening (shows the cream chest)
+        if (sq > -0.012) return sq > 0 ? P(C) : P(LI, NB, sq + 0.012, true);
+      }
+      if (p.z <= 0 && y > 0.975) return P(LI, NB, y - 0.985, true);
+      const rib = Math.sin(Math.atan2(p.x, p.z) * 46); return rib > 0.8 ? P(LI, LI2, 0.0015) : P(LI);
+    },
+  });
+  for (const sd of ['L', 'R']) {
+    const sx = sd === 'L' ? 1 : -1;
+    arm(B, sd, { r: [0.032, 0.03, 0.027, 0.025], paint: () => P(F), paw: P(C) });
+    const U = R('uArm' + sd);
+    blob(B, { c: U.clone().add(new V3(0.012 * sx, -0.025, 0)), ax: new V3(0.058, 0, 0), ay: new V3(0, 0.05, 0), az: new V3(0, 0, 0.054), nu: 16, nv: 10,
+      shape: (d) => 1 + 0.05 * Math.cos(d.x * 12) * (1 - Math.abs(d.y)), paint: (p) => P(LI, TEAM, (U.y - 0.06) - p.y, true), w: [['uArm' + sd, 0.75], ['clav' + sd, 0.25]] });
+  }
+  skirt(B, { col: LI, trim: TEAM, top: 0.728, hem: 0.44, rTop: 0.12, rHem: 0.235, pleats: 0, sz: 0.86, trimY: 0.012, trimW: 0.012 });
+  pelvis(B, LI);
+  for (const sd of ['L', 'R']) {
+    leg(B, sd, { r: [0.05, 0.042, 0.035, 0.03], paint: (p) => P(F), shoe: (B2, s) => shoe(B2, s, { upper: '#3f3d42', sole: '#2a292d', soleH: 0.012, strap: '#353338', opening: '#f5ecda', h: 0.056, wid: 1.12 }) });
+    // slouchy cream leg warmers
+    const A = R('foot' + sd), K = R('shin' + sd);
+    tube(B, { pts: [A.clone().add(new V3(0, 0.07, 0.004)), A.clone().lerp(K, 0.35).add(new V3(0, 0, 0.004)), A.clone().lerp(K, 0.62).add(new V3(0, 0, 0.004))], r: [0.044, 0.046, 0.043], nu: 14, ns: 6,
+      paint: (p) => { const k = Math.sin(p.y * 260); return k > 0.75 ? P('#f3e8d2', '#e0d2b6', 0.001) : P('#f3e8d2'); }, w: W1('shin' + sd) });
+  }
+  tailTube(B, { pts: S.tail, r: [0.02, 0.024, 0.026, 0.026, 0.024, 0.02, 0.012], paint: (p, s, a) => P(F, C, Math.sin(a) * 0.02 - 0.004, false) });
+  tank(B, { body: '#b7bcc3', trim: '#7d838c', straps: '#6e6876' });
+}
+
 // ------------------------------------------------------------------------------------------------
 // Public API
 // ------------------------------------------------------------------------------------------------
-const BUILDERS = { chloe: buildChloe, momo: buildMomo };
-const SPECS = { chloe: CHLOE, momo: MOMO };
+const BUILDERS = { chloe: buildChloe, momo: buildMomo, bluebell: buildBluebell, dumpling: buildDumpling, patch: buildPatch, mochi: buildMochi, honey: buildHoney, pip: buildPip };
+const SPECS = { chloe: CHLOE, momo: MOMO, bluebell: BLUEBELL, dumpling: DUMPLING, patch: PATCH, mochi: MOCHI, honey: HONEY, pip: PIP };
 /** LOD detail per tier. */
 const TIER_Q = { hero: 1, game: 0.72, far: 0.4 };
 const _cache = new Map();
@@ -749,4 +1194,10 @@ export function heroRest(hero) {
 export const HERO_LOOK = {
   chloe: { iris: ['#f4c24a', '#d98f1c'], pupil: 0.5, ink: '#0e0c09', rim: ['#fff3d8', 0.55], line: '#0e0c09', eyeGlow: 0.35 },
   momo: { iris: ['#4a2c1e', '#24130c'], pupil: 0.62, ink: '#2a1a12', rim: ['#fff3e0', 0.35], line: '#3a2416', eyeGlow: 0 },
+  bluebell: { iris: ['#6aa2dc', '#3a6aa8'], pupil: 0.46, ink: '#2a1f1a', rim: ['#fff8ec', 0.4], line: '#3b2c24', eyeGlow: 0.2 },
+  dumpling: { iris: ['#d98a3e', '#a95a1e'], pupil: 0.5, ink: '#2a2220', rim: ['#fbf6ee', 0.35], line: '#3a3534', eyeGlow: 0.15 },
+  patch: { iris: ['#79c46f', '#3f8c3c'], pupil: 0.46, ink: '#1f1d1f', rim: ['#fffaf0', 0.4], line: '#2c2a2c', eyeGlow: 0.2 },
+  mochi: { iris: ['#2a2222', '#121010'], pupil: 0.7, ink: '#1a1616', rim: ['#ffffff', 0.25], line: '#4a4440', eyeGlow: 0 },
+  honey: { iris: ['#5a3420', '#2e180c'], pupil: 0.6, ink: '#2a1a10', rim: ['#fff2d8', 0.4], line: '#4a2e14', eyeGlow: 0 },
+  pip: { iris: ['#3a2a22', '#170f0b'], pupil: 0.66, ink: '#22160f', rim: ['#fff4e2', 0.35], line: '#4a321c', eyeGlow: 0 },
 };

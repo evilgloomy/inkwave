@@ -11,17 +11,17 @@ export const HEROINES = [
   { id: 'momo', name: 'Momo', kind: 'dog', breed: 'Shiba Inu', outfits: ['Ringer & Skort'],
     blurb: 'Toasted-orange sunshine. First to the ferry, last to stop grinning.', built: true },
   { id: 'bluebell', name: 'Bluebell', kind: 'cat', breed: 'Ragdoll cat', outfits: ['Blouse & Culottes'],
-    blurb: 'Blue-eyed, soft-spoken, frighteningly accurate.', built: false },
+    blurb: 'Blue-eyed, soft-spoken, frighteningly accurate.', built: true },
   { id: 'dumpling', name: 'Dumpling', kind: 'cat', breed: 'Scottish Fold cat', outfits: ['Overalls'],
-    blurb: 'Folded ears, tabby stripes and a very serious snack schedule.', built: false },
+    blurb: 'Folded ears, tabby stripes and a very serious snack schedule.', built: true },
   { id: 'patch', name: 'Patch', kind: 'cat', breed: 'Calico cat', outfits: ['Denim & Tulle'],
-    blurb: 'Three colours, zero patience for losing turf.', built: false },
+    blurb: 'Three colours, zero patience for losing turf.', built: true },
   { id: 'mochi', name: 'Mochi', kind: 'dog', breed: 'Bichon Frise', outfits: ['Sailor Romper'],
-    blurb: 'A cloud with a blaster. Do not let the fluff fool you.', built: false },
+    blurb: 'A cloud with a blaster. Do not let the fluff fool you.', built: true },
   { id: 'honey', name: 'Honey', kind: 'dog', breed: 'Golden Retriever', outfits: ['Varsity & Plaid'],
-    blurb: 'Team captain energy. Fetches the win, every time.', built: false },
+    blurb: 'Team captain energy. Fetches the win, every time.', built: true },
   { id: 'pip', name: 'Pip', kind: 'dog', breed: 'Chihuahua', outfits: ['Lilac Dress'],
-    blurb: 'Big ears, bigger opinions.', built: false },
+    blurb: 'Big ears, bigger opinions.', built: true },
 ];
 export const HERO_IDS = HEROINES.map((h) => h.id);
 export const HERO_BY_ID = Object.fromEntries(HEROINES.map((h) => [h.id, h]));
