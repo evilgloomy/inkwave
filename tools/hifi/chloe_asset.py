@@ -945,6 +945,43 @@ def pose(arm, name):
     bpy.context.view_layer.update()
 
 
+# ------------------------------------------------------------------------------------------------ export
+def tri_count(objs):
+    n = 0
+    for o in objs:
+        o.data.calc_loop_triangles(); n += len(o.data.loop_triangles)
+    return n
+
+
+def game_copies(clothes, ratio=0.5):
+    """Game LOD garments: decimated copies (collapse; UVs and weights interpolate). Tiny props stay as they are."""
+    out = []
+    for o in clothes:
+        g = o.copy(); g.data = o.data.copy(); g.name = o.name + '_game'
+        bpy.context.scene.collection.objects.link(g)
+        for md in list(g.modifiers): g.modifiers.remove(md)
+        if len(g.data.polygons) > 400:
+            m = g.modifiers.new('dec', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True
+            apply_mods(g)
+        out.append(g)
+    return out
+
+
+def export_glb(path, objs, arm):
+    for o in list(bpy.context.selected_objects): o.select_set(False)
+    for o in objs + [arm]: o.hide_set(False); o.hide_render = False; o.select_set(True)
+    for o in objs: o.data.name = o.name
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
+                              export_skins=True, export_morph=True, export_morph_normal=True, export_attributes=False,
+                              export_extras=False, export_materials='EXPORT', export_image_format='AUTO',
+                              export_animations=False, export_texcoords=True, export_normals=True, export_tangents=False,
+                              export_all_influences=False, export_def_bones=False)
+    import glb_joint_order
+    glb_joint_order.reorder(path, [b['name'] for b in RIG['bones']])     # joints in the game's exact rig order
+    log(f'wrote {path}: {tri_count(objs)} tris, {os.path.getsize(path) // 1024} KB')
+
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -987,6 +1024,13 @@ if __name__ == '__main__':
             pose(arm, pn)
             render_toon(hero, 'pose_' + pn, mask_p, views=dict(front=0, q34=35, side=80), size=600)
         pose(arm, 'apose')
+    pose(arm, 'apose')
+    if 'export' in ARGS:
+        export_glb(os.path.join(OUT, 'chloe_A.glb'), hero, arm)
+        game = [lod] + game_copies(clothes) + [decal] + cards
+        bind(game, arm)
+        export_glb(os.path.join(OUT, 'chloe_A_game.glb'), game, arm)
+        for o in game[1:len(clothes) + 1]: o.hide_render = True; o.hide_set(True)
     if 'toon' in ARGS:
         lod.hide_render = True
         render_toon(hero, 'toon', mask_p)
