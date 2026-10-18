@@ -429,7 +429,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 // ---------------------------------------------------------------- scripting API (headless capture)
 window.lab = {
-  THREE, S, L, get hero() { return hero; }, get crowd() { return crowd; }, scene, camera, renderer,
+  THREE, S, L, controls, get hero() { return hero; }, get crowd() { return crowd; }, scene, camera, renderer,
   set(o) { for (const k in o) { if (k === 'localMove') Object.assign(S.localMove, o[k]); else S[k] = o[k]; } refreshUI(); },
   loco: setLoco, form: setForm, cam: setCam,
   trigger: (n, a) => hero.trigger(n, a),

@@ -1279,7 +1279,7 @@ export class Character {
     const nv = DANCE_VARIANTS[name] || 1;
     this.danceVar = (this.seed >>> 5) % nv;
     // the moment it lands: a burst of joy (win) / a sinking breath out (lose) on top of the dance's own face
-    if (name === 'victory') { this._mxPlay(X_JOY, 0.7, 0.08, 0.5, 0.8, 0, E_BLUSH); this._blinkStart(1, false); }
+    if (name === 'victory') { this._mxPlay(X_JOY, 0.7, 0.08, 0.5, 0.8, 0, E_BLUSH); this._blinkStart(1, false); this._happyT = 1.4; }   // _happyT: painted faces hold ^ ^
     else if (name === 'defeat') { this._mxPlay(X_SIGH, 0.9, 0.3, 0.8, 1.2); this.sigh = 1; }
   }
 
@@ -3682,7 +3682,8 @@ export class Character {
     if (U.uMouth2) U.uMouth2.value.set(F.smile, clamp(P[SNEER], 0, 1), clamp(P[PUCKER], 0, 1), clamp(P[BLUSH], 0, 1));
     // hi-fi painted face: per-eye openness drives the lid frame; a closed eye while smiling / squinting is the ^ ^ smile
     if (U.uHFace) {
-      const happy = (Math.min(open, openR) < 0.4 && (F.smile > 0.3 || sqz > 0.3)) || this.face.happy ? 1 : 0;
+      if (this._happyT > 0) this._happyT -= dt;
+      const happy = (Math.min(open, openR) < 0.4 && (F.smile > 0.3 || sqz > 0.3)) || this._happyT > 0 || this.face.happy ? 1 : 0;
       U.uHFace.value.set(clamp((open - 0.07) / 0.76, 0, 1), clamp((openR - 0.07) / 0.76, 0, 1), happy, mo);   // resting lids (≈ .85) read fully open
     }
     // ---- face channels: what the face rig / shaders can hook
