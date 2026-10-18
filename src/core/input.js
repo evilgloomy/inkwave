@@ -4,7 +4,11 @@
 // through the same fields keeps those paths working on a phone untouched.
 // Gamepad: radial dead zone + response curve sticks (padStick) and subtle dual-rumble (rumble), scaled by
 // settings.rumble (0..1, default 1) and only while the pad is the active device.
+// Several pads: every connected pad is polled; the one that last sent input is `pad` (gameplay reads it), and the
+// edges of all of them land in `padPressed`, so any controller can drive the menus. Which button drives which game
+// action is the remappable table in ./padmap.js (padHeld / padHit); hot-plug events go to onPadConnect/onPadDisconnect.
 import { G } from './ctx.js';
+import { bindings, FIXED, padFamily, setDetectedFamily } from './padmap.js';
 
 // keys whose browser default (focus moves, page scroll) must never fire while the game has the mouse
 const GAME_KEYS = new Set(['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote']);
@@ -24,6 +28,10 @@ export class Input {
     this.pad = null;
     this.padPrev = [];
     this.padPressed = new Set();
+    this.padPrevBy = new Map();     // pad.index → last frame's pressed[] (per pad, so two pads never mix their edges)
+    this.padCount = 0;              // connected pads (any mapping)
+    this.onPadConnect = null;       // (pad) => void
+    this.onPadDisconnect = null;    // (pad, { wasActive, remaining }) => void
     this.lastDevice = 'kbm';
     // Touch device state, owned by src/core/touch.js. `active` is DEVICE-level (the touch layer is in charge) and stays
     // put for the session; `fingers` counts live contacts, so the map cursor does not blink off between taps.
@@ -72,6 +80,19 @@ export class Input {
       if (e.button === 2) this.mouse.right = false;
     });
     window.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('gamepadconnected', (e) => {
+      this.padCount = this._pads().length;
+      try { this.onPadConnect?.(e.gamepad); } catch (err) { console.error('[input] onPadConnect', err); }
+    });
+    window.addEventListener('gamepaddisconnected', (e) => {
+      const gp = e.gamepad;
+      const wasActive = !!(this.pad && this.pad.index === gp.index);
+      this.padPrevBy.delete(gp.index);
+      if (wasActive) { this.pad = null; this.padPrev = []; }
+      const remaining = this._pads().filter((p) => p.index !== gp.index).length;
+      this.padCount = remaining;
+      try { this.onPadDisconnect?.(gp, { wasActive, remaining }); } catch (err) { console.error('[input] onPadDisconnect', err); }
+    });
     document.addEventListener('pointerlockchange', () => {
       this._plock = document.pointerLockElement === this.canvas;
       if (!this._plock) { this.mouse.left = this.mouse.right = false; this.onUnlock?.(); }
@@ -127,21 +148,68 @@ export class Input {
   down(code) { return this.keys.has(code); }
   wasPressed(code) { return this.pressed.has(code); }
 
+  _pads() {
+    const out = [];
+    let list = [];
+    try { list = navigator.getGamepads ? navigator.getGamepads() : []; } catch { list = []; }
+    for (const p of list) if (p && p.connected) out.push(p);
+    return out;
+  }
+
   pollPad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let pad = null;
-    for (const p of pads) if (p && p.connected && p.mapping === 'standard') { pad = p; break; }
-    if (!pad) for (const p of pads) if (p && p.connected) { pad = p; break; }
-    this.pad = pad;
+    const pads = this._pads();
+    this.padCount = pads.length;
     this.padPressed.clear();
-    if (!pad) return;
-    pad.buttons.forEach((b, i) => {
-      const was = this.padPrev[i] || false;
-      if (b.pressed && !was) { this.padPressed.add(i); this.lastDevice = 'pad'; }
-      this.padPrev[i] = b.pressed;
-    });
-    const ax = pad.axes;
-    if (Math.abs(ax[0]) > 0.3 || Math.abs(ax[1]) > 0.3 || Math.abs(ax[2]) > 0.3 || Math.abs(ax[3]) > 0.3) this.lastDevice = 'pad';
+    // keep the pad that was active (Gamepad objects are snapshots on some engines: look it up again by index)
+    let pad = this.pad ? pads.find((p) => p.index === this.pad.index) || null : null;
+    let fresh = null;
+    for (const p of pads) {
+      let prev = this.padPrevBy.get(p.index);
+      if (!prev) { prev = []; this.padPrevBy.set(p.index, prev); }
+      let hit = false;
+      p.buttons.forEach((b, i) => {
+        if (b.pressed && !prev[i]) { this.padPressed.add(i); hit = true; }
+        prev[i] = b.pressed;
+      });
+      const ax = p.axes;
+      const moved = Math.abs(ax[0] || 0) > 0.3 || Math.abs(ax[1] || 0) > 0.3 || Math.abs(ax[2] || 0) > 0.3 || Math.abs(ax[3] || 0) > 0.3;
+      if ((hit || moved) && !fresh) fresh = p;
+    }
+    if (fresh) pad = fresh;
+    // no pad chosen yet: prefer a standard-mapped one, as before
+    if (!pad) pad = pads.find((p) => p.mapping === 'standard') || pads[0] || null;
+    if (pad && (!this.pad || this.pad.index !== pad.index || this._padId !== pad.id)) { this._padId = pad.id; this._family = padFamily(pad.id); }
+    this.pad = pad;
+    this.padPrev = pad ? this.padPrevBy.get(pad.index) || [] : [];
+    if (fresh) { this.lastDevice = 'pad'; setDetectedFamily(this._family); }
+  }
+
+  /** Is a (remappable) game action held on the active pad? Triggers count from 0.3 of their travel, exactly the
+   *  threshold the game always used for RT / LT; digital buttons are 0 or 1 so the same test reads them. */
+  padHeld(action) {
+    const pad = this.pad;
+    if (!pad) return false;
+    const list = action === 'pause' ? [FIXED.pause] : bindings()[action];
+    if (!list) return false;
+    for (const i of list) {
+      const b = pad.buttons[i];
+      if (!b) continue;
+      if (b.value > 0.3 || (b.pressed && !(b.value > 0))) return true;
+    }
+    return false;
+  }
+  /** Was a (remappable) game action's button pressed this frame (any pad)? */
+  padHit(action) {
+    const list = action === 'pause' ? [FIXED.pause] : bindings()[action];
+    if (!list) return false;
+    for (const i of list) if (this.padPressed.has(i)) return true;
+    return false;
+  }
+  /** Stick dead zone from settings (default 0.12 → the 0.11 look / 0.14 move the game always used). */
+  padDz(kind) {
+    const d = +(G.settings?.padDeadzone ?? 0.12);
+    const base = Number.isFinite(d) ? Math.min(0.4, Math.max(0.02, d)) : 0.12;
+    return kind === 'move' ? base + 0.02 : kind === 'look' ? base - 0.01 : base;
   }
 
   // Apply the touch layer's buttons to the mouse fields the rest of the game already reads, once per frame alongside

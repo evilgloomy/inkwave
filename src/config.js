@@ -606,6 +606,8 @@ export const DEFAULT_SETTINGS = {
   rumble: 1.0,              // gamepad vibration 0..1 (only while the pad is the last-used device)
   aimAssist: 1.0,           // gamepad aim assist 0..1
   aimAssistMouse: false,    // optional aim assist for mouse
+  padDeadzone: 0.12,        // stick dead zone (0.12 = the 0.11 look / 0.14 move the game always used; input.js padDz)
+  padPrompts: 'auto',       // button prompts: 'auto' (follow the pad in use) | 'xbox' | 'ps' | 'generic'
   touchControls: 'auto',    // on-screen controls: 'auto' (decide by device) | 'on' | 'off'
   touchSensitivity: 1.0,    // touch look multiplier 0.2..3
   touchInvertY: false,      // kept separate from invertY: the natural touch mapping is usually the opposite of the mouse's

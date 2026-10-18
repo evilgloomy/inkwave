@@ -44,7 +44,7 @@ export class PlayerController {
       // splatted in a live round: the TAB map still opens, to plan the Super Jump you'll take on respawn
       const m = G.match;
       const planning = !!(m && !a.alive && m.state === 'playing' && !m.paused);
-      this.mapHeld = planning && (inp.down('Tab') || inp.down('KeyM') || inp.padButton(8) || inp.touch.map);
+      this.mapHeld = planning && (inp.down('Tab') || inp.down('KeyM') || inp.padHeld('map') || inp.touch.map);
       if (planning) { this._checkQueue(); if (this.mapHeld) this._mapKeys(true); }
       else if (!m || m.state !== 'playing') this.jumpQueue = null;
       return;
@@ -68,11 +68,11 @@ export class PlayerController {
     if (spx && spx.id === 'strike' && spx.aiming) {
       const mm = G.game?.minimap;
       let cx = mdx * 0.45 * (s.sensitivity ?? 1), cy = mdy * 0.45 * (s.sensitivity ?? 1);
-      if (inp.pad) { inp.padStick(2, 3, _stick, 0.12, 0.96); cx += _stick.x * 320 * dt; cy += _stick.y * 320 * dt; inp.padStick(0, 1, _stick, 0.14, 0.95); cx += _stick.x * 320 * dt; cy += _stick.y * 320 * dt; }
+      if (inp.pad) { inp.padStick(2, 3, _stick, inp.padDz(), 0.96); cx += _stick.x * 320 * dt; cy += _stick.y * 320 * dt; inp.padStick(0, 1, _stick, inp.padDz('move'), 0.95); cx += _stick.x * 320 * dt; cy += _stick.y * 320 * dt; }
       if (inp.down('KeyW')) cy -= 260 * dt; if (inp.down('KeyS')) cy += 260 * dt; if (inp.down('KeyA')) cx -= 260 * dt; if (inp.down('KeyD')) cx += 260 * dt;
       G.specials.aimMove(a, cx, cy, mm);
       // launch on a fresh press (a trigger still held from shooting when the special started doesn't count)
-      const pull = inp.mouse.left || inp.padValue(7) > 0.3;
+      const pull = inp.mouse.left || inp.padHeld('fire');
       if (spx.t < 0.05) this._strikePull = pull;
       if (pull && !this._strikePull) G.specials.aimConfirm(a);
       this._strikePull = pull;
@@ -81,7 +81,7 @@ export class PlayerController {
       return;
     }
     // while the map diorama is up the mouse / right stick steer the map cursor, not your camera
-    const mapUp = (G.rig?.mapK ?? 0) > 0.05 || inp.down('Tab') || inp.down('KeyM') || inp.padButton(8) || touch.map;
+    const mapUp = (G.rig?.mapK ?? 0) > 0.05 || inp.down('Tab') || inp.down('KeyM') || inp.padHeld('map') || touch.map;
     const ldx = mapUp ? 0 : mdx, ldy = mapUp ? 0 : mdy;
     if (ldx || ldy) {
       // A touch drag is bounded by the screen, so it carries its own gain (a full-width swipe has to be able to turn
@@ -95,7 +95,7 @@ export class PlayerController {
       lookActive = true;
     }
     if (inp.pad && !mapUp) {
-      inp.padStick(2, 3, _stick, 0.11, 0.96);
+      inp.padStick(2, 3, _stick, inp.padDz('look'), 0.96);
       const ps = s.padSensitivity ?? 1;
       // edge boost: holding the stick at the rim speeds yaw up (quick 180s) after a short delay
       if (_stick.mag > 0.93) this.edgeT = Math.min(0.5, this.edgeT + dt); else this.edgeT = Math.max(0, this.edgeT - dt * 3);
@@ -114,7 +114,7 @@ export class PlayerController {
     if (inp.down('KeyS') || inp.down('ArrowDown')) mz -= 1;
     if (inp.down('KeyA') || inp.down('ArrowLeft')) mx -= 1;
     if (inp.down('KeyD') || inp.down('ArrowRight')) mx += 1;
-    if (inp.pad) { inp.padStick(0, 1, _stick, 0.14, 0.95); mx += _stick.x; mz -= _stick.y; }
+    if (inp.pad) { inp.padStick(0, 1, _stick, inp.padDz('move'), 0.95); mx += _stick.x; mz -= _stick.y; }
     if (touch.active) { mx += touch.mx; mz += touch.mz; }   // left stick; already clamped to the rim by touch.js
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
@@ -131,14 +131,14 @@ export class PlayerController {
     // forward = (sy, 0, cy); right = (-cy, 0, sy)
     it.move.set(sy * mz - cy * mx, 0, cy * mz + sy * mx);
 
-    it.jump = inp.down('Space') || inp.padButton(0) || inp.touchHeld('jump');
-    it.squid = inp.down('ShiftLeft') || inp.down('ShiftRight') || inp.padValue(6) > 0.3 || inp.touchHeld('squid');
-    it.fire = inp.mouse.left || inp.padValue(7) > 0.3;
-    it.sub = inp.mouse.right || inp.down('KeyE') || inp.padButton(5);
-    it.special = inp.down('KeyF') || inp.down('KeyQ') || inp.padButton(3) || inp.padButton(11) || inp.touchHeld('special');
-    this.mapHeld = inp.down('Tab') || inp.down('KeyM') || inp.padButton(8) || touch.map;
+    it.jump = inp.down('Space') || inp.padHeld('jump') || inp.touchHeld('jump');
+    it.squid = inp.down('ShiftLeft') || inp.down('ShiftRight') || inp.padHeld('swim') || inp.touchHeld('squid');
+    it.fire = inp.mouse.left || inp.padHeld('fire');
+    it.sub = inp.mouse.right || inp.down('KeyE') || inp.padHeld('sub');
+    it.special = inp.down('KeyF') || inp.down('KeyQ') || inp.padHeld('special') || inp.touchHeld('special');
+    this.mapHeld = inp.down('Tab') || inp.down('KeyM') || inp.padHeld('map') || touch.map;
     // "Yeah!" signal (C / d-pad up outside the map): cheers on a teammate's Cheer Orb
-    if (inp.wasPressed('KeyC') || (!this.mapHeld && inp.padPressed.has(12))) it.cheer = true;
+    if (inp.wasPressed('KeyC') || (!this.mapHeld && inp.padHit('cheer'))) it.cheer = true;
     // the TAB map is a targeting UI (clicking a teammate beacon super jumps) — never fire or throw through it
     if (this.mapHeld) { it.fire = false; it.sub = false; }
     // super jump: while the map is open, 1-3 (or d-pad left/up/right) jumps to that teammate, 4 / d-pad down to spawn
