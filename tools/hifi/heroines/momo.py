@@ -30,8 +30,8 @@ ORANGE = '#eb9949'     # sheet lit fur (235,153,73); README natural toasted oran
 CREAM = '#fdeed6'      # muzzle / cheeks / brows / tail fringe (255,238,212)
 TEAM_GREY = '#99918a'  # inner ears + tail tip: the sheet's neutral team slot (152,143,134)
 TEE = '#fbf2e2'
-CHAR = '#4d4c4f'       # sheet charcoal as lit (77,77,79; README #2e2b2a is its shadow): rings, skort, stripe, shoes
-CHAR_FOLD = '#38373a'
+CHAR = '#5a595c'       # sheet charcoal as lit (77,77,79; README #2e2b2a is its shadow): rings, skort, stripe, shoes
+CHAR_FOLD = '#434245'
 STRAP_C = '#3e3c3d'
 BOW = '#5b5b5f'
 SOCK_C = '#fbf2e2'
@@ -104,7 +104,7 @@ SOCK_TOP = 0.322; STRIPE = (0.272, 0.288)
 def sock_sdf(P):
     d = None
     for s in (1, -1):
-        q = chain(P, CS.LEG_PTS[s][2:], [r + 0.0045 for r in LEG_RS[2:]], 0.025)
+        q = chain(P, CS.LEG_PTS[s][2:], [r + 0.006 for r in LEG_RS[2:]], 0.025)
         q = smax(q, np.maximum(P[..., 1] - SOCK_TOP, 0.075 - P[..., 1]), 0.002)
         d = q if d is None else np.minimum(d, q)
     return d
@@ -131,6 +131,9 @@ TEE_ROWS = [(0.745, 0.134, 0.156, -0.106), (0.755, 0.134, 0.157, -0.106), (0.775
 _TY = np.array([r[0] for r in TEE_ROWS])
 
 
+TEE_K = 2.4       # superellipse exponent of the tee rows (a round, not egg-shaped, chibi tee)
+
+
 def tee_axes(y):
     return [np.interp(y, _TY, [r[k] for r in TEE_ROWS]) for k in (1, 2, 3)]
 
@@ -139,7 +142,7 @@ def tee_sdf(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     ax, zf, zb = tee_axes(y)
     zc = (zf + zb) / 2; az = (zf - zb) / 2
-    r = np.hypot(x / ax, (z - zc) / az)
+    r = (np.abs(x / ax) ** TEE_K + np.abs((z - zc) / az) ** TEE_K) ** (1 / TEE_K)     # same superellipse as the rows
     d = (r - 1) * np.minimum(ax, az)
     return np.maximum(d, np.maximum(_TY[0] - y, y - _TY[-1]))
 
@@ -151,7 +154,7 @@ def tee(nu=40):
         zc = (zf + zb) / 2; az = (zf - zb) / 2
         # a squarer superellipse at the belly (the sheet's tee is round, not an egg)
         c, s_ = np.cos(th), np.sin(th)
-        k = 2.4
+        k = TEE_K
         ex = np.sign(s_) * np.abs(s_) ** (2 / k); ez = np.sign(c) * np.abs(c) ** (2 / k)
         rows.append(np.stack([ex * ax, np.full(nu, y), zc + ez * az], -1))
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
@@ -425,6 +428,14 @@ def apply():
     CP.paint = paint
 
 
+def game_inset(P, N, keys):
+    """Game LOD body vertices hidden under the face decal (front of the face window) or inside the socks: 3–4 mm in."""
+    F = C.FACE
+    face = (keys == 'head') & (N[:, 2] > F['zmin_n']) & (P[:, 0] > F['x0']) & (P[:, 0] < F['x1']) & (P[:, 1] > F['y0']) & (P[:, 1] < F['y1'])
+    sock = (keys == 'legs') & (P[:, 1] < SOCK_TOP - 0.004) & (P[:, 1] > 0.08)
+    return np.where(face, 0.003, 0.0) + np.where(sock, 0.004, 0.0)
+
+
 def asset(G):
     """chloe_asset.py table overrides (called with its globals once they are defined)."""
     G['GROUPS'] = [('tee', ('blouse', 'sleeve')), ('skirt', ('skirt',)), ('socks', ('sock',)),
@@ -436,6 +447,7 @@ def asset(G):
     G['DENSITY_PART'].update(blouse=1.0, hbow=0.8)
     G['VIEWS'] = dict(front=0, q34=-25, side=-80, back=180)        # her art faces right (camera on her right side)
     G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)
+    G['GAME_INSET'] = game_inset
 
 
 apply()

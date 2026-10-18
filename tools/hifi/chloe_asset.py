@@ -681,6 +681,7 @@ def assign(ob, mat):
 # ------------------------------------------------------------------------------------------------ preview
 VIEWS = dict(front=0, q34=25, side=80, back=180)
 POSE_VIEWS = dict(front=0, q34=35, side=80)
+GAME_INSET = None          # heroine hook: (P, N, region keys) of the game LOD body → inward offset (m) per vertex
 
 
 def preview(objs, tag, wire=True, size=900, frame='full', color='object'):
@@ -1128,6 +1129,13 @@ if __name__ == '__main__':
     base_p, mask_p = bake_maps([body] + clothes, OUT)
     face_p, frames_p = face_frames(OUT)
     decal, _, _ = face_decal(body, keys)
+    if GAME_INSET:
+        # game LOD: the coarse cage's flat faces can sit proud of the subdivided surface in concave spots (under the face
+        # decal, at sock tops) — pull those hidden vertices in along their normals
+        Pl = verts_k(lod); me = lod.data; vn = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('normal', vn)
+        Nl = KI(vn.reshape(-1, 3)); kl = np.asarray(vertex_regions(lod))
+        ins = GAME_INSET(Pl, Nl, kl)
+        set_verts_k(lod, Pl - Nl * ins[:, None]); log(f'game LOD inset: {int((ins > 0).sum())} hidden verts')
     cards = face_cards(decal)
     fcoll = bpy.data.collections.new('face_fx'); bpy.context.scene.collection.children.link(fcoll)
     for o in [decal] + cards:
