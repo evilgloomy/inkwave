@@ -11,6 +11,7 @@ BLOUSE = '#ffffff'; SKIRT = '#ffa1ab'; SOCK = '#fffffb'; SHOE = '#313132'; SOLE 
 BTN_C = '#d9c18a'; BTN_B = '#dcd7cc'; WHISK = '#111112'; TEAM = 'TEAM'
 
 HEAD_C = np.array([0.0, 1.172, 0.012])
+HEAD_WEDGE = (0.212, 0.75)     # z ≤ 0.212 − 0.75|x| (+ smooth)
 
 
 def V(*a):
@@ -37,50 +38,83 @@ def head_sdf(P):
     # the cheeks), the back of the skull still at −0.15 by y 1.05
     d = ellipsoid(P, HEAD_C, (0.203, 0.172, 0.178))
     for s in (1, -1):
-        d = smin(d, ellipsoid(P, (0.1 * s, 1.245, 0.005), (0.103, 0.095, 0.15)), 0.05)   # full upper corners (ear bases)
-        d = smin(d, ellipsoid(P, (0.093 * s, 1.08, 0.055), (0.106, 0.075, 0.13)), 0.05)   # full cheeks, low on the sides
+        d = smin(d, ellipsoid(P, (0.1 * s, 1.245, 0.012), (0.099, 0.095, 0.125)), 0.05)   # full upper corners (ear bases)
+        d = smin(d, ellipsoid(P, (0.095 * s, 1.09, 0.055), (0.108, 0.07, 0.13)), 0.05)   # full cheeks, low on the sides
     d = smin(d, ellipsoid(P, (0, 1.06, 0.012), (0.14, 0.075, 0.14)), 0.05)              # under-jaw / back of the jaw
     d = smin(d, ellipsoid(P, (0, 1.07, 0.13), (0.06, 0.04, 0.07)), 0.03)                # soft muzzle
+    d = smin(d, ellipsoid(P, (0, 1.035, 0.1), (0.075, 0.045, 0.085)), 0.04)            # full chin (sheet side view)
+    # the face front is a rounded wedge: the sheet's side view sets the eyes ~9 cm behind the muzzle and the blush
+    # behind them, which only fits eyes + cheeks on angled planes (also what makes the 3/4 far eye foreshorten so)
+    x, z = P[..., 0], P[..., 2]
+    d = smax(d, (z - HEAD_WEDGE[0]) + HEAD_WEDGE[1] * np.abs(x), 0.05)
     return d
 
 
-# ear frame per side (s = +1 her left)
-EAR_H, EAR_B = 0.18, 0.084
+# ears (round-2 front: wide-based upright triangles — outer edge carries the head side up to the tip, inner edge
+# runs down to the crown; side: a deep wedge, so the sheet's side + 3/4 views read the ear as a cone, not a card)
+EAR_A = (0.03, 1.3)    # inner base (x, y) — her left; mirrored for the right
+EAR_B = (0.21, 1.24)    # outer base
+EAR_T = (0.183, 1.46)    # tip
+EAR_R = 0.022             # tip / corner rounding
+EAR_Z = (-0.058, 0.07)    # side wedge: base depth (back, front)
+EAR_DZ = 0.03            # whole ear forward (sheet side: tips ahead of the crown centre)
 
 
 def ear_frame(s):
-    O = V(0.126 * s, 1.27, 0.012)
-    W, U, N = frame((0.22 * s, 1.0, -0.01), (0.62 * s, 0.0, 1.0))   # yawed ~32° so they read from the side too
-    if s < 0: W = -W            # W points away from the head on both sides
+    """(origin, W out, U up, N front) for build.py's ear weights: v = height above the ear base."""
+    O = V(0.14 * s, 1.28, 0.006)
+    W, U, N = frame((0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+    if s < 0: W = -W
     return O, W, U, N
 
 
-def tri2d(u, v, b, h, r):
-    """Rounded isosceles triangle: base 2b at v=0, apex at v=h (slightly convex sides)."""
-    t = np.clip(v / h, 0, 1)
-    half = b * (1 - t) ** 0.9 * (1 + 0.12 * np.sin(np.pi * t))
-    side = (np.abs(u) - half) * np.cos(np.arctan(b / h))
-    return np.maximum(np.maximum(side, -v), v - h) - r
+def sd_tri2(px, py, a, b, c):
+    """Signed distance to a 2D triangle (Inigo Quilez)."""
+    p = np.stack([px, py], -1); a, b, c = (np.array(q, float) for q in (a, b, c))
+    e0, e1, e2 = b - a, c - b, a - c; v0, v1, v2 = p - a, p - b, p - c
+    def pq(v, e): return v - e * np.clip((v @ e) / (e @ e), 0, 1)[..., None]
+    q0, q1, q2 = pq(v0, e0), pq(v1, e1), pq(v2, e2)
+    sg = np.sign(e0[0] * e2[1] - e0[1] * e2[0])
+    d0 = np.stack([(q0 ** 2).sum(-1), sg * (v0[..., 0] * e0[1] - v0[..., 1] * e0[0])], -1)
+    d1 = np.stack([(q1 ** 2).sum(-1), sg * (v1[..., 0] * e1[1] - v1[..., 1] * e1[0])], -1)
+    d2 = np.stack([(q2 ** 2).sum(-1), sg * (v2[..., 0] * e2[1] - v2[..., 1] * e2[0])], -1)
+    dd = np.minimum(np.minimum(d0, d1), d2)
+    return -np.sqrt(dd[..., 0]) * np.sign(dd[..., 1])
+
+
+def _shrink(a, b, c, k):
+    """Triangle pulled toward its incentre-ish centroid by k (rounding by k afterwards restores the size)."""
+    g = (np.array(a) + np.array(b) + np.array(c)) / 3
+    return [tuple(np.array(q) + (g - np.array(q)) / np.linalg.norm(g - np.array(q)) * k * 1.6) for q in (a, b, c)]
+
+
+def ear_front2d(x, y, inset=0.0):
+    a, b, c = _shrink(EAR_A, EAR_B, EAR_T, EAR_R + inset)
+    return sd_tri2(x, y, a, b, c) - EAR_R
+
+
+def ear_zfront(y):
+    t = np.clip((y - 1.27) / (EAR_T[1] - 1.27), 0, 1)
+    return EAR_Z[1] * (1 - t) ** 0.85 + 0.004 + EAR_DZ
 
 
 def ear_sdf_side(P, s):
-    O, W, U, N = ear_frame(s)
-    L = local(P, O, W, U, N); u, v, w = L[..., 0], L[..., 1], L[..., 2]
-    d2 = tri2d(u, v, EAR_B, EAR_H - 0.006, 0.014)
-    t = 0.032 - 0.024 * np.clip(v / EAR_H, 0, 1) ** 1.3
-    half = np.maximum(EAR_B * (1 - np.clip(v / EAR_H, 0, 1)), 0.012)
-    cup = -0.014 * np.clip(1 - (u / half) ** 2, 0, 1) * sstep(0.0, 0.05, v)
-    d3 = np.abs(w - cup) - t * 0.5
-    return smax(d2, d3, 0.004)
+    x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
+    t = np.clip((y - 1.27) / (EAR_T[1] - 1.27), 0, 1)
+    zb = EAR_Z[0] * (1 - t) ** 0.85 - 0.004 + EAR_DZ
+    zf = ear_zfront(y)
+    side = np.maximum(z - zf, zb - z)
+    d = smax(ear_front2d(x, y), side, 0.01)
+    # the inner ear: a shallow cup carved into the front face
+    cav = smax(ear_front2d(x, y, 0.014), zf - 0.016 - z, 0.006)
+    return smax(d, -cav, 0.005)
 
 
 def ear_mark(p, s):
     """Inner-ear region (signed distance, + inside) on the front of the ear."""
-    O, W, U, N = ear_frame(s)
-    L = local(p, O, W, U, N); u, v, w = L[..., 0], L[..., 1], L[..., 2]
-    inner = -tri2d(u, v - 0.028, EAR_B * 0.7, EAR_H * 0.8, 0.0)
-    front = w > -0.004
-    return np.where(front, inner, -1.0)
+    x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
+    inner = -ear_front2d(x, y, 0.011)
+    return np.where(z > ear_zfront(y) - 0.03, inner, -1.0)
 
 
 # ---------------------------------------------------------------------------------------------- torso + clothes
@@ -309,19 +343,22 @@ def tail_sdf(P):
     return chain(P, TAIL, TAIL_R, 0.035)
 
 
-def bow_local(L, scale=1.0):
+def bow_local(L, scale=1.0, tails=False):
+    """A full bow in its local frame (x along the loops, y up, z out): two plump teardrop loops (narrow at the knot,
+    round and wide at the ends, as the sheets draw them) pinched into a round knot, optional ribbon tails."""
     L = L / scale
     x, y, z = L[..., 0], L[..., 1], L[..., 2]
-    Lf = np.stack([x, y, z * 2.4], axis=-1)
     d = None
     for s in (1, -1):
-        q = round_cone(Lf, V(0.012 * s, 0, 0), V(0.062 * s, 0.006, 0), 0.016, 0.042)
-        q = smax(q, -(round_cone(Lf, V(0.03 * s, 0.003, 0.03), V(0.07 * s, 0.006, 0.04), 0.004, 0.02)), 0.006)   # pinch
-        t = round_cone(Lf, V(0.006 * s, -0.012, 0), V(0.03 * s, -0.062, 0.004), 0.011, 0.014)
-        d = q if d is None else np.minimum(d, q)
-        d = smin(d, t, 0.004)
-    d = smin(d, ellipsoid(L, (0, 0, 0.004), (0.019, 0.023, 0.016)), 0.006)
-    return d / 2.4 * scale
+        q = round_cone(L, V(0.012 * s, 0, 0), V(0.068 * s, 0.0, 0.0), 0.016, 0.05)
+        q = smax(q, np.abs(z - 0.004 * (1 - (x * s / 0.1) ** 2)) - 0.018, 0.008)     # flattened ribbon, slight cup
+        d = q if d is None else smin(d, q, 0.004)
+        if tails:
+            t = round_cone(L, V(0.008 * s, -0.015, 0.006), V(0.035 * s, -0.075, 0.004), 0.013, 0.017)
+            t = smax(t, np.abs(z - 0.006) - 0.006, 0.003)
+            d = np.minimum(d, t)
+    d = smin(d, ellipsoid(L, V(0, 0, 0.008), V(0.021, 0.026, 0.021)), 0.005)                  # knot
+    return d * scale
 
 
 def _grad(f, p, h=1e-4):
@@ -329,9 +366,22 @@ def _grad(f, p, h=1e-4):
 
 
 # head bow: seated on the skull at the left ear base, tangent to it (its inner loop no longer sinks into the head)
-_hb = project_to(head_sdf, V(0.13, 1.33, 0.04), 0.0)
-HBOW_F = frame((-0.3, 1.0, 0.0), (0.3, 0.45, 1.0))           # faces the front (sheet front + side views)
-HBOW_O = _hb + _grad(head_sdf, _hb) * 0.02
+# sheet front: knot at (0.128, 1.296), loops 0.11 × 0.12 m, axis tilted −31° (left loop up on the crown, right loop over
+# the ear base); seated on the skull, facing front and a little up
+# the sheet side view keeps the bow inside the head outline above the ear base, so it sits on the side-top of the
+# skull (z ≈ 0.03) facing out-front-up — fully read in the front, 3/4 and side views
+def _bow_seat(x, y, n, off):
+    """Knot centre that front-projects to (x, y): march the skull from the front at (x, y) − off·n.xy, push out by off."""
+    n = nrm(V(*n)); x0, y0 = x - off * n[0], y - off * n[1]
+    z = np.linspace(0.4, -0.2, 1200); P = np.stack([np.full_like(z, x0), np.full_like(z, y0), z], -1)
+    i = np.nonzero(head_sdf(P) < 0)[0][0]
+    return P[i] + n * off
+_bn = nrm(V(0.5, 0.3, 0.8))
+_bw = V(np.cos(np.radians(31)), -np.sin(np.radians(31)), 0.0)       # front view: loop axis exactly −31°
+_bw = nrm(V(_bw[0], _bw[1], -(_bn[0] * _bw[0] + _bn[1] * _bw[1]) / _bn[2]))
+HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
+# sheet front puts the knot at (0.128, 1.296), the side view at z ≈ 0.03 — the drawings disagree by ~3 cm; split it
+HBOW_O = V(0.14, 1.298, 0.1) + _bn * 0.012
 # tail bow: tied on the low point of the curve, facing front, loops across the tail (up-left / down-right as drawn)
 _tb = TAIL[4] * 0.45 + TAIL[5] * 0.55
 _tt = nrm(TAIL[5] - TAIL[4])
@@ -341,12 +391,12 @@ TBOW_F = frame(_tt, (0.0, 0.0, 1.0))
 
 def head_bow_sdf(P):
     W, U, N = HBOW_F
-    return bow_local(local(P, HBOW_O, W, U, N), 1.15)
+    return bow_local(local(P, HBOW_O, W, U, N), 1.06)
 
 
 def tail_bow_sdf(P):
     W, U, N = TBOW_F
-    return bow_local(local(P, TBOW_O, W, U, N), 0.88)
+    return bow_local(local(P, TBOW_O, W, U, N), 0.85, tails=True)
 
 
 # ---------------------------------------------------------------------------------------------- parts
@@ -402,7 +452,7 @@ PARTS = [
     dict(name='head', sdf=head_sdf, lo=(-0.26, 0.94, -0.21), hi=(0.26, 1.38, 0.22), step=0.0022, tris=6000, paint=flat(FUR), wt='head', face=True),
     dict(name='earL', sdf=lambda P: ear_sdf_side(P, 1), lo=(0.02, 1.2, -0.1), hi=(0.29, 1.5, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earL'),
     dict(name='earR', sdf=lambda P: ear_sdf_side(P, -1), lo=(-0.29, 1.2, -0.1), hi=(-0.02, 1.5, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earR'),
-    dict(name='hbow', sdf=head_bow_sdf, lo=(0.0, 1.2, -0.05), hi=(0.3, 1.44, 0.18), step=0.0014, tris=1600, paint=flat('#ffffff', True), wt='head'),
+    dict(name='hbow', sdf=head_bow_sdf, lo=(-0.03, 1.17, -0.08), hi=(0.3, 1.44, 0.2), step=0.0014, tris=1600, paint=flat('#ffffff', True), wt='head'),
     dict(name='blouse', sdf=blouse_sdf, lo=(-0.16, 0.66, -0.12), hi=(0.16, 1.01, 0.12), step=0.0025, tris=1600, paint=flat(BLOUSE), wt='torso'),
     dict(name='collar', sdf=collar_sdf, lo=(-0.1, 0.9, 0.02), hi=(0.1, 1.01, 0.13), step=0.0011, tris=800, paint=flat(BLOUSE), wt='chest'),
     dict(name='bbtn', sdf=buttons_sdf, lo=(-0.01, 0.77, 0.05), hi=(0.01, 0.93, 0.11), step=0.0008, tris=150, paint=flat(BTN_B), wt='torso', line=False),

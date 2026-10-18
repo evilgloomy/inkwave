@@ -1,25 +1,26 @@
-// INKWAVE — hi-fi heroine faces: a 2048² atlas drawn once per heroine with canvas 2D, matched to her design sheet.
-// 2 columns × 4 rows of 1024×512 cells; every cell maps the head's face shell UV (x −0.2…0.2 m, y 1.0…1.2 m kid space,
+// INKWAVE — hi-fi heroine faces: a 4096² atlas (mipmapped, anisotropic) drawn once per heroine with canvas 2D, matched
+// to her design sheet. 2 columns × 4 rows of 2048×1024 cells (5120 px/m); every cell maps the head's face shell UV (x −0.2…0.2 m, y 1.0…1.2 m kid space,
 // planar front projection — tools/hifi/build.py face_decal). heroine-mats.js makeHifiFaceMaterial composites:
 //   0 eye frame (rim, upper lid, lashes, fixed highlights)   1 eye interior mask   2 iris + pupil (slides with gaze)
 //   3 closed eyes (blink)                                    4 happy closed ^ ^ (victory / big smile)
 //   5 nose + resting ω mouth                                 6 nose + open mouth   7 blush
 import * as THREE from 'three';
 
-const X0 = -0.2, Y1 = 1.2, CW = 1024, CH = 512, PPM = CW / 0.4;
+const X0 = -0.2, Y1 = 1.2, CW = 2048, CH = 1024, PPM = CW / 0.4;
 
 /** Per-heroine face design (metres, kid space; her left eye = +x, mirrored for the right). */
 export const FACE_SPEC = {
   chloe: {
-    eye: { x: 0.112, y: 1.121, rx: 0.056, ry: 0.06 },
+    // measured off the round-2 front view (tools/hifi/headmatch.py): eye disc incl. rim 0.089 × 0.097 m at ±0.107, y 1.138
+    eye: { x: 0.107, y: 1.139, rx: 0.046, ry: 0.0505 },
     iris: ['#c98a1c', '#f2c14e'], irisRing: '#a86b12', irisLite: '#f9d77c',
-    pupil: { dx: -0.008, dy: -0.002, rx: 0.026, ry: 0.04, c: '#060606' },
-    hl: [{ dx: -0.016, dy: 0.022, r: 0.0125 }, { dx: 0.019, dy: -0.024, r: 0.0052 }],
-    rim: '#070707', rimW: 0.0036, lidW: 0.008, lashes: 2,
+    pupil: { dx: -0.016, dy: -0.007, rx: 0.0205, ry: 0.035, c: '#060606' },
+    hl: [{ dx: -0.01, dy: 0.024, r: 0.0095 }, { dx: 0.009, dy: -0.021, r: 0.0036 }],   // pupil-relative, same light side on both eyes
+    rim: '#070707', rimW: 0.0042, lidW: 0.0085, lashes: 2,
     closed: '#d9a33a', closedW: 0.0042,
-    nose: { y: 1.074, w: 0.027, h: 0.018, c: '#040404', lite: '#55555a' },
-    mouth: { y: 1.053, w: 0.044, c: '#030303', lw: 0.0032, lite: 'rgba(120,120,128,0.55)' },
-    blush: { x: 0.152, y: 1.064, rx: 0.03, ry: 0.0165, c: '#f08d9b', hatch: '#d86476' },
+    nose: { y: 1.077, w: 0.035, h: 0.021, c: '#030303', lite: '#6a6a70' },
+    mouth: { y: 1.04, w: 0.075, dip: 0.015, c: '#030303', lw: 0.0038, lite: 'rgba(130,130,138,0.6)' },
+    blush: { x: 0.146, y: 1.073, rx: 0.0235, ry: 0.015, c: '#f08d9b', hatch: '#d86476' },
   },
 };
 
@@ -48,8 +49,9 @@ export function getFaceAtlas(hero) {
       g.beginPath(); g.moveTo(px(ox), py(oy)); g.quadraticCurveTo(px(ox + s * 0.011), py(oy + 0.004 + k * 0.004), px(ox + s * 0.018), py(oy + 0.011 + k * 0.006));
       g.lineWidth = m(S.lidW * 0.55); g.stroke();
     }
-    for (const [i, h] of S.hl.entries()) {   // highlights mirror so both sit toward the light (her right / viewer's left)
-      g.beginPath(); g.ellipse(px(s * E.x + (s > 0 ? h.dx : h.dx)), py(E.y + h.dy), m(h.r * (i ? 1 : 0.92)), m(h.r), 0, 0, Math.PI * 2);
+    for (const [i, h] of S.hl.entries()) {   // highlights sit on the pupil, both toward the same light (viewer's upper left)
+      const P = S.pupil;
+      g.beginPath(); g.ellipse(px(s * (E.x + P.dx) + h.dx), py(E.y + P.dy + h.dy), m(h.r * (i ? 1 : 0.92)), m(h.r), 0, 0, Math.PI * 2);
       g.fillStyle = '#ffffff'; g.fill();
     }
   }));
@@ -96,8 +98,8 @@ export function getFaceAtlas(hero) {
   cell(5, () => {
     nose(); const M = S.mouth;
     g.beginPath(); g.moveTo(px(-M.w / 2), py(M.y + 0.005));
-    g.quadraticCurveTo(px(-M.w / 4), py(M.y - 0.012), px(0), py(M.y + 0.004));
-    g.quadraticCurveTo(px(M.w / 4), py(M.y - 0.012), px(M.w / 2), py(M.y + 0.005));
+    g.quadraticCurveTo(px(-M.w / 4), py(M.y - (M.dip || 0.012)), px(0), py(M.y + 0.004));
+    g.quadraticCurveTo(px(M.w / 4), py(M.y - (M.dip || 0.012)), px(M.w / 2), py(M.y + 0.005));
     if (M.lite) { g.lineWidth = m(M.lw * 2.1); g.strokeStyle = M.lite; g.stroke(); }
     g.lineWidth = m(M.lw); g.strokeStyle = M.c; g.stroke();
   });
@@ -120,7 +122,7 @@ export function getFaceAtlas(hero) {
   }));
 
   const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const eyeBox = new THREE.Vector4((E.x - X0) / 0.4, (E.y - 1.0) / 0.2, E.rx / 0.4, E.ry / 0.2);
   const A = { texture: tex, eyeBox, lidColor: new THREE.Color(S.closed), canvas: cv };
   _atlas.set(hero, A);

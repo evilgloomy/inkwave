@@ -219,7 +219,9 @@ const HFOPAQUE = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   float iwNdl = dot(normal, directionalLights[0].direction);
   float iwNw = max(fwidth(iwNdl) * 0.5, 0.004);
-  iwLit = mix(iwLit, smoothstep(-0.15 - iwNw, -0.15 + iwNw, iwNdl), iwHead);
+  // the head's terminator sits further round (the sheets shade only a thin crescent under the chin and the far cheek)
+  float iwTh = mix(-0.15, -0.6, smoothstep(0.98, 1.02, vBindP.y));
+  iwLit = mix(iwLit, smoothstep(iwTh - iwNw, iwTh + iwNw, iwNdl), iwHead);
   #endif
   // half the light's tint: the stage colour still reads (dusk, neon) but cream stays cream, as on the sheets;
   // lit fabric lands on the sheet colours under the stage key (tools/hifi/chloe.py colours are solved for it)
