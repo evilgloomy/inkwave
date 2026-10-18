@@ -245,6 +245,8 @@ def uv_piece(ob, pc):
     """Garment UVs before thickness: sheets unwrap as they are; tubes get one seam down the hidden side; small solid
     props use a smart projection."""
     n = pc['name']
+    if n == 'skirt':
+        skirt_uv(ob, pc); return
     if n.startswith(TUBES) and not n.startswith('strap_shoe'):
         V_ = pc['v']; f0 = pc['f'][0]
         nu = f0[3] - f0[0]                                       # grid quads are (i·nu + j, …, (i + 1)·nu + j)
@@ -262,6 +264,45 @@ def uv_piece(ob, pc):
         unwrap(ob)
     else:
         smart_uv(ob)
+
+
+def skirt_uv(ob, pc):
+    """The skirt unrolled: u = arc length along each row (true metres, centred), v = mean distance between rows. Rows —
+    incl. the two at the team stripe's edges — are straight UV lines, so the stripe and hem bake crisp (an angle-based
+    unwrap of the pleats waves the rows by a few texels). One seam at the back, inside a fold."""
+    V_ = pc['v']; f0 = pc['f'][0]; nu = f0[3] - f0[0]; nr = len(V_) // nu
+    G = V_[:nr * nu].reshape(nr, nu, 3)
+    j0 = nu // 2 + 2
+    order = [(j0 + k) % nu for k in range(nu + 1)]
+    seg = np.linalg.norm(np.diff(G[:, order], axis=1), axis=2)
+    S = np.concatenate([np.zeros((nr, 1)), np.cumsum(seg, 1)], 1)
+    S -= S[:, -1:] / 2
+    vrow = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
+    pos = {j: k for k, j in enumerate(order[:-1])}
+    me = ob.data; uv = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
+    for p in me.polygons:
+        idx = [me.loops[l].vertex_index for l in p.loop_indices]
+        ks = [pos[v % nu] for v in idx]
+        wrap = max(ks) - min(ks) > nu // 2
+        for l, v, k in zip(p.loop_indices, idx, ks):
+            i = v // nu
+            if wrap and k < nu // 2: k = nu
+            uv.data[l].uv = (S[i, k], -vrow[i])
+    mark_seams(ob, [(i * nu + j0, (i + 1) * nu + j0) for i in range(nr - 1)])
+
+
+def bevel_rims(ob, thick, segments=2):
+    """Soft garment edges: bevel only the edges where a Solidify rim meets the outer / inner shell (hems, cuffs, the
+    open front, collar and bow edges). Pleat creases and every other edge stay as modelled."""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    sh = bm.faces.layers.int.get('shell')
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and
+             sorted(f[sh] for f in e.link_faces) in ([0, 2], [1, 2])]
+    if edges:
+        bmesh.ops.bevel(bm, geom=edges, offset=thick * 0.4, offset_type='OFFSET', segments=segments, profile=0.5,
+                        affect='EDGES', clamp_overlap=True)
+    bm.to_mesh(ob.data); bm.free()
+    return len(edges)
 
 
 def split_shell_uvs(ob):
@@ -339,6 +380,7 @@ def build_clothes(level='hero'):
             m.material_offset = 1; m.material_offset_rim = 2
             apply_mods(ob)
             split_shell_uvs(ob)
+            bevel_rims(ob, pc['thick'])
         else:
             recalc_normals(ob)
             set_face_attr(ob, 'shell', 0)
@@ -402,7 +444,7 @@ def pack_atlas(obs, margin=0.004):
         uv.foreach_set('uv', a.ravel())
     def pk():
         bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method='CONCAVE')
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin=margin, shape_method='CONCAVE')
     in_edit(obs, pk)
 
 
@@ -986,7 +1028,7 @@ def tri_count(objs):
     return n
 
 
-def game_copies(clothes, ratio=0.5):
+def game_copies(clothes, ratio=0.42):
     """Game LOD garments: decimated copies (collapse; UVs and weights interpolate). Tiny props stay as they are."""
     out = []
     for o in clothes:

@@ -45,7 +45,7 @@ def ring_cast(f, c, n, th0=0.0, th1=TAU, endpoint=False, tmax=0.35):
 def open_w(y): return 0.026 + 0.03 * C.sstep(0.76, 0.97, y)
 
 
-def cardigan_body(nu=40):
+def cardigan_body(nu=48):
     """Open-front cardigan body: rows from the hem up over the shoulders to the neckline; each row is re-spaced so its
     ends sit exactly on the drawn front edges (open_w)."""
     f = C.card_core
@@ -73,11 +73,30 @@ def cardigan_body(nu=40):
         seg = R[idx[0]:idx[-1] + 1]
         out.append(resample(seg, nu))
     G = np.array(out)
-    G += 0.0 * G
+    G = round_hem_corners(G, f)
     return piece('cardigan', G, thick=0.009, mat='cardigan')
 
 
-def sleeve(s, nu=14):
+def round_hem_corners(G, f, lift=0.03, reach=5, top=0.72):
+    """Rounded front corners on the hem (sheet: the open fronts curve up into the hem, no square corner): the lowest
+    rows rise near both front edges, falling off over `reach` columns, and are re-cast onto the cardigan surface."""
+    nr, nu, _ = G.shape
+    j = np.arange(nu); dj = np.minimum(j, nu - 1 - j)
+    w = np.clip(1 - dj / reach, 0, 1) ** 2
+    for r in range(nr):
+        y0 = G[r, 0, 1]
+        if y0 >= top: break
+        k = 1 - (G[r, :, 1] - C.HEM_Y) / (top - C.HEM_Y)
+        ynew = G[r, :, 1] + lift * w * np.clip(k, 0, 1)
+        d = G[r] * V(1, 0, 1) - V(0, 0, 0.004); d /= np.linalg.norm(d, axis=1, keepdims=True)
+        O = np.stack([np.zeros(nu), ynew, np.full(nu, 0.004)], -1)
+        Q = raycast(f, O, d, tmax=0.35)
+        # keep the front edges exactly on the drawn opening
+        G[r] = Q
+    return G
+
+
+def sleeve(s, nu=20):
     """Set-in sleeve: a tube along the arm from inside the cardigan's shoulder to just past the cuff, with the cuff rib
     band bounded by its own loops (rib lines are painted in the texture)."""
     A = C.ARM[s]
@@ -199,7 +218,8 @@ def collar():
 
 
 # ------------------------------------------------------------------------------------------------ skirt
-PLEAT_F = (0.0, 0.43, 0.5, 0.57)     # per pleat: panel middle, fold edge, fold bottom, fold edge
+# per pleat: panel middle, panel arc, support loop, fold edge (rounded lip), inside the fold, the crisp V bottom, …
+PLEAT_F = (0.0, 0.4, 0.43, 0.465, 0.5, 0.535, 0.57, 0.6)
 
 
 def skirt():
@@ -229,11 +249,11 @@ def sock(s, nu=16):
     return piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-def shoe(s, nu=24):
+def shoe(s, nu=28):
     cx = 0.086 * s
     body = lambda P: C.shoe_body(P, s)
     opening = lambda P: C.ellipsoid(P, (cx, 0.13, 0.0), (0.042, 0.055, 0.05))
-    rows = [ring_cast(body, V(cx, y, 0.03), nu, tmax=0.2) for y in (0.012, 0.03, 0.05, 0.068)]
+    rows = [ring_cast(body, V(cx, y, 0.03), nu, tmax=0.2) for y in (0.012, 0.03, 0.047, 0.062)]
     piv = V(cx, 0.068, 0.03)
     th = np.linspace(0, TAU, nu, endpoint=False)
     def hit(el):
@@ -243,11 +263,11 @@ def shoe(s, nu=24):
     for _ in range(26):
         mid = 0.5 * (lo + hi); Q = hit(mid); inside = opening(Q) < 0
         hi = np.where(inside, mid, hi); lo = np.where(inside, lo, mid)
-    for k in (0.4, 0.75, 1.0): rows.append(hit(lo * k))
+    for k in (0.35, 0.7, 1.0): rows.append(hit(lo * k))
     G = np.array(rows)
     pc = piece('shoe' + ('L' if s > 0 else 'R'), G, close_u=True, thick=0.003, mat='shoe')
     # flat insole cap over the bottom ring (6 × 6 Coons grid would need 24 → 2·(w+h): w = 8, h = 4)
-    pc = cap_ring(pc, 0, nu, 8, 4)
+    pc = cap_ring(pc, 0, nu, 9, 5)
     return pc
 
 
@@ -296,16 +316,16 @@ def shoe_button(s):
     return disc('sbtn' + ('L' if s > 0 else 'R'), p, V(s, 0.2, 0.1), 0.006, 0.004, mat='shoe')
 
 
-def sole(s, nu=24):
+def sole(s, nu=28):
     cx = 0.086 * s
     f = lambda P: C.shoe_body(P * V(1, 0, 1) + V(0, 0.046, 0), s) - 0.003
     ring = ring_cast(f, V(cx, 0.0, 0.03), nu, tmax=0.2)
-    rows = [ring * V(1, 0, 1) + V(0, y, 0) for y in (0.0, 0.004, 0.013, 0.017)]
-    rows[0] = (rows[0] - V(cx, 0, 0.03)) * V(0.97, 1, 0.97) + V(cx, 0, 0.03)     # slight bevel at the tread
-    rows[3] = (rows[3] - V(cx, 0, 0.03)) * V(0.985, 1, 0.985) + V(cx, 0, 0.03)
+    # rounded sole edge: tread → bulge → top, as a soft profile (no prism walls)
+    prof = ((0.0, 0.95), (0.003, 0.988), (0.009, 1.0), (0.0145, 0.993), (0.017, 0.972))
+    rows = [(ring * V(1, 0, 1) - V(cx, 0, 0.03)) * V(k, 1, k) + V(cx, y, 0.03) for y, k in prof]
     pc = piece('sole' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, mat='sole')
-    pc = cap_ring(pc, 0, nu, 8, 4)
-    pc = cap_ring(pc, 3, nu, 8, 4, flip=True)
+    pc = cap_ring(pc, 0, nu, 9, 5)
+    pc = cap_ring(pc, len(prof) - 1, nu, 9, 5, flip=True)
     return pc
 
 

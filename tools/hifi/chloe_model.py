@@ -11,6 +11,7 @@ Mesh = dict(v=(n,3) float, f=list of index tuples (quads, a few tris), tag=(n,) 
 import math
 import numpy as np
 import chloe as C
+import chloe_soft  # noqa: F401 — v4b soft shapes patched into chloe's fields
 
 V = C.V
 TAU = 2 * math.pi
@@ -150,8 +151,8 @@ def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), b
         B.band(prev, R)
         prev = R
         if rings_out is not None: rings_out.append(list(R))
-    if cap == 'grid8':
-        assert len(prev) == 8
+    if cap == 'grid8':                     # n/4 × n/4 Coons cap (8 → 2 × 2, 16 → 4 × 4)
+        assert len(prev) % 4 == 0
         end = path[-1] + (path[-1] - path[-2]) / max(np.linalg.norm(path[-1] - path[-2]), 1e-9) * 0.01
         Pc = np.array(B.v)
         def ifn(u, v, G):
@@ -161,7 +162,7 @@ def tube(B, loop, path, sdf, tag, n_seg=None, cap=None, twist_ref=(0, 0, 1.0), b
                 dirn = q - path[-1]; dirn /= np.linalg.norm(dirn)
                 q = raycast(sdf, path[-1][None], dirn[None], tmax=0.2)[0]
             return q
-        B.grid_cap(list(prev), ifn, 2, 2, tag)
+        B.grid_cap(list(prev), ifn, len(prev) // 4, len(prev) // 4, tag)
     return prev
 
 
@@ -282,9 +283,9 @@ def add_ear(B, s, n_rings=6):
 
 # ------------------------------------------------------------------------------------------------ body cage
 NT = 32                                      # torso / neck / head ring resolution
-T_Y = [0.63, 0.67, 0.71, 0.755, 0.80, 0.845, 0.885, 0.925, 0.955, 0.985, 1.015]
-ARM_ROWS = (5, 7)                            # torso rings bounding the arm hole (0.845 … 0.925)
-ARM_COLS = (7, 9)                            # around θ = 90° (j 7, 8, 9)
+T_Y = [0.63, 0.67, 0.71, 0.755, 0.80, 0.845, 0.865, 0.885, 0.905, 0.925, 0.955, 0.985, 1.015]
+ARM_ROWS = (5, 9)                            # torso rings bounding the arm hole (0.845 … 0.925)
+ARM_COLS = (6, 10)                           # around θ = 90° (j 6 … 10): a 16-vertex arm loop
 TAIL_ROWS = (0, 2)                           # 0.63 … 0.71 at the back (j 15 … 17)
 TAIL_COLS = (15, 17)
 HEAD_C = np.array([0.0, 1.17, 0.012])
