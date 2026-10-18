@@ -19,6 +19,7 @@ export function makeKit(D, H) {
     canvas: '#efe6d2', red: '#b8483e', green: '#3f7a5a', blue: '#3f5f86', ochre: '#cf9a3c', plum: '#7a3a4c', teal: '#3f8a85',
     wood: '#b98a5a', woodDk: '#8a6340', woodLt: '#d9b687', bread: '#c98a45', breadDk: '#9a5e2a',
   };
+  H.stagePalette?.('crossmarket', K);   // stage skins may recolour it (skins.js)
 
 
   // ------------------------------------------------------------------------------------------ geometry helpers

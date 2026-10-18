@@ -31,6 +31,7 @@ export function register(D, H) {
     leafLt: '#79a95c', red: '#c8483e', yellow: '#f0c94c', purple: '#8a6cc0', water: '#5f9fa6',
     club: '#2f3d5c', clubGold: '#c9a453',
   };
+  H.stagePalette?.('tidewater', K);   // stage skins may recolour it (skins.js)
 
   // ------------------------------------------------------------------------------------------ geometry helpers
   // tiny builder (same contract as props.js GB: triangles auto-orient to the supplied outward normals)

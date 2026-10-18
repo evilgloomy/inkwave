@@ -1,0 +1,14 @@
+{
+ "id": "shiba",
+ "name": "Shiba",
+ "about": "Shiba skin pack (art: flat 2D cel). Visual only: murals, poster, band textures, palette, lighting and strip-0 banner. Gameplay, layouts and lightmaps are the base stage's.",
+ "banner": {
+  "file": "banner_strip0_2048x256.png",
+  "w": 2048,
+  "h": 256
+ },
+ "stages": [
+  "tidewater",
+  "crossmarket"
+ ]
+}

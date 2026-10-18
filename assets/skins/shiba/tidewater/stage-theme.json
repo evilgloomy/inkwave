@@ -1,0 +1,241 @@
+{
+ "stage": "tidewater",
+ "displayName": "Shiba Bay",
+ "blurb": "A sunny Shiba seaside square: fight round the clock tower, under the colonnade and along the promenade.",
+ "lighting": {
+  "day": {
+   "sunColor": "#fff0dc",
+   "zenith": "#4677ab",
+   "skyMid": "#7fa9c9",
+   "horizon": "#e3ebee",
+   "ground": "#7d9aa6",
+   "seaDeep": "#2f5f78",
+   "seaShallow": "#4f8f99",
+   "seaCrest": "#7fb9c4",
+   "foam": "#f2eee8",
+   "cloudShade": "#b3bfcc"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#ebe3d4",
+  "trim": "#f3eee6",
+  "roof": "#b5835c",
+  "metal": "#4a4543",
+  "wood": "#a8805e",
+  "foliage": "#5f8456",
+  "water": "#6fa3ab",
+  "accentA": "#cf9f9f",
+  "accentB": "#86aeb3",
+  "lamp": "#ffe1a6",
+  "stone": "#e3dacb",
+  "glass": "#3e4b52",
+  "blossom": "#e2bfc2"
+ },
+ "surfaces": {
+  "herringbone": {
+   "tint": "#b88a6c"
+  },
+  "terrazzo": {
+   "tint": "#cbbfac"
+  },
+  "stucco": {
+   "tint": "#ebe3d4"
+  }
+ },
+ "paletteK": {
+  "stucco": "#ebe3d4",
+  "stuccoDk": "#d8cab4",
+  "trim": "#f3eee6",
+  "stone": "#e3dacb",
+  "stoneDk": "#c6bcab",
+  "granite": "#a8a29a",
+  "graniteDk": "#86807a",
+  "iron": "#4a4543",
+  "ironDk": "#33302e",
+  "ironLt": "#6d6764",
+  "navy": "#3b4a52",
+  "coral": "#cf9f9f",
+  "coralDk": "#b07f80",
+  "gold": "#c4a36e",
+  "bronze": "#8a6d4a",
+  "glass": "#3e4b52",
+  "glassLt": "#5d6f78",
+  "slate": "#b5835c",
+  "slateDk": "#9a6c4a",
+  "lead": "#8a7f78",
+  "copper": "#86aeb3",
+  "copperDk": "#668f95",
+  "brick": "#b88a6c",
+  "pot": "#b07a5c",
+  "wood": "#a8805e",
+  "woodLt": "#c4a07c",
+  "lamp": "#ffe1a6",
+  "blind": "#ebe2d1",
+  "mint": "#d3e2df",
+  "pink": "#ecd6d4",
+  "butter": "#e9e0c8",
+  "sky": "#d5e3e6",
+  "white": "#f5f1ea",
+  "ink": "#2e2b2a",
+  "leaf": "#5f8456",
+  "leafDk": "#476a45",
+  "leafLt": "#86a26e",
+  "red": "#b8665c",
+  "yellow": "#c9b882",
+  "purple": "#8f7fa6",
+  "water": "#6fa3ab",
+  "club": "#3b4a52",
+  "clubGold": "#c4a36e"
+ },
+ "sceneryGroupsToK": {
+  "walls": [
+   "stucco",
+   "stuccoDk",
+   "white",
+   "butter",
+   "blind"
+  ],
+  "trim": [
+   "trim",
+   "pink",
+   "mint",
+   "sky"
+  ],
+  "roof": [
+   "slate",
+   "slateDk",
+   "lead"
+  ],
+  "metal": [
+   "iron",
+   "ironDk",
+   "ironLt",
+   "bronze",
+   "gold",
+   "clubGold"
+  ],
+  "wood": [
+   "wood",
+   "woodLt",
+   "pot"
+  ],
+  "foliage": [
+   "leaf",
+   "leafDk",
+   "leafLt"
+  ],
+  "water": [
+   "water"
+  ],
+  "accentA": [
+   "coral",
+   "coralDk",
+   "red"
+  ],
+  "accentB": [
+   "copper",
+   "copperDk",
+   "navy",
+   "club"
+  ],
+  "lamp": [
+   "lamp",
+   "yellow"
+  ],
+  "stone": [
+   "stone",
+   "stoneDk",
+   "granite",
+   "graniteDk",
+   "brick"
+  ],
+  "glass": [
+   "glass",
+   "glassLt"
+  ],
+  "blossom": [
+   "purple(flowerbeds: re-hued to dusty lilac)"
+  ],
+  "(text/outline)": [
+   "ink"
+  ]
+ },
+ "inkPairs": {
+  "drop": [
+   "tangerine/cobalt",
+   "aqua/cherry"
+  ],
+  "keep": [
+   "lemon/grape",
+   "lime/magenta",
+   "bubblegum/mint"
+  ],
+  "why": "toasted orange #d9853b sits within 15 deg of tangerine #ff8a14; cherry #ff4150 / aqua #10d2e6 fight the sakura pink and sky teal brand accents"
+ },
+ "murals": {
+  "4": {
+   "file": "murals/tidewater_mural_04_512x512.png",
+   "w": 512,
+   "h": 512
+  },
+  "5": {
+   "file": "murals/tidewater_mural_05_384x384.png",
+   "w": 384,
+   "h": 384
+  },
+  "6": {
+   "file": "murals/tidewater_mural_06_1024x116.png",
+   "w": 1024,
+   "h": 116
+  },
+  "7": {
+   "file": "murals/tidewater_mural_07_448x314.png",
+   "w": 448,
+   "h": 314
+  },
+  "8": {
+   "file": "murals/tidewater_mural_08_256x246.png",
+   "w": 256,
+   "h": 246
+  },
+  "9": {
+   "file": "murals/tidewater_mural_09_224x261.png",
+   "w": 224,
+   "h": 261
+  },
+  "10": {
+   "file": "murals/tidewater_mural_10_1024x116.png",
+   "w": 1024,
+   "h": 116
+  },
+  "11": {
+   "file": "murals/tidewater_mural_11_300x260.png",
+   "w": 300,
+   "h": 260
+  }
+ },
+ "_paths": "file paths are relative to this folder (assets/skins/shiba/<stage>/)",
+ "bannerFaces": [
+  {
+   "tag": "balcony-body",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

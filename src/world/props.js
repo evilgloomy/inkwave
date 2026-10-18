@@ -17,6 +17,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerMarinaVessels } from './props-marina-vessels.js';
 import { registerMarinaDock } from './props-marina-dock.js';
 import { STAGES } from './stages/index.js';
+import { registerStagePalette } from './skins.js';
 
 const PI = Math.PI, TAU = PI * 2, HP = PI / 2;
 
@@ -3079,6 +3080,8 @@ const PACK_HELPERS = {
   // route a part to a merged bucket that never casts shadows (sub-deck piles, small fittings, glass, lettering …)
   noShadow: (m) => m + '~ns',
   spinTemplate: (kind, make) => { SPIN_TEMPLATES.set(kind, make); },
+  // a stage pack's local palette object, handed to the stage skins (skins.js) so a skin can recolour it before a build
+  stagePalette: (stageId, K) => registerStagePalette(stageId, K),
 };
 registerMarinaVessels(D, PACK_HELPERS);
 registerMarinaDock(D, PACK_HELPERS);

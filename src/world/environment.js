@@ -1494,6 +1494,7 @@ export class Environment {
     this._buildScenery();
     this._buildLife();
     scene.fog = new THREE.Fog(this.fogColor, 70, 1500);
+    this.themeOverrides = opts.themeOverrides || null;
     this.setTheme(opts.theme || 'day');
   }
 
@@ -3009,8 +3010,14 @@ export class Environment {
     this._syncDeckShading();
   }
 
+  // Per-stage look overrides (a stage skin's lighting, skins.js): { <theme name>: { THEMES key: value } }, merged over
+  // the preset on every setTheme. Colours only by convention; gameplay never reads the theme.
+  setThemeOverrides(o) { this.themeOverrides = o || null; }
+
   setTheme(name) {
-    const T = THEMES[name] || THEMES.day;
+    const T0 = THEMES[name] || THEMES.day;
+    const O = this.themeOverrides && this.themeOverrides[THEMES[name] ? name : 'day'];
+    const T = O ? { ...T0, ...O } : T0;
     const r0 = this.renderer;
     this.theme = THEMES[name] ? name : 'day';
     const U = this.U;
