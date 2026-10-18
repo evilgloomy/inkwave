@@ -171,11 +171,17 @@ def body_ref(P):
     return C.smin(C.torso_core(P, neck=True), C.leg_sdf(P), 0.02)
 
 
+# v4c: the arm root tucks 1.4 cm lower into the torso (it poked above the cardigan shoulder). A heroine with bare fur
+# arms (heroines/<hero>.py) sets fuller ARM_REF_R.
+ARM_REF_PTS = [V(0.118, 0.876, -0.012), V(0.15, 0.85, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]
+ARM_REF_R = [0.03, 0.027, 0.025, 0.024, 0.024]
+
+
 def arm_ref(s):
-    # v4c: the arm root tucks 1.4 cm lower into the torso (it poked above the cardigan shoulder)
-    pts = [p * V(s, 1, 1) for p in [V(0.118, 0.876, -0.012), V(0.15, 0.85, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]]
+    pts = [p * V(s, 1, 1) for p in ARM_REF_PTS]
+    R = list(ARM_REF_R)
     def f(P):
-        d = C.chain(P, pts, [0.03, 0.027, 0.025, 0.024, 0.024], 0.02)
+        d = C.chain(P, pts, R, 0.02)
         return C.smin(d, paw_ref(P, s), 0.02)
     return f
 
@@ -293,6 +299,7 @@ ARM_COLS = (6, 10)                           # around θ = 90° (j 6 … 10): a 
 TAIL_ROWS = (0, 2)                           # 0.63 … 0.71 at the back (j 15 … 17)
 TAIL_COLS = (15, 17)
 HEAD_C = np.array([0.0, 1.17, 0.012])
+TAIL_LEAD = [V(0.0, 0.655, -0.095), V(0.0, 0.615, -0.098)]    # tail tube: out of the root hole before C.TAIL
 H_LAT = [-60, -50, -40, -31, -22, -14, -6, 2, 10, 18, 26, 35, 44, 53, 62]     # head latitude rings (deg) from HEAD_C
 
 
@@ -367,7 +374,7 @@ def build_body():
     # ---- tail: from the hole low on the back, along the J/S curl, rounded tip
     loop = hole_loop(R, TAIL_ROWS[0], TAIL_ROWS[1], *TAIL_COLS)
     tp = [np.array(p) for p in C.TAIL]
-    path = [V(0.0, 0.655, -0.095), V(0.0, 0.615, -0.098)] + [tp[1] * 0.5 + tp[0] * 0.5] + tp[1:]
+    path = list(TAIL_LEAD) + [tp[1] * 0.5 + tp[0] * 0.5] + tp[1:]
     # resample the curl evenly (~2.5 cm)
     pts = np.array(path); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); s_ = np.concatenate([[0], np.cumsum(seg)])
     ss = np.linspace(0, s_[-1], int(s_[-1] / 0.028) + 1)
@@ -449,16 +456,19 @@ def _u(*fs):
 
 _torso = lambda P: C.torso_core(P, neck=True)
 _legs = lambda P: C.leg_sdf(P)
-_head = head_v4
+_head = lambda P: head_v4(P)          # late-bound: a heroine spec module may replace head_v4 / arm_ref / tail_sdf
+_armL = lambda P: arm_ref(1)(P)
+_armR = lambda P: arm_ref(-1)(P)
+_tail = lambda P: C.tail_sdf(P)
 _earL = lambda P: C.ear_sdf_side(P, 1)
 _earR = lambda P: C.ear_sdf_side(P, -1)
 FIELDS = {
     'torso': _u(_torso, _legs, _head),
     'neck': _u(_torso, _head),
     'legs': _u(_legs, _torso),
-    'armL': _u(arm_ref(1), _torso),
-    'armR': _u(arm_ref(-1), _torso),
-    'tail': _u(C.tail_sdf, _torso, _legs),
+    'armL': _u(_armL, _torso),
+    'armR': _u(_armR, _torso),
+    'tail': _u(_tail, _torso, _legs),
     'head': _u(_head, _torso, _earL, _earR),
     'earL': _u(_earL, _head),
     'earR': _u(_earR, _head),

@@ -1,4 +1,4 @@
-// [ABD=3] node tools/hifi/apose.mjs <outdir> [prefix] [pxPerM=1000] [lod=hero]
+// [HERO=chloe] [ABD=3] node tools/hifi/apose.mjs <outdir> [prefix] [pxPerM=1000] [lod=hero]
 // Neutral A-pose (bind pose + 3° upper-arm abduction like the sheet, no weapon), orthographic front / side / back like the round-2 turnaround.
 // Writes <prefix>_<view>.png (on the art's grey) and <prefix>_<view>_key.png (magenta key → silhouette masks).
 // Frame: x −0.5…0.5 m, y −0.05…1.55 m. Needs the local server on :8490 (character lab).
@@ -21,9 +21,9 @@ const AZ = { front: 0, side: 90, back: 180 };
 const views = (process.env.VIEWS || 'front,side,back').split(',').map((t) => { const [n, a] = t.split(':'); return [n, a !== undefined ? +a : AZ[n]]; });
 for (const [v, az] of views) {
   for (const key of [false, true]) {
-    const url = await p.evaluate((az, key, W, H, lod, ABD, FR, LINES) => {
+    const url = await p.evaluate((az, key, W, H, lod, ABD, FR, LINES, HERO) => {
       const L = window.lab, T = L.THREE, R = L.renderer;
-      L.go({ style: { hero: 'chloe', heroOutfit: 0 }, pal: 2, side: 'a', t: 1.2, lod, menu: true, weapon: 'shooter' });
+      L.go({ style: { hero: HERO, heroOutfit: 0 }, pal: 2, side: 'a', t: 1.2, lod, menu: true, weapon: 'shooter' });
       const h = L.hero;
       h.weapon.pivot.visible = false;
       h.skeleton.pose();                       // bind pose = the rig rest (arms down, legs straight)
@@ -49,7 +49,7 @@ for (const [v, az] of views) {
       const url = R.domElement.toDataURL('image/png');
       R.toneMapping = tm; L.scene.background = bg0; L.scene.fog = fog0; for (const c of hidden) c.visible = true;
       return url;
-    }, az, key, W, H, lod, ABD, FR, process.env.LINES !== "0");
+    }, az, key, W, H, lod, ABD, FR, process.env.LINES !== "0", process.env.HERO || 'chloe');
     writeFileSync(`${out}/${prefix}_${v}${key ? '_key' : ''}.png`, Buffer.from(url.split(',')[1], 'base64'));
   }
 }

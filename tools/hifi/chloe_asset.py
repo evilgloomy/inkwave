@@ -5,7 +5,7 @@
 Stages: body (cage → loops → subdivision → conform), preview (Workbench check renders). Later stages add clothing,
 UVs, textures, rig, weights, shape keys, LODs and export. The quad cages come from tools/hifi/chloe_model.py.
 Kid space (+Y up, +Z front) ↔ Blender (+Z up, −Y front): K(x, y, z) = (x, −z, y)."""
-import sys, os, math, time
+import sys, os, math, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
@@ -14,10 +14,15 @@ from mathutils import Vector, kdtree
 import chloe as C
 import chloe_model as CM
 
+# heroine: Chloe's modules are the shared base (locked body, rig, pipeline); another heroine's spec module
+# (tools/hifi/heroines/<hero>.py) patches her head, ears, tail, fur, outfit and paint over it on import
+HERO = os.environ.get('HERO', 'chloe')
+HM = importlib.import_module('heroines.' + HERO) if HERO != 'chloe' else None
+NAME = f'{HERO}_A'                       # outfit A
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(HERE, 'src')
-OUT = os.path.join(ROOT, 'assets', 'characters', 'chloe')
-PREV = os.environ.get('PREV', '/tmp/chloe_asset')
+OUT = os.path.join(ROOT, 'assets', 'characters', HERO)
+PREV = os.environ.get('PREV', f'/tmp/{HERO}_asset')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 os.makedirs(PREV, exist_ok=True)
 
@@ -26,7 +31,7 @@ def K(P): P = np.asarray(P, float); return np.stack([P[..., 0], -P[..., 2], P[..
 def KI(P): P = np.asarray(P, float); return np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1)
 
 
-def log(*a): print('[chloe]', *a, flush=True)
+def log(*a): print(f'[{HERO}]', *a, flush=True)
 
 
 # ------------------------------------------------------------------------------------------------ mesh io
@@ -239,6 +244,9 @@ GROUPS = [('cardigan', ('cardigan', 'sleeve', 'cbtn')), ('blouse', ('blouse', 'p
           ('socks', ('sock',)), ('shoes', ('shoe', 'strap_shoe', 'sbtn', 'sole')), ('hbow', ('hbow',)), ('tbow', ('tbow',)),
           ('straps', ('strapL', 'strapR')), ('tank', ('tank',)), ('whiskers', ('whisker',))]
 TUBES = ('sleeve', 'blouse', 'skirt', 'sock', 'shoe')
+RING_PIECES = ('blouse', 'skirt', 'cardigan')     # solidified sheets oriented out from their own axis (cardigan: open)
+SKIRT_W = (0.735, 0.468)                          # skirt waistband → hem (weights: hips → thighs down the fall)
+TOPS = ('cardigan',)                              # garments with set-in sleeves (weights: torso body + arm sleeves)
 
 
 def uv_piece(ob, pc):
@@ -344,7 +352,7 @@ def join_groups(obs):
 def build_clothes(level='hero'):
     obs = []
     coll = bpy.data.collections.new('clothes_' + level); bpy.context.scene.collection.children.link(coll)
-    for pc in CC.all_pieces():
+    for pc in (HM.all_pieces() if HM and hasattr(HM, 'all_pieces') else CC.all_pieces()):
         ob = obj_from(pc['name'], pc['v'], pc['f'], coll)
         uv_piece(ob, pc)
         set_face_attr(ob, 'part', PARTS.index(pc['mat']))
@@ -360,7 +368,7 @@ def build_clothes(level='hero'):
                     score += float(n @ (c - q))
                 if score < 0:
                     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
-            elif pc['name'] in ('blouse', 'skirt', 'cardigan') or pc['name'].startswith('sock'):
+            elif pc['name'] in RING_PIECES or pc['name'].startswith('sock'):
                 orient_out(ob, None if pc['name'] != 'cardigan' else np.array([0, 0.8, -0.004]))
                 if pc['name'] != 'cardigan':
                     # rings: per-face axis test is exact (centroid axis)
@@ -494,7 +502,10 @@ def uv_layout_png(obs, path, size=2048):
 import chloe_paint as CP
 from PIL import Image
 TEX = 2048
-FACE_CELLS = os.environ.get('FACE_CELLS', '/tmp/face')     # .botlab/face-dump.mjs output (runtime atlas cells)
+# .botlab/face-dump.mjs <dir> <hero> output (runtime atlas cells); Chloe's historical default is /tmp/face
+FACE_CELLS = os.environ.get('FACE_CELLS') or (f'/tmp/face_{HERO}' if HERO != 'chloe' or os.path.isdir('/tmp/face_chloe') else '/tmp/face')
+FACE_EYE = getattr(C, 'FACE_EYE', dict(x=0.107, y=1.139, rx=0.046, ry=0.0505))    # eye disc (her left; mirrored)
+FACE_MOUTH = getattr(C, 'FACE_MOUTH', dict(x=0.0, y=1.04, rx=0.052, ry=0.024))   # open-mouth card region
 
 
 def loop_tris(ob):
@@ -523,7 +534,7 @@ def bake_maps(obs, out_dir, size=TEX):
     col = CP.dilate(M['col'], ok, 10)
     mask = CP.dilate(np.stack([M['team'], M['shade'], M['patent']], -1) * 255, ok, 10)
     col[~CP.dilate(ok[..., None].astype(float), ok, 10)[..., 0].astype(bool)] = CP.hex3(C.FUR)
-    base_p = os.path.join(out_dir, 'chloe_A_base.png'); mask_p = os.path.join(out_dir, 'chloe_A_mask.png')
+    base_p = os.path.join(out_dir, f'{NAME}_base.png'); mask_p = os.path.join(out_dir, f'{NAME}_mask.png')
     Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(base_p)
     Image.fromarray(np.clip(mask, 0, 255).astype(np.uint8)).save(mask_p)
     log(f'baked {size}² base + mask, coverage {ok.mean() * 100:.1f}%  {time.time() - t0:.1f}s')
@@ -552,12 +563,14 @@ def face_frames(out_dir):
     XX, YY = np.meshgrid(X, Y)
     fur = np.concatenate([CP.hex3(C.FUR) / 255, [1.0]])
     eye = np.zeros((Hc, Wc), bool)
+    E = FACE_EYE
     for s in (1, -1):
-        eye |= ((XX - 0.107 * s) / (0.046 * 1.12)) ** 2 + ((YY - 1.139) / (0.0505 * 1.12)) ** 2 < 1
+        eye |= ((XX - E['x'] * s) / (E['rx'] * 1.12)) ** 2 + ((YY - E['y']) / (E['ry'] * 1.12)) ** 2 < 1
     cover = np.zeros_like(cell[0]); cover[eye] = fur
     closed = over(cover, cell[3]); happy = over(cover, cell[4])
     mc = np.zeros_like(cell[0])
-    mreg = (np.abs(XX) < 0.05) & (YY < 1.062) & (YY > 1.0)
+    Mo = FACE_MOUTH
+    mreg = (np.abs(XX - Mo['x']) < Mo.get('half_w', 0.05)) & (YY < Mo['y'] + 0.022) & (YY > Mo['y'] - 0.04)
     mm = cell[5][..., 3] > 0.02
     from scipy.ndimage import binary_dilation
     mm = binary_dilation(mm, iterations=10) & mreg
@@ -567,10 +580,10 @@ def face_frames(out_dir):
         im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA')
         if size: im = im.resize(size, Image.LANCZOS)
         im.save(path); return path
-    fp = save(f0, os.path.join(out_dir, 'chloe_A_face.png'))
+    fp = save(f0, os.path.join(out_dir, f'{NAME}_face.png'))
     sheet = np.zeros((Hc * 2, Wc * 2, 4))
     sheet[:Hc, :Wc] = closed; sheet[:Hc, Wc:] = happy; sheet[Hc:, :Wc] = mouth
-    fr = save(sheet, os.path.join(out_dir, 'chloe_A_face_frames.png'), (Wc, Hc))
+    fr = save(sheet, os.path.join(out_dir, f'{NAME}_face_frames.png'), (Wc, Hc))
     return fp, fr
 
 
@@ -607,9 +620,10 @@ def face_cards(decal):
     P = verts_k(decal); vn = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('normal', vn); N = KI(vn.reshape(-1, 3))
     head = CM.FIELDS['head']
     out = []
-    specs = [('blink', [(0.107 * s, 1.139, 0.046 * 1.25, 0.0505 * 1.25) for s in (1, -1)], 'top'),
-             ('smile', [(0.107 * s, 1.139, 0.046 * 1.25, 0.0505 * 1.25) for s in (1, -1)], 'mid'),
-             ('mouth', [(0.0, 1.04, 0.052, 0.024)], 'mid')]
+    E, Mo = FACE_EYE, FACE_MOUTH
+    specs = [('blink', [(E['x'] * s, E['y'], E['rx'] * 1.25, E['ry'] * 1.25) for s in (1, -1)], 'top'),
+             ('smile', [(E['x'] * s, E['y'], E['rx'] * 1.25, E['ry'] * 1.25) for s in (1, -1)], 'mid'),
+             ('mouth', [(Mo['x'], Mo['y'], Mo['rx'], Mo['ry'])], 'mid')]
     for name, regs, mode in specs:
         keep = []
         for poly in me.polygons:
@@ -666,6 +680,7 @@ def assign(ob, mat):
 
 # ------------------------------------------------------------------------------------------------ preview
 VIEWS = dict(front=0, q34=25, side=80, back=180)
+POSE_VIEWS = dict(front=0, q34=35, side=80)
 
 
 def preview(objs, tag, wire=True, size=900, frame='full', color='object'):
@@ -951,7 +966,7 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
     keys = np.asarray(keys)
     for ob in clothes:
         P = verts_k(ob); part = None
-        if ob.name in ('cardigan',):
+        if ob.name in TOPS:
             # body of the cardigan: torso + clavicles (raised arms never tear it); sleeves: transfer from the arms
             W = idw(P, SPINE + ['clavL', 'clavR'], 7)
             sl = np.zeros(len(P), bool)                  # sleeve vertices: from the faces of the sleeve pieces
@@ -981,7 +996,7 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
         elif ob.name == 'skirt':
             # v4c squat: the front panels follow the thighs more (0.75 → 0.96 at the front hem) and each side follows its
             # own thigh (narrower centre blend), so raised thighs no longer pass through the front of the skirt
-            t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1); side = C.sstep(-0.035, 0.035, P[:, 0])
+            (y0, y1) = SKIRT_W; t = np.clip((y0 - P[:, 1]) / (y0 - y1), 0, 1); side = C.sstep(-0.035, 0.035, P[:, 0])
             front = C.sstep(-0.02, 0.09, P[:, 2]); a = np.minimum((0.72 + 0.24 * front) * t ** 1.1, 0.96)
             W = np.zeros((len(P), len(DEFORM)))
             W[:, DEFORM.index('hips')] = 1 - a; W[:, DEFORM.index('thighL')] = a * side; W[:, DEFORM.index('thighR')] = a * (1 - side)
@@ -1088,6 +1103,10 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+# the heroine's overrides of the tables above (parts, groups, colours, views, …)
+if HM and hasattr(HM, 'asset'): HM.asset(globals())
+
+
 if __name__ == '__main__':
     tree_guard()
     reset()
@@ -1111,10 +1130,10 @@ if __name__ == '__main__':
     for o in [decal] + cards:
         for c in list(o.users_collection): c.objects.unlink(o)
         fcoll.objects.link(o)
-    mb = gltf_material('chloe_A', image(base_p))
+    mb = gltf_material(NAME, image(base_p))
     for o in [body, lod] + clothes: assign(o, mb)
     assign(decal, gltf_material('iw_face', image(face_p), alpha=True))
-    mf = gltf_material('chloe_A_face_frames', image(frames_p), alpha=True)
+    mf = gltf_material(f'{NAME}_face_frames', image(frames_p), alpha=True)
     for o in cards: assign(o, mf)
     hero = [body] + clothes + [decal] + cards
     arm = build_armature()
@@ -1127,14 +1146,14 @@ if __name__ == '__main__':
         lod.hide_render = True
         for pn in ('arms_up', 'squat', 'run'):
             pose(arm, pn)
-            render_toon(hero, 'pose_' + pn, mask_p, views=dict(front=0, q34=35, side=80), size=600)
+            render_toon(hero, 'pose_' + pn, mask_p, views=POSE_VIEWS, size=600)
         pose(arm, 'apose')
     pose(arm, 'apose')
     if 'export' in ARGS:
-        export_glb(os.path.join(OUT, 'chloe_A.glb'), hero, arm)
+        export_glb(os.path.join(OUT, f'{NAME}.glb'), hero, arm)
         game = [lod] + game_copies(clothes) + [decal] + cards
         bind(game, arm)
-        export_glb(os.path.join(OUT, 'chloe_A_game.glb'), game, arm)
+        export_glb(os.path.join(OUT, f'{NAME}_game.glb'), game, arm)
         for o in game[1:len(clothes) + 1]: o.hide_render = True; o.hide_set(True)
     if 'toon' in ARGS:
         lod.hide_render = True
@@ -1142,8 +1161,8 @@ if __name__ == '__main__':
         render_toon(hero, 'toonhead', mask_p, frame='head')
     os.makedirs(SRC, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, 'chloe_A.blend'), compress=True)
-    log('saved', os.path.join(SRC, 'chloe_A.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, f'{NAME}.blend'), compress=True)
+    log('saved', os.path.join(SRC, f'{NAME}.blend'))
     if 'preview' in ARGS:
         preview([body] + clothes, 'dressed', wire=False, color='material')
         preview([body] + clothes, 'dtorso', wire=False, color='material', frame='torso')
