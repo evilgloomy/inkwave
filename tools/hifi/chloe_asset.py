@@ -148,6 +148,13 @@ def face_loops(ob, tags):
     bm.to_mesh(ob.data); bm.free(); ob.data.update()
 
 
+def vertex_regions(ob):
+    reg = face_attr(ob, 'region'); n = len(ob.data.vertices)
+    cnt = np.zeros((n, len(REGIONS)), int)
+    for p, r in zip(ob.data.polygons, reg): cnt[list(p.vertices), r] += 1
+    return np.array([REGIONS[i] for i in cnt.argmax(1)])
+
+
 def build_body(level=1):
     t0 = time.time()
     M = CM.build_body()
@@ -156,8 +163,18 @@ def build_body(level=1):
     log('cage seams marked', mark_seams(ob, M['seams']))
     face_loops(ob, M['tag'])
     unwrap(ob)
+    # region per cage face (its construction region; a junction band belongs to the limb it starts), inherited by
+    # every subdivided face; vertex region = majority of its faces (no nearest-point guessing near touching parts)
     tags = tag_by_nearest(ob, M['v'], M['tag'])
-    keys = [CM.region_key(t, x) for t, x in zip(tags, verts_k(ob)[:, 0])]
+    vk = np.array([CM.region_key(t, x) for t, x in zip(tags, verts_k(ob)[:, 0])])
+    creg = []
+    for p in ob.data.polygons:
+        vals, cnt = np.unique(vk[list(p.vertices)], return_counts=True)
+        best = [v for v, c in zip(vals, cnt) if c == cnt.max()]
+        lim = [v for v in best if v not in ('torso', 'neck')]
+        creg.append(REGIONS.index(lim[0] if lim else best[0]))
+    set_face_attr(ob, 'region', creg)
+    keys = vertex_regions(ob)
     # game LOD body: the cage itself, conformed (no subdivision)
     lod = ob.copy(); lod.data = ob.data.copy(); lod.name = 'body_game'; bpy.context.scene.collection.objects.link(lod)
     set_verts_k(lod, CM.conform(verts_k(lod), keys, edges_of(lod), relax=2))
@@ -165,16 +182,10 @@ def build_body(level=1):
     m = ob.modifiers.new('sub', 'SUBSURF'); m.levels = m.render_levels = level; m.quality = 3
     m.uv_smooth = 'PRESERVE_BOUNDARIES'
     apply_mods(ob); ob.name = 'body'
-    tags2 = tag_by_nearest(ob, M['v'], M['tag'])
-    keys2 = [CM.region_key(t, x) for t, x in zip(tags2, verts_k(ob)[:, 0])]
+    keys2 = vertex_regions(ob)
     set_verts_k(ob, CM.conform(verts_k(ob), keys2, edges_of(ob), relax=3))
     for o in (ob, lod):
         for p in o.data.polygons: p.use_smooth = True
-    for o, kk in ((ob, keys2), (lod, keys)):
-        kk = np.array(kk); reg = []
-        for p in o.data.polygons:
-            vals, cnt = np.unique(kk[list(p.vertices)], return_counts=True); reg.append(REGIONS.index(vals[np.argmax(cnt)]))
-        set_face_attr(o, 'region', reg)
         set_face_attr(o, 'part', 0)
     log('body', mesh_stats(ob), 'game', mesh_stats(lod), f'{time.time() - t0:.1f}s')
     return ob, lod, np.array(keys2)
@@ -296,6 +307,7 @@ def build_clothes(level='hero'):
         ob = obj_from(pc['name'], pc['v'], pc['f'], coll)
         uv_piece(ob, pc)
         set_face_attr(ob, 'part', PARTS.index(pc['mat']))
+        set_face_attr(ob, 'sleeve', 1 if pc['name'].startswith('sleeve') else 0)
         if pc['thick'] > 0:
             if pc['name'].startswith('sleeve'):
                 # tubes: orient against their own axis (path through the ring centres)
@@ -832,6 +844,9 @@ def weight_body(body, arm, keys):
                 ms = (P[m, 0] * side > 0.02)
                 for j, b in enumerate(DEFORM):
                     if b.endswith(bad) and b != 'hips': Wr[ms, j] = 0
+        if reg == 'torso':                # the upper arm only reaches the shoulder cap / armpit on the torso
+            Pm = P[m]; cap = C.sstep(0.82, 0.9, Pm[:, 1]) * C.sstep(0.085, 0.115, np.abs(Pm[:, 0]))
+            for b in ('uArmL', 'uArmR'): Wr[:, DEFORM.index(b)] *= cap
         bad = Wr.sum(1) < 0.05            # heat found nothing usable: region IDW
         if bad.any(): Wr[bad] = idw(P[m][bad], allowed)[:, :] * keep
         W[m] = Wr
@@ -864,7 +879,9 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
         if ob.name in ('cardigan',):
             # body of the cardigan: torso + clavicles (raised arms never tear it); sleeves: transfer from the arms
             W = idw(P, SPINE + ['clavL', 'clavR'], 7)
-            sl = (np.abs(P[:, 0]) > 0.118) & (C.sleeve_mask(P) | (np.abs(P[:, 0]) > 0.13))
+            sl = np.zeros(len(P), bool)                  # sleeve vertices: from the faces of the sleeve pieces
+            for poly, f in zip(ob.data.polygons, face_attr(ob, 'sleeve')):
+                if f: sl[list(poly.vertices)] = True
             if sl.any():
                 Wa = transfer(ob, body, bodyW, np.isin(keys, ['armL', 'armR']))
                 W[sl] = Wa[sl]
@@ -898,7 +915,8 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
 def bind(objs, arm):
     for ob in objs:
         ob.parent = arm
-        m = ob.modifiers.get('arm') or ob.modifiers.new('arm', 'ARMATURE'); m.object = arm
+        for md in [md for md in ob.modifiers if md.type == 'ARMATURE']: ob.modifiers.remove(md)   # ARMATURE_AUTO adds one
+        m = ob.modifiers.new('arm', 'ARMATURE'); m.object = arm
 
 
 POSES = {
@@ -967,13 +985,14 @@ if __name__ == '__main__':
         lod.hide_render = True
         for pn in ('arms_up', 'squat', 'run'):
             pose(arm, pn)
-            render_toon(hero, 'pose_' + pn, mask_p, views=dict(front=0, q34=35, side=80))
+            render_toon(hero, 'pose_' + pn, mask_p, views=dict(front=0, q34=35, side=80), size=600)
         pose(arm, 'apose')
     if 'toon' in ARGS:
         lod.hide_render = True
         render_toon(hero, 'toon', mask_p)
         render_toon(hero, 'toonhead', mask_p, frame='head')
     os.makedirs(SRC, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, 'chloe_A.blend'), compress=True)
     log('saved', os.path.join(SRC, 'chloe_A.blend'))
     if 'preview' in ARGS:
