@@ -111,6 +111,11 @@ EXTRA_BONES.push(['jaw', 'head', null], ['cheekL', 'head', null], ['cheekR', 'he
 EXTRA_BONES.push(['hemF', 'hips', new V3(0, 0.712, 0.082)], ['hemB', 'hips', new V3(0, 0.712, -0.1)]);
 EXTRA_BONES.push(['tank', 'chest', new V3(0, 0.848, -0.176)]);
 for (let s = 0; s < HAIR_MAX; s++) EXTRA_BONES.push([`hairTip${s}`, `hair${s}_2`, null]);
+// heroine tails (docs/RIG.md → tail): a chain off the hips, appended last so no existing index moves. The rest pose is a
+// generic hanging, tip-curled tail; each heroine's rest shape overrides it (heroine-geo.js heroRest).
+export const TAIL_N = 6;
+const TAIL_REST = [[0, 0.62, -0.09], [0.03, 0.5, -0.17], [0.08, 0.38, -0.22], [0.14, 0.31, -0.24], [0.19, 0.33, -0.24], [0.21, 0.41, -0.22]];
+for (let i = 0; i < TAIL_N; i++) EXTRA_BONES.push([`tail${i}`, i ? `tail${i - 1}` : 'hips', new V3(...TAIL_REST[i])]);
 
 export const BONE_NAMES = BODY_BONES.map((b) => b[0]);
 for (let s = 0; s < HAIR_MAX; s++) for (let k = 0; k < HAIR_SEGS; k++) BONE_NAMES.push(`hair${s}_${k}`);

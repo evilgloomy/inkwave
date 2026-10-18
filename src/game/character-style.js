@@ -81,6 +81,9 @@ export const PRESETS = [
   { id: 'skipper', name: 'Skipper', blurb: 'Snapback, raglan, harbour regular.', style: { hair: 0, skin: 5, outfit: 3, eyes: 0, hat: 1, brows: 1 } },
 ];
 
+import { heroOf, heroOutfitOf, HEROINES, builtHeroes } from './heroines.js';
+export { HEROINES };
+
 const wrap = (v, n) => ((Math.round(v) % n) + n) % n;
 /** Normalise a (possibly partial / out-of-range) style to valid indices; unspecified fields derive from the seed. */
 export function resolveStyle(st = {}, seed = 0) {
@@ -90,7 +93,10 @@ export function resolveStyle(st = {}, seed = 0) {
   const eyes = wrap(st.eyes ?? (seed >> 9) % IRIS.length, IRIS.length);
   const hat = wrap(st.hat ?? 0, HATS.length);
   const brows = wrap(st.brows ?? 0, BROWS.length);
-  return { ...st, hair, skin, outfit, eyes, hat, brows };
+  // heroine roster (heroines.js): `hero` id + `heroOutfit`; missing → seeded pick. 'squidkid' keeps the legacy look.
+  const hero = st.hero === 'squidkid' ? 'squidkid' : heroOf(st, seed >>> 12);
+  const heroOutfit = hero === 'squidkid' ? 0 : heroOutfitOf(st, hero);
+  return { ...st, hair, skin, outfit, eyes, hat, brows, hero, heroOutfit };
 }
 
 /** A complete random look (bots, "shuffle" in the locker). rng() → [0, 1). About a third of rolls wear headgear. */
@@ -99,6 +105,7 @@ export function randomStyle(rng = Math.random) {
   return {
     hair: pick(HAIR_STYLES), skin: pick(SKIN_TONES.length), outfit: pick(OUTFITS.length), eyes: pick(IRIS.length),
     hat: rng() < 0.34 ? 1 + pick(HATS.length - 1) : 0, brows: pick(BROWS.length),
+    ...(() => { const ids = builtHeroes(), hero = ids[pick(ids.length)]; return { hero, heroOutfit: pick(HEROINES.find((h) => h.id === hero).outfits.length) }; })(),
   };
 }
 

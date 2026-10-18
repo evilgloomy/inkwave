@@ -7,6 +7,7 @@
 import { G, emit } from '../core/ctx.js';
 import { MAPS, WEAPONS, WEAPON_ORDER, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER, MATCH, ZONES, BOT_NAMES, TEAM_PALETTES, mapNoBots, mapBossOk, bossFallbackMap, noBotsStartBlock } from '../config.js';
 import { randomStyle } from '../game/character-style.js';
+import { assignDistinctHeroes } from '../game/heroines.js';
 import { Transport } from './transport.js';
 import { NetMatch } from './netmatch.js';
 
@@ -288,6 +289,8 @@ export class NetSession {
         }
       }
     }
+    // bots wear heroines no human (or other bot) in the match has, as far as the roster allows
+    assignDistinctHeroes(roster, { keep: (r) => !r.bot });
     // (Zone Control always runs its own 5:00 + overtime, as offline)
     const cfg = { k: 'start', roster, map: l.map, time: l.time, duration: !boss && l.mode === 'zones' ? ZONES.duration : l.duration, difficulty: l.difficulty, palette: l.palette, mode: boss ? 'boss' : l.mode === 'zones' ? 'zones' : 'turf', host: this.myId, id: Math.random().toString(36).slice(2, 8) };
     this.tr.lock(true);

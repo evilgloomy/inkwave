@@ -27,6 +27,10 @@ import {
 } from './character-mats.js';
 import * as MATS from './character-mats.js';
 import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLampMaterial, makeCoilMaterial, animateWeapon } from './character-weapons.js';
+import { heroOf, heroOutfitOf } from './heroines.js';
+import { getHeroineGeo, heroRest, HERO_LOOK } from './heroine-geo.js';
+import { makeToonMaterial, makeLineMaterial, addHeroUniforms } from './heroine-mats.js';
+import { TAIL_N } from './character-geo.js';
 import { TIERS, T_HERO, T_GAME, T_FAR, LOD_QUALITY, KID_H, FADE_S, pickTier, ditherMaterial, farGeometry } from './character-lod.js';
 
 // ------------------------------------------------------------------------------------------------
@@ -518,6 +522,10 @@ export class Character {
     const seed = hashStr(this.name);
     this.seed = seed;
     this.style = resolveStyle(st, seed);
+    // the heroine roster (heroines.js) replaces the procedural squidkid look; style.hero = 'squidkid' keeps the old one
+    // (labs / A-B comparisons). Appearance only: rig, hitbox, height and every gameplay number are shared.
+    this.hero = st.hero === 'squidkid' ? null : heroOf(this.style, seed);
+    this.heroOutfit = this.hero ? heroOutfitOf(this.style, this.hero) : 0;
     this.rng = mulberry(seed);
     this.color = new THREE.Color();
     this.enemyColor = new THREE.Color('#2f5bff');
@@ -553,10 +561,16 @@ export class Character {
     };
     u.uIwRim = { value: new THREE.Vector4(0, 0, 0, 3) }; u.uIwRimL = { value: new THREE.Vector3(0, 0, 1) }; u.uIwFill = { value: new THREE.Color(0, 0, 0) };
     withRim(this.mats.skin, u, 1.0); withRim(this.mats.cloth, u, 0.7); withRim(this.mats.hair, u, 1.2);
+    this._ownMats = [];
+    if (this.hero) {
+      addHeroUniforms(u, HERO_LOOK[this.hero] || HERO_LOOK.chloe);
+      this.mats.toon = makeToonMaterial(u); this.mats.line = makeLineMaterial(u, false); this.mats.lineFar = makeLineMaterial(u, true);
+      this._ownMats.push(this.mats.toon, this.mats.line, this.mats.lineFar);
+    }
 
     // LOD (see _updateLod): active tier, cross-fade state, the last camera this kid was drawn with (menus / labs)
     this.lod = { tier: -1, to: -1, f: 0, px: 0, force: -1, fadeOut: { value: new THREE.Vector2(0, 1) }, fadeIn: { value: new THREE.Vector2(0, -1) } };
-    this.matsD = [{}, {}]; this._ownMats = [];
+    this.matsD = [{}, {}];
     this._camPos = new THREE.Vector3(); this._camE5 = 1.5; this._camVH = 900; this._camOK = false; this._rendered = false; this._camFrame = -1;
     this._camHook = (renderer, scene, camera) => {
       if (!camera || !camera.isPerspectiveCamera) return;
@@ -662,7 +676,13 @@ export class Character {
   _buildRig() {
     const hair = getHairStyle(this.style);   // keyed on the style object (hair + hat + brows)
     this.hairMeta = hair.meta;
-    const rest = getRestPositions(this.style);
+    let rest = getRestPositions(this.style);
+    let inverses = null;
+    if (this.hero) {
+      // heroine ear roots + tail chain (helper bones only; body bones keep the shared rest pose)
+      rest = { ...rest }; for (const [n, p] of Object.entries(heroRest(this.hero))) rest[n] = p;
+      inverses = BONE_NAMES.map((n) => new THREE.Matrix4().makeTranslation(-rest[n].x, -rest[n].y, -rest[n].z));
+    }
     const bones = []; const byName = {};
     const yxz = new Set(['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'clavR']);
     for (const n of BONE_NAMES) {
@@ -675,7 +695,7 @@ export class Character {
     }
     this.bones = byName; this.boneList = bones;
     this.rest = rest;
-    this.skeleton = new THREE.Skeleton(bones, getBoneInverses(this.style));
+    this.skeleton = new THREE.Skeleton(bones, inverses || getBoneInverses(this.style));
     // body meshes live in LOD tiers (character-lod.js): hero / game / far sets, each built on first use and all bound to
     // this one skeleton; _updateLod shows one (or two, dither cross-fading). Starts on the game tier.
     this.lodSets = [null, null, null];
@@ -722,6 +742,10 @@ export class Character {
       this.fing[sd] = t1 && t2 && f1.length === 4 ? { t1, t2, f1, f2 } : null;
     }
     this.handS = new Float32Array([1, 0]); // smoothed hand shapes (L, R)
+    // heroine tail: TAIL_N bones off the hips, a damped spring per segment (3 small angles each)
+    this.tailBones = this.hero ? Array.from({ length: TAIL_N }, (_, i) => this.bones['tail' + i]).filter(Boolean) : null;
+    if (this.tailBones && this.tailBones.length !== TAIL_N) this.tailBones = null;
+    this.tlx = new Float32Array(TAIL_N * 3); this.tlv = new Float32Array(TAIL_N * 3); this.tailPh = this.rng() * TAU;
     // tentacle tips: one more spring stage after hair{s}_2
     this.hairTips = [];
     for (let s = 0; s < HAIR_MAX; s++) this.hairTips.push(this.bones[`hairTip${s}`] || null);
@@ -889,6 +913,13 @@ export class Character {
   // ---------------------------------------------------------------------------------------------
   _tierParts(t) {
     const tn = TIERS[t];
+    if (this.hero) {
+      const g = getHeroineGeo(this.hero, this.heroOutfit, tn);
+      return [
+        { key: 'toon', geo: g.body, mat: 'toon', shadow: true },
+        { key: 'line', geo: g.line, mat: t === T_FAR ? 'lineFar' : 'line', shadow: false },
+      ];
+    }
     const K = getKidShared(tn), H = getHairStyle(this.style, tn);
     const parts = [
       { key: 'skin', geo: K.skin, mat: 'skin', shadow: true },
@@ -3528,6 +3559,8 @@ export class Character {
     if (lv > 0 || !(this._hairOdd = !this._hairOdd)) { this._updateHair(dt + this._hairAcc); this._hairAcc = 0; } else this._hairAcc += dt;
     // ---- tank slosh (ink level wobble + surface tilt within the glass)
     this._updateTank(dt);
+    // ---- heroine tail (spring chain)
+    if (this.tailBones) this._updateTail(dt);
     // ---- fork weapon extras (the arsenal kinds' drums / barrels are turned by animateWeapon)
     if (w.spin) {
       // spinner / zooka barrels: spin up with the charge, flat out while the stream fires, wind down after
@@ -3731,6 +3764,34 @@ export class Character {
       }
       F.t1.rotation.set(hk(h, 0, 0, 0.35, 0.55), side * hk(h, -0.1, 0, 0, 0), side * hk(h, 0.12, 0, 0, 0));
       F.t2.rotation.set(0, 0, side * hk(h, 0.3, 0, -0.25, -0.5));
+    }
+  }
+
+  /** Tail: a spring chain like the hair, driven by the body's own motion (kid-space acceleration, turn rate, vertical
+   *  speed, stride) plus a slow idle sway / curl. Later segments follow the earlier ones with more lag (whip). */
+  _updateTail(dt) {
+    if (dt <= 0) return;
+    const X = this.tlx, Vv = this.tlv, t = this.t;
+    const idle = (1 - this.gaitW) * (this.kidForm ? 1 : 0);
+    const stride = this.gaitW * Math.sin(TAU * this.phase);
+    // drive (rad): about X (swing back / forward), Y (twist), Z (side)
+    const ax = clamp(this.kaz * 0.012 + this.vyS * 0.03 + 0.12 * this.gaitW * this.runW, -0.6, 0.6);
+    const az = clamp(-this.kax * 0.012 + this.yawRate * 0.05 + 0.12 * stride, -0.6, 0.6);
+    const steps = Math.min(4, Math.max(1, Math.ceil(dt * 60 - 0.25))), h = dt / steps;
+    for (let i = 0; i < TAIL_N; i++) {
+      const k = i / (TAIL_N - 1), j = i * 3;
+      const sway = idle * 0.09 * Math.sin(t * 1.6 - i * 0.55 + this.tailPh) + 0.03 * Math.sin(t * 0.7 + i * 0.3);
+      const curl = idle * 0.06 * Math.sin(t * 0.9 - i * 0.4 + this.tailPh * 0.7);
+      // each segment wants a share of the drive plus a lagged copy of its parent's bend
+      const px = i ? X[j - 3] * 0.35 : 0, pz = i ? X[j - 1] * 0.35 : 0;
+      const gx = ax * (0.35 + 0.4 * k) + curl + px, gy = 0, gz = az * (0.35 + 0.4 * k) + sway + pz;
+      const K = 120 * (1 - 0.55 * k), D = 2 * 0.32 * Math.sqrt(K);
+      for (let n = 0; n < steps; n++) {
+        Vv[j] += (K * (gx - X[j]) - D * Vv[j]) * h; Vv[j + 1] += (K * (gy - X[j + 1]) - D * Vv[j + 1]) * h; Vv[j + 2] += (K * (gz - X[j + 2]) - D * Vv[j + 2]) * h;
+        X[j] += Vv[j] * h; X[j + 1] += Vv[j + 1] * h; X[j + 2] += Vv[j + 2] * h;
+      }
+      X[j] = clamp(X[j], -0.7, 0.7); X[j + 2] = clamp(X[j + 2], -0.7, 0.7);
+      this.tailBones[i].rotation.set(X[j], X[j + 1], X[j + 2]);
     }
   }
 

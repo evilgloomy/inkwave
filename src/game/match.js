@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { G, emit, on, clamp } from '../core/ctx.js';
 import { MATCH, PLAYER, WEAPON_ORDER, SUB_ORDER, SPECIAL_ORDER, BOT_NAMES, TEAM_NAMES, ZONES } from '../config.js';
 import { ZoneControl } from './zones.js';
-import { randomStyle } from './character-style.js';
+import { randomStyle, resolveStyle } from './character-style.js';
+import { assignDistinctHeroes } from './heroines.js';
 import { Actor } from './actor.js';
 import { BotBrain } from './bots.js';
 import { PlayerController } from './player.js';
@@ -56,6 +57,11 @@ export class Match {
     // humans-only stage (config noBots) offline: a match is just you (the ?devstage walk), the attract backdrop nobody
     // (o.mannequins: idle, brainless kids for the render audits)
     const noBots = !!o.noBots;
+    // bots: random looks with heroines nobody else in the match wears (yours stays as saved / name-seeded)
+    const fnv = (str) => { let x = 2166136261; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
+    const mine = { me: true, style: resolveStyle({ ...(o.style || {}) }, fnv(o.playerName || 'You')) };
+    const botLooks = assignDistinctHeroes([mine, ...Array.from({ length: 16 }, () => ({ style: randomStyle() }))], { keep: (e) => e.me && !this.attract }).slice(1).map((e) => e.style);
+    let bi = 0;
     for (let team = 0; team < (boss || this.practice ? 1 : 2); team++) {
       const weapons = pickTeam(team === 0 && !this.attract ? o.weapon : null);
       if (boss) weapons.push(...pickTeam(null));   // the whole squad on one side: 8 kids, every weapon kind
@@ -69,7 +75,7 @@ export class Match {
           team, slot: s, weapon: weapons[s], sub, special, isLocal, isBot: !isLocal,
           name: isLocal ? (o.playerName || 'You') : names[ni++ % names.length],
           // your look from the Locker (an empty style resolves from your name); bots get random looks
-          style: isLocal ? { ...(o.style || {}) } : randomStyle(), CharacterClass,
+          style: isLocal ? { ...(o.style || {}) } : botLooks[bi++ % botLooks.length], CharacterClass,
         });
         if (isLocal && o.style) { /* reserved for future customisation */ }
         G.scene.add(a.character.root);
