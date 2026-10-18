@@ -142,6 +142,13 @@ const HARBOUR = {
     { art: 'v_fooklai', at: [-14.9, 6.6, -31], w: 0.9, h: 3.6, ry: 0, blade: true, arm: 0.9, frame: '#2f3a36' },
     { art: 'v_wokee', at: [-8.1, 6.6, -8], w: 0.9, h: 3.6, ry: 0, blade: true, arm: -0.9, frame: '#5b2e28' },
     { art: 'v_sunwah', at: [-8.1, 7.2, -26], w: 0.9, h: 3.6, ry: 0, blade: true, arm: -0.9, frame: '#2f3a36' },
+    // overhead neon sign boxes over Market Street: lit lightboxes with bright neon rims (blades, 5.4 m and up)
+    { art: 'v_kamlung', at: [-22.2, 9.6, -21], w: 1.1, h: 4.2, ry: 0, blade: true, arm: -1.8, glow: 1.35, edge: '#ff5a7a', frame: '#3a2a28' },
+    { art: 'v_wokee', at: [-15.4, 7.4, -18.8], w: 0.9, h: 3.4, ry: 0, blade: true, arm: 1.4, glow: 1.3, edge: '#ffd27a', frame: '#3a2a28' },
+    { art: 'v_fooklai', at: [-22.4, 10.2, -12.5], w: 0.9, h: 3.4, ry: 0, blade: true, arm: -1.6, glow: 1.3, edge: '#7ae8ff', frame: '#2a3236' },
+    { art: 'v_sunwah', at: [-15.2, 9.8, -9.0], w: 0.9, h: 3.4, ry: 0, blade: true, arm: 1.2, glow: 1.3, edge: '#9fff8a', frame: '#2a3236' },
+    { art: 'v_mingkee', at: [-8.0, 9.2, -16.8], w: 0.9, h: 3.4, ry: 0, blade: true, arm: -1.0, glow: 1.3, edge: '#ff8a5a', frame: '#3a2a28' },
+    { art: 'v_wingheng', at: [-21.7, 8.0, -32.4], w: 0.9, h: 3.4, ry: 0, blade: true, arm: -2.3, glow: 1.3, edge: '#ffd27a', frame: '#2a3236' },
     // tram stop plate on its shelter (props.js harbour_tramstop)
     { art: 'tramstop', at: [-13.5, 3.3, -3.4], w: 1.6, h: 0.8, ry: 0, blade: true, frame: '#3a3430' },
   ],

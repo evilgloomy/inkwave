@@ -9,7 +9,7 @@ import { padifyPrompt } from './ui/pad-prompts.js';
 import { TouchControls, shouldUseTouch, isTouchDevice } from './core/touch.js';
 import { mapTheme,
   DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
-  MAPS, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
+  MAPS, mapPalettes, paletteForMap, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
 } from './config.js';
 import { Level } from './world/level.js';
 import { MAP_LAYOUTS } from './world/maps.js';
@@ -478,8 +478,10 @@ class Game {
   _pickPalette() {
     if (this.settings.colorblind) return COLORBLIND_PALETTE;
     const room = G.net && G.net.state !== 'offline' && G.net.state !== 'error' && TEAM_PALETTES[G.net.lobby?.palette];
-    if (room) return room;
-    const p = TEAM_PALETTES[(Math.random() * TEAM_PALETTES.length) | 0];
+    if (room) return paletteForMap(room, this.mapDef);
+    // this stage's rotation (MAPS dropPalettes; every other stage: the full list, the same draw as before)
+    const pool = mapPalettes(this.mapDef);
+    const p = pool[(Math.random() * pool.length) | 0];
     return p;
   }
   paletteIndex() { const i = TEAM_PALETTES.indexOf(this.palette); return i >= 0 ? i : (Math.random() * TEAM_PALETTES.length) | 0; }
@@ -978,7 +980,7 @@ class Game {
     this._applyLook(map, theme);
     this._applyNight();
     this.mapDef = map;
-    this._setPalette(this.settings.colorblind ? COLORBLIND_PALETTE : TEAM_PALETTES[cfg.palette] || TEAM_PALETTES[0]);
+    this._setPalette(this.settings.colorblind ? COLORBLIND_PALETTE : paletteForMap(TEAM_PALETTES[cfg.palette] || TEAM_PALETTES[0], map));
     const m = (this.match = G.match = new Match({
       attract: false, duration: cfg.duration, difficulty: cfg.difficulty, mode: cfg.mode, CharacterClass: this.CharacterClass, rig: this.rig, input: this.input,
       roster: cfg.roster, myId: G.net.myId, host: G.net.isHost, autopilot: params.has('autopilot'),

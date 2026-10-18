@@ -23,10 +23,10 @@ import { PATTERN, B, R, O } from '../../mapkit.js';
 
 // scenery palette: every non-emissive colour ≤ 45 % HSL saturation (art bible E4); floors kept at L 38-60
 export const K = {
-  mega: '#6a6e78', megaLt: '#8a8d93', slate: '#727c88', skyway: '#a8a39b', tar: '#7d776f', panel: '#737a80',
-  cable: '#3e3f44', vend: '#4f5257', glass: '#3c4a52', puddle: '#5d6f7d', concourse: '#8a8e96', alley: '#7a7f88',
-  kiosk: '#6d5f58', bench: '#6f7a6c', drain: '#646a70', street: '#71747b', deck: '#9c9891', ac: '#8a8f94',
-  helipad: '#7f7a73', catwalk: '#6a7076', stair: '#85827d', beam: '#55595f',
+  mega: '#7c818c', megaLt: '#9a9da4', slate: '#808a96', skyway: '#b3aea6', tar: '#8a847b', panel: '#80878e',
+  cable: '#3e3f44', vend: '#5c6066', glass: '#3c4a52', puddle: '#5d6f7d', concourse: '#989ca4', alley: '#888d96',
+  kiosk: '#6d5f58', bench: '#6f7a6c', drain: '#646a70', street: '#7e8189', deck: '#a8a49c', ac: '#8a8f94',
+  helipad: '#8c867e', catwalk: '#6a7076', stair: '#85827d', beam: '#55595f',
 };
 const NP_ALL = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
 export const MURAL = { helipad: 4, plaza: 5, street: 6 };
@@ -130,21 +130,39 @@ const RAINLINE = {
     .map((k) => [k, `assets/stages/rainline/signs/${k}.png`])),
   signs: [
     // holo billboard on the billboard block, facing the plaza (+X face of x -10), up on the off-limits upper wall
-    { art: 'holo_nightbloom', at: [-9.85, 7.6, -19], w: 8, h: 4, ry: Math.PI / 2, holo: true, glow: 2.2 },
+    { art: 'holo_nightbloom', at: [-9.85, 7.6, -19], w: 8, h: 4, ry: Math.PI / 2, holo: true, glow: 2.8, halo: '#ff9a40' },
     // SKYLIFT strips on the lift shafts (their arena faces)
-    { art: 'holo_skylift', at: [-9, 5.6, -38.9], w: 1.2, h: 4.8, ry: 0, holo: true, glow: 2.0 },
-    { art: 'holo_skylift', at: [9, 5.6, -38.9], w: 1.2, h: 4.8, ry: 0, holo: true, glow: 2.0 },
+    { art: 'holo_skylift', at: [-9, 5.6, -38.9], w: 1.2, h: 4.8, ry: 0, holo: true, glow: 2.6 },
+    { art: 'holo_skylift', at: [9, 5.6, -38.9], w: 1.2, h: 4.8, ry: 0, holo: true, glow: 2.6 },
     // station name boards hanging under the platform canopy (both faces readable)
-    { art: 'sign_skyway', at: [0, 6.0, -1.9], w: 8, h: 1, ry: 0, blade: true, glow: 1.6, frame: '#2a2d33' },
+    { art: 'sign_skyway', at: [0, 6.0, -1.9], w: 8, h: 1, ry: 0, blade: true, glow: 2.0, frame: '#2a2d33', edge: '#9ff4ff' },
     // vending fronts along the alley (the banks' faces into the alley)
-    ...[-26.1, -24.9, -23.9].map((z) => ({ art: 'vend_volt', at: [-22.77, 0.95, z], w: 0.95, h: 1.7, ry: Math.PI / 2, glow: 1.5, frame: false })),
-    ...[-20.0, -18.9, -17.9].map((z) => ({ art: 'vend_volt', at: [-18.23, 0.95, z], w: 0.95, h: 1.7, ry: -Math.PI / 2, glow: 1.5, frame: false })),
+    ...[-26.1, -24.9, -23.9].map((z) => ({ art: 'vend_volt', at: [-22.77, 0.95, z], w: 0.95, h: 1.7, ry: Math.PI / 2, glow: 1.9, frame: false })),
+    ...[-20.0, -18.9, -17.9].map((z) => ({ art: 'vend_volt', at: [-18.23, 0.95, z], w: 0.95, h: 1.7, ry: -Math.PI / 2, glow: 1.9, frame: false })),
     // neon: ramen over the noodle kiosk, 24H + electronics in the alley, PLATFORM over the skyway stair, the bar star
-    { art: 'neon_ramen', at: [-23.4, 5.2, -10.5], w: 1.0, h: 3.0, ry: Math.PI / 2, glow: 2.8, frame: false },
-    { art: 'neon_open24', at: [-17.6, 4.6, -24], w: 3.2, h: 0.8, ry: -Math.PI / 2, glow: 2.6, frame: false },
-    { art: 'neon_denki', at: [-23.4, 6.0, -19.5], w: 1.0, h: 3.0, ry: Math.PI / 2, glow: 2.8, frame: false },
-    { art: 'neon_platform', at: [12.05, 5.0, -4.0], w: 3.2, h: 0.8, ry: -Math.PI / 2, glow: 2.6, frame: false },
-    { art: 'neon_star', at: [-13.5, 5.6, -30.05], w: 2.0, h: 2.0, ry: Math.PI, glow: 2.8, frame: false },
+    { art: 'neon_ramen', at: [-23.4, 5.2, -10.5], w: 1.0, h: 3.0, ry: Math.PI / 2, glow: 3.6, frame: false, halo: '#ff2eaa' },
+    { art: 'neon_open24', at: [-17.6, 4.6, -24], w: 3.2, h: 0.8, ry: -Math.PI / 2, glow: 3.4, frame: false, halo: '#1ee6ff' },
+    { art: 'neon_denki', at: [-23.4, 6.0, -19.5], w: 1.0, h: 3.0, ry: Math.PI / 2, glow: 3.6, frame: false, halo: '#ffaa14' },
+    { art: 'neon_platform', at: [12.05, 5.0, -4.0], w: 3.2, h: 0.8, ry: -Math.PI / 2, glow: 3.4, frame: false, halo: '#96ff3c' },
+    { art: 'neon_star', at: [-13.5, 5.6, -30.05], w: 2.0, h: 2.0, ry: Math.PI, glow: 3.6, frame: false, halo: '#aa5aff' },
+  ],
+  // coloured light pools on the floors under the neon, the kiosk, the vending banks, the canopy and the lamps
+  pools: [
+    { at: [-22.2, 0, -10.5], r: 3.2, color: '#ff2eaa', k: 0.75 },
+    { at: [-21.6, 0, -25], r: 2.6, color: '#1ee6ff', k: 0.4 },
+    { at: [-19.4, 0, -19], r: 2.6, color: '#1ee6ff', k: 0.4 },
+    { at: [-19.5, 0, -24], r: 2.8, color: '#1ee6ff', k: 0.3 },
+    { at: [-21.0, 0, -19.5], r: 2.8, color: '#ffaa14', k: 0.45 },
+    { at: [-7.5, -1.2, -19], r: 4.2, color: '#ff9a40', k: 0.45 },
+    { at: [-13.5, 0, -32], r: 3.0, color: '#aa5aff', k: 0.6 },
+    { at: [-6, 3.2, 0], r: 4.0, color: '#1ee6ff', k: 0.35 },
+    { at: [10.8, 3.2, -4], r: 2.4, color: '#96ff3c', k: 0.5 },
+    { at: [22.5, 4.0, -15], r: 4.5, color: '#ffaa14', k: 0.3 },
+    { at: [-12, 0, -31], r: 2.6, color: '#1ee6ff', k: 0.6 },
+    { at: [12.5, 0, -31], r: 2.6, color: '#ff2eaa', k: 0.6 },
+    { at: [-20.5, 0, -5.4], r: 2.6, color: '#ff2eaa', k: 0.6 },
+    { at: [24, 0, -5.4], r: 2.6, color: '#1ee6ff', k: 0.6 },
+    { at: [0, 0, -31.5], r: 3.0, color: '#aa5aff', k: 0.4 },
   ],
   decor: {
     lamps: [],

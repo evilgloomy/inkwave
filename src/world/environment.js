@@ -82,8 +82,8 @@ const THEMES = {
   // night (1) and bloom over a lower threshold. "Rain" is the wet look of the stage's own surfaces, not particles.
   night: {
     sunAz: 140, sunEl: 38,
-    sunColor: '#b4c4e8', sunIntensity: 3.4, skySun: 0.9,
-    hemiSky: '#7484c0', hemiGround: '#6e5c86', hemiGroundK: 1.8, hemiIntensity: 1.9, envK: 0.9,
+    sunColor: '#bccbee', sunIntensity: 4.2, skySun: 0.9,
+    hemiSky: '#8a98cc', hemiGround: '#7f6c92', hemiGroundK: 1.9, hemiIntensity: 2.7, envK: 1.25,
     zenith: '#141a2c', skyMid: '#232a48', horizon: '#2e3550', ground: '#1c2033',
     horizonGlow: '#8a4a9a', horizonGlowK: 0.42, glowColor: '#b9c6f0',
     glow: [700, 1.2, 4.0, 0.22],
@@ -95,8 +95,8 @@ const THEMES = {
     fog: [25, 700],
     night: 1,
     grade: {
-      uExposure: 1.38, uSat: 1.06, uVib: 0.12, uContrast: 1.06, uLift: 0.012, uVignette: 0.3, uShadowTint: [0.92, 0.97, 1.14], uHighTint: [1.02, 1.0, 1.0],
-      bloom: [0.6, 0.6, 1.25],   // neon, holograms and lamps bloom; the moonlit scenery stays under the threshold
+      uExposure: 1.45, uSat: 1.08, uVib: 0.14, uContrast: 1.04, uLift: 0.035, uVignette: 0.3, uShadowTint: [0.92, 0.97, 1.14], uHighTint: [1.02, 1.0, 1.0],
+      bloom: [0.75, 0.62, 1.15],   // neon, holograms and lamps bloom; the moonlit scenery stays under the threshold
     },
     marina: { channel: '#0b1530', shade: '#03050b', calm: 0.55, lap: 1.0, caustic: 0.6, wet: 0.75 },
   },

@@ -180,6 +180,59 @@ export function register(D, H) {
     },
   };
 
+  // ---- street clutter (dressing only: no colliders, kept against the walls / overhead)
+  D.harbour_goods = {
+    desc: 'Shop-front goods against a wall (wall at local z=0, goods out to z≈0.6): fruit / veg crates on a low rack, rice sacks + baskets, or hardware (buckets, brooms, a stack of stools); a hanging row of goods under the fascia. No collision.',
+    params: { w: 'm (2.6)', kind: 'fruit|dried|hardware' }, variants: 6, mount: 'wall',
+    build(B, o) {
+      const w = o.w ?? 2.6, kind = o.kind ?? ['fruit', 'dried', 'hardware'][(o.variant ?? 0) % 3];
+      const FR = ['#d98a3a', '#c9b24a', '#7f9a55', '#b8564a', '#e0b860'];
+      if (kind === 'fruit') {
+        B.box('wood', '#8a6a4a', w, 0.06, 0.62, 0, 0.45, 0.32);
+        for (const y of [0.18, 0.45]) for (let i = 0; i < Math.floor(w / 0.55); i++) {
+          const x = -w / 2 + 0.3 + i * 0.55;
+          B.box('wood', '#b59a72', 0.5, 0.2, 0.42, x, y + 0.1, 0.3);
+          const c = FR[(i * 3 + (y > 0.3 ? 1 : 0) + (o.variant ?? 0)) % FR.length];
+          for (let k = 0; k < 4; k++) B.sph('paint~ns', c, 0.07, x - 0.13 + (k % 2) * 0.24, y + 0.24, 0.22 + ((k >> 1) * 0.16), { ws: 7, hs: 5 });
+        }
+      } else if (kind === 'dried') {
+        for (let i = 0; i < Math.floor(w / 0.6); i++) {
+          const x = -w / 2 + 0.3 + i * 0.6;
+          B.cyl('foliage', i % 2 ? '#d8c9a8' : '#c4ad80', 0.24, 0.55, x, 0.28, 0.3, { seg: 10, r2: 0.2 });
+          B.cyl('wood', '#a3844f', 0.2, 0.18, x, 0.65, 0.3, { seg: 10, r2: 0.24, open: true });
+        }
+      } else {
+        for (let i = 0; i < Math.floor(w / 0.5); i++) {
+          const x = -w / 2 + 0.25 + i * 0.5;
+          if (i % 3 === 0) { for (let k = 0; k < 4; k++) B.cyl('rubber', '#b8665e', 0.17, 0.08, x, 0.06 + k * 0.1, 0.25, { seg: 10, r2: 0.2 }); }
+          else if (i % 3 === 1) B.cyl('metal', i % 2 ? '#7f9aa8' : '#c9b24a', 0.16, 0.32, x, 0.16, 0.25, { seg: 12, r2: 0.13, open: true });
+          else { B.cyl('wood~ns', '#c4ad80', 0.015, 1.2, x, 0.6, 0.08, { seg: 5, rx: -0.12 }); B.box('foliage', '#8a7a5a', 0.22, 0.25, 0.06, x, 1.15, 0.16, { rx: -0.12 }); }
+        }
+      }
+      // a hanging row under the fascia: a rail with bags / baskets / dried goods on hooks
+      B.cyl('metal~ns', '#4f5a5a', 0.015, w, 0, 2.55, 0.32, { rz: HP, seg: 5 });
+      for (let i = 0; i < Math.floor(w / 0.35); i++) {
+        const x = -w / 2 + 0.2 + i * 0.35, c = ['#b8837a', '#c4ad80', '#8fa39a', '#d8c9a8', '#a5655c'][(i + (o.variant ?? 0)) % 5];
+        B.box('foliage', c, 0.2, 0.3 + B.r(0, 0.2), 0.05, x, 2.3, 0.32);
+      }
+    },
+  };
+
+  D.harbour_laundry = {
+    desc: 'Overhead laundry: a line slung across the street (local +X, length L, gentle sag) hung with shirts, towels and sheets; decor only, kept at 6 m+.',
+    params: { length: 'm', sag: 'm' }, variants: 4, mount: 'wall',
+    build(B, o) {
+      const L = o.length ?? 10, sag = o.sag ?? 0.5, n = 16;
+      const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t * L, -sag * 4 * t * (1 - t), 0]); }
+      B.tube('metal~ns', '#3a3430', pts, 0.012, { radial: 3 });
+      for (let i = 1; i < 12; i++) {
+        if (B.r() < 0.25) continue;
+        const t = i / 12, x = t * L, y = -sag * 4 * t * (1 - t), big = B.r() < 0.3;
+        B.box('foliage', C.laundry[(i + (o.variant ?? 0)) % C.laundry.length], big ? 0.8 : 0.42, big ? 1.0 : 0.55, 0.02, x, y - (big ? 0.5 : 0.3), 0, { ry: B.r(-0.2, 0.2) });
+      }
+    },
+  };
+
   D.harbour_ferry = {
     desc: 'A Star-style harbour ferry moored off the pier (outside the arena): green lower hull, cream upper deck with windows, a funnel. Faces +X.',
     params: {}, variants: 2, mount: 'water',
@@ -260,6 +313,20 @@ export const PLACEMENTS = [
   { type: 'harbour_stools', pos: [5.5, 0, -26.25], variant: 1 },
   { type: 'harbour_tramstop', pos: [-13.5, 0, -3.4], rotY: 0 },
   { type: 'harbour_scaffold', pos: [12, 0, -9.5], rotY: 0, w: 4, d: 4.3, h: 7.5 },
+  // ---- street clutter: shop-front goods along the shop walls (against the walls, no collision)
+  { type: 'harbour_goods', pos: [-24, 0, -32.2], rotY: RT, w: 2.4, kind: 'fruit', variant: 0 },
+  { type: 'harbour_goods', pos: [-24, 0, -24.6], rotY: RT, w: 2.4, kind: 'dried', variant: 1 },
+  { type: 'harbour_goods', pos: [-24, 0, -17.2], rotY: RT, w: 2.6, kind: 'hardware', variant: 2 },
+  { type: 'harbour_goods', pos: [-14, 0, -32.0], rotY: -RT, w: 2.4, kind: 'dried', variant: 3 },
+  { type: 'harbour_goods', pos: [-14, 0, -26.8], rotY: -RT, w: 1.8, kind: 'fruit', variant: 4 },
+  { type: 'harbour_goods', pos: [-14, 0, -12.5], rotY: -RT, w: 2.6, kind: 'hardware', variant: 5 },
+  { type: 'harbour_goods', pos: [-9, 0, -31.0], rotY: RT, w: 2.6, kind: 'fruit', variant: 1 },
+  { type: 'harbour_goods', pos: [-9, 0, -16.5], rotY: RT, w: 2.4, kind: 'dried', variant: 2 },
+  // ---- laundry lines across Market Street and over the arcade passage (6 m and up)
+  { type: 'harbour_laundry', pos: [-24, 7.2, -30.5], rotY: 0, length: 10, sag: 0.5, variant: 0 },
+  { type: 'harbour_laundry', pos: [-24, 9.6, -22.5], rotY: 0, length: 10, sag: 0.6, variant: 1 },
+  { type: 'harbour_laundry', pos: [-24, 7.6, -13.5], rotY: 0, length: 10, sag: 0.4, variant: 2 },
+  { type: 'harbour_laundry', pos: [-24, 10.4, -8.2], rotY: 0, length: 10, sag: 0.5, variant: 3 },
   // ---- hillside trees
   { type: 'harbour_tree', pos: [26.2, 1.2, -32.2], variant: 0 },
   { type: 'harbour_tree', pos: [26.6, 2.4, -17.6], variant: 1, s: 0.9 },
