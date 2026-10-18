@@ -17,6 +17,7 @@
     "icon": "sh build/make-icon.sh",
     "botlab": "tools/botlab/run.sh tools/botlab/match.cjs",
     "smoke": "./tools/smoke.sh",
+    "pad-test": "node tools/pad-test.mjs",
     "net-test": "node tools/net-test.mjs",
     "build": "node tools/py.mjs tools/build-dist.py",
     "release": "./tools/release-pages.sh",
