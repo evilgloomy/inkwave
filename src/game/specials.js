@@ -397,7 +397,7 @@ export class SpecialSystem {
       case 'strike': return s.aiming ? 'Move the mouse to pick a spot · click to launch' : null;
       case 'zooka': return 'Fire twisters with LMB';
       case 'wail': return 'Aim the speaker · click to set it down and blast';
-      case 'kraken': return 'Kraken! LMB to jump-attack';
+      case 'kraken': return 'Undertow! LMB to pounce';
       case 'blower': return `Hold LMB to blow a bubble (${s.def.max - (s.count || 0)} left) · shoot bubbles to blast them`;
       case 'jetpack': return 'Ink Jet! Fire with LMB';
       case 'stamp': return 'LMB to stamp · jump + LMB to slam · RMB to throw';
