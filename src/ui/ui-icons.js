@@ -2,6 +2,7 @@
 // Everything is a markup string (cheap to clone via innerHTML) using currentColor / CSS classes for team ink:
 //   .iw-fa = accent/team A ink, .iw-fb = accent/team B ink (see ui.css).
 import { esc, splatShape, blobPath } from './ui-util.js';
+import { glyphFamily, keyFor } from '../core/padmap.js';
 
 const K = '#15121c';        // outline ink
 const DK = '#2b2735';       // dark plastic
@@ -563,22 +564,74 @@ export function mouseGlyph(which = 'L') {
     <path d="M24 6 Q38.5 6 39.7 24 L24 24 Z" style="fill:${r}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
     <rect x="21.5" y="11" width="5" height="9" rx="2.5" fill="${K}"/></svg></span>`;
 }
-/** Gamepad glyph: 'A' 'B' 'X' 'Y' 'LB' 'RB' 'LT' 'RT' 'LS' 'RS' 'View' 'Start' 'DPad' */
-export function padGlyph(b) {
-  if (PAD_FACE[b]) return `<span class="iw-pad iw-pad--face" style="--pc:${PAD_FACE[b]}">${b}</span>`;
-  if (b === 'LB' || b === 'RB') return `<span class="iw-pad iw-pad--bumper">${b}</span>`;
-  if (b === 'LT' || b === 'RT') return `<span class="iw-pad iw-pad--trigger">${b}</span>`;
-  if (b === 'LS' || b === 'RS') return `<span class="iw-pad iw-pad--stick">${b[0]}</span>`;
-  if (b === 'View') return `<span class="iw-pad iw-pad--sys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="9" y="10" width="10" height="8" rx="1.5" fill="currentColor"/></svg></span>`;
-  if (b === 'Start') return `<span class="iw-pad iw-pad--sys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>`;
-  if (b === 'DPad') return `<span class="iw-pad iw-pad--sys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z" fill="currentColor"/></svg></span>`;
-  return `<span class="iw-pad iw-pad--bumper">${esc(b)}</span>`;
+/** Gamepad glyph for a button POSITION, drawn for the current controller family (src/core/padmap.js glyphFamily()):
+ *  keys 'A' 'B' 'X' 'Y' (bottom / right / left / top face) 'LB' 'RB' 'LT' 'RT' 'LS' 'RS' 'View' 'Start' 'DPad'
+ *  'Up' 'Down' 'Left' 'Right' 'Guide'. Xbox draws letters, PlayStation draws the four shapes and L1/R1/L2/R2, generic
+ *  pads draw a face diamond with the pressed position lit. Every glyph carries data-pb, so refreshPadGlyphs() can
+ *  redraw the ones already on screen when the family changes (a different controller picks up). Original art. */
+export function padGlyph(b, fam = glyphFamily()) {
+  const key = esc(b);
+  const tag = (cls, inner, style = '') => `<span class="iw-pad ${cls}" data-pb="${key}"${style ? ` style="${style}"` : ''}>${inner}</span>`;
+  if (PAD_FACE[b]) {
+    if (fam === 'ps') return tag('iw-pad--face iw-pad--ps', PS_FACE[b], '--pc:#2b2d42');
+    if (fam === 'generic') return tag('iw-pad--face iw-pad--gen', genFace(b), '--pc:#3a3550');
+    return tag('iw-pad--face', b, `--pc:${PAD_FACE[b]}`);
+  }
+  const shoulder = { LB: ['LB', 'L1'], RB: ['RB', 'R1'], LT: ['LT', 'L2'], RT: ['RT', 'R2'] }[b];
+  if (shoulder) return tag(b[1] === 'B' ? 'iw-pad--bumper' : 'iw-pad--trigger', fam === 'xbox' ? shoulder[0] : shoulder[1]);
+  if (b === 'LS' || b === 'RS') return tag('iw-pad--stick', b[0]);
+  if (b === 'View') {
+    if (fam === 'ps') return tag('iw-pad--sys iw-pad--pill', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 V17 M12 5 V19 M16 7 V17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`);
+    if (fam === 'generic') return tag('iw-pad--bumper iw-pad--sel', 'SEL');
+    return tag('iw-pad--sys', `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="9" y="10" width="10" height="8" rx="1.5" fill="currentColor"/></svg>`);
+  }
+  if (b === 'Start') {
+    if (fam === 'generic') return tag('iw-pad--bumper iw-pad--sel', 'START');
+    return tag('iw-pad--sys' + (fam === 'ps' ? ' iw-pad--pill' : ''), `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`);
+  }
+  if (b === 'DPad' || b === 'Up' || b === 'Down' || b === 'Left' || b === 'Right') return tag('iw-pad--sys', dpad(b));
+  if (b === 'Guide') return tag('iw-pad--sys', `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>`);
+  return tag('iw-pad--bumper', key);
 }
+// PlayStation-style face shapes (plain geometry, our own strokes and colours)
+const PS_FACE = {
+  A: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 L17 17 M17 7 L7 17" stroke="#8fb4ff" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  B: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.6" fill="none" stroke="#ff7a85" stroke-width="2.6"/></svg>`,
+  X: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.8" y="6.8" width="10.4" height="10.4" rx="1" fill="none" stroke="#f29ad9" stroke-width="2.5"/></svg>`,
+  Y: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.6 L18.4 16.8 L5.6 16.8 Z" fill="none" stroke="#5fdcc0" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+};
+// generic pad: the four face positions as a diamond, the one meant lit
+function genFace(b) {
+  const pos = { Y: [12, 5.5], X: [5.5, 12], B: [18.5, 12], A: [12, 18.5] };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${Object.entries(pos).map(([k, [x, y]]) => `<circle cx="${x}" cy="${y}" r="${k === b ? 3.9 : 2.5}" fill="${k === b ? '#fff' : 'rgba(255,255,255,.35)'}"/>`).join('')}</svg>`;
+}
+function dpad(b) {
+  const arm = { Up: 'M9 3 H15 V9 H9 Z', Down: 'M9 15 H15 V21 H9 Z', Left: 'M3 9 H9 V15 H3 Z', Right: 'M15 9 H21 V15 H15 Z' }[b];
+  const base = `<path d="M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z" fill="currentColor"${arm ? ' opacity=".35"' : ''}/>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${base}${arm ? `<path d="${arm}" fill="currentColor"/>` : ''}</svg>`;
+}
+/** Glyph for the button a game action is bound to (src/core/padmap.js), e.g. padAction('fire') → RT / R2. */
+export function padAction(action, fam) { return padGlyph(keyFor(action), fam); }
+/** Redraw every pad glyph under `root` for the current family (called when the family or the bindings change).
+ *  Glyphs built with data-pa (an action) follow the remap as well. */
+export function refreshPadGlyphs(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || !root.querySelectorAll) return;
+  for (const el of root.querySelectorAll('[data-pb]')) {
+    const pa = el.dataset.pa;
+    const key = pa ? keyFor(pa) : el.dataset.pb;
+    const html = padGlyph(key);
+    if (pa) el.outerHTML = html.replace('<span ', `<span data-pa="${esc(pa)}" `);
+    else el.outerHTML = html;
+  }
+}
+/** A pad glyph that tracks an action's binding through refreshPadGlyphs(). */
+export function padActionLive(action) { return padAction(action).replace('<span ', `<span data-pa="${esc(action)}" `); }
 /** Renders "Hold [SHIFT] to swim" → text with keycaps. `{A}` renders a gamepad glyph. */
 export function richText(str) {
   return esc(str)
     .replace(/\[([^\]]{1,10})\]/g, (_, k) => (k === 'LMB' ? mouseGlyph('L') : k === 'RMB' ? mouseGlyph('R') : keycap(k)))
-    .replace(/\{([A-Za-z]{1,5})\}/g, (_, k) => padGlyph(k));
+    .replace(/\{([A-Za-z]{1,5})\}/g, (_, k) => padGlyph(k))
+    .replace(/\{@([a-z]{2,10})\}/g, (_, a) => padActionLive(a));   // {@fire}: whatever the action is bound to
 }
 
 // ------------------------------------------------------------------ logo

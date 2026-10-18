@@ -2777,3 +2777,8 @@ circle.iw-ico-cut { fill: var(--cut, #fff); }
 .iw-mode__zone { display: block; width: calc(var(--u) * 8); height: calc(var(--u) * 8); color: #fff; filter: drop-shadow(0 calc(var(--u) * .35) 0 var(--k)); }
 .iw-mode__zone svg { width: 100%; height: 100%; }
 .iw-mode--zones.is-focus .iw-mode__zone { animation: iw-mode-bob 1.2s ease-in-out infinite .25s; }
+
+/* ---- controller-family glyphs (src/ui/ui-icons.js padGlyph) */
+.iw-pad--ps svg, .iw-pad--gen svg { width: 78%; height: 78%; }
+.iw-pad--pill { border-radius: .7em; min-width: 1.5em; }
+.iw-pad--sel { font-size: .62em; letter-spacing: .04em; }
