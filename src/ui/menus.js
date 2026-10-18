@@ -155,10 +155,10 @@ const STAT_LABELS = [['range', 'Range'], ['damage', 'Damage'], ['rate', 'Fire ra
 const KIND_LABEL = { shooter: 'Shooter', roller: 'Roller', charger: 'Charger', blaster: 'Blaster', dualies: 'Dualies', slosher: 'Slosher', splatling: 'Splatling', bucket: 'Bucket', spinner: 'Spinner', twins: 'Pistols', brush: 'Brush' };
 const STAT_ICONS = { range: GLYPHS.target, damage: GLYPHS.bolt, rate: GLYPHS.clock, mobility: GLYPHS.feather, paint: GLYPHS.drop };
 const LOCKER_TABS = [
-  { id: 'kids', label: 'HEROINES', icon: 'users', sections: ['_presets'] },
-  { id: 'hair', label: 'HAIR', icon: 'hair', sections: ['hair', 'hat'] },
-  { id: 'face', label: 'FACE', icon: 'eye', sections: ['eyes', 'brows', 'skin'] },
-  { id: 'outfit', label: 'OUTFIT', icon: 'shirt', sections: ['outfit'] },
+  // the heroine roster (heroines.js): pick one of the 8, then her outfit (Chloe: A / B). The legacy squidkid slots
+  // (tentacles, hats, skin, …) don't change a heroine, so they are no longer offered here.
+  { id: 'kids', label: 'HEROINES', icon: 'users', sections: ['_heroes'] },
+  { id: 'outfit', label: 'OUTFIT', icon: 'shirt', sections: ['_houtfit'] },
 ];
 const MENU_DESC = {
   play: 'Turf War or Zone Control 4 v 4 — or team up with the bots against HULLBREAKER in a Boss Battle',
@@ -1535,7 +1535,7 @@ export class Menus {
     if (g && g.profile) { g.profile.style = clean; try { localStorage.setItem('inkwave.profile', JSON.stringify(g.profile)); } catch (e) { /* private mode */ } }
   }
 
-  // ================================================================ SCREEN: locker (choose + customise your squidkid)
+  // ================================================================ SCREEN: locker (choose your heroine + her outfit)
   /** Catalog slots the locker can edit, built from the live tables in character-style.js (never hard-coded counts). */
   _lockerSlots() {
     const L = LOOK;
@@ -1594,7 +1594,15 @@ export class Menus {
     const resolve = (st) => { try { return LOOK.resolveStyle({ ...st }, 0); } catch (e) { return { ...st }; } };
     const same = (a, b) => { for (const k in a) if (a[k] !== b[k]) return false; for (const k in b) if (a[k] !== b[k]) return false; return true; };
     let style = this._style();
-    const tabs = LOCKER_TABS.map((t) => ({ ...t, sections: t.sections.filter((k) => (k === '_presets' ? presets.length : slots[k] && slots[k].count > 0)) })).filter((t) => t.sections.length);
+    const HEROES = LOOK.HEROINES || [];
+    const heroDef = () => HEROES.find((x) => x.id === style.hero) || HEROES[0];
+    const secOf = (k) => {
+      if (k === '_presets') return { key: '_presets', title: 'CHOOSE YOUR HEROINE', count: presets.length, art: 'portrait', kind: 'bust', cause: 'preset' };
+      if (k === '_heroes') return { key: '_heroes', title: 'CHOOSE YOUR HEROINE', count: HEROES.length, art: 'portrait', kind: 'bust', cause: 'preset', names: HEROES.map((x) => x.name) };
+      if (k === '_houtfit') { const hd = heroDef(); return { key: '_houtfit', title: `${hd.name.toUpperCase()}'S OUTFITS`, count: hd.outfits.length, art: 'portrait', kind: 'body', cause: 'outfit', names: hd.outfits }; }
+      return slots[k];
+    };
+    const tabs = LOCKER_TABS.map((t) => ({ ...t, sections: t.sections.filter((k) => (k === '_presets' ? presets.length : k[0] === '_' ? HEROES.length : slots[k] && slots[k].count > 0)) })).filter((t) => t.sections.length);
     let tabIdx = clamp(this._lockerTab || 0, 0, tabs.length - 1);
     const sc = G.game && G.game.showcase;
     const teamColor = () => (G.teamColors && G.teamColors[0]) || this._accent()[0];
@@ -1644,8 +1652,11 @@ export class Menus {
     let tiles = [];
     let gen = 0;
     const handles = [];
-    const tileStyle = (t) => (t._sec.key === '_presets' ? resolve(presets[t._i].style) : { ...style, [t._sec.key]: t._i });
-    const isOn = (t) => (t._sec.key === '_presets' ? same(resolve(presets[t._i].style), style) : style[t._sec.key] === t._i);
+    const heroStyle = (i) => { const id = HEROES[i].id; return { ...style, hero: id, heroOutfit: id === style.hero ? style.heroOutfit : 0 }; };
+    const tileStyle = (t) => (t._sec.key === '_presets' ? resolve(presets[t._i].style) : t._sec.key === '_heroes' ? heroStyle(t._i)
+      : t._sec.key === '_houtfit' ? { ...style, heroOutfit: t._i } : { ...style, [t._sec.key]: t._i });
+    const isOn = (t) => (t._sec.key === '_presets' ? same(resolve(presets[t._i].style), style) : t._sec.key === '_heroes' ? style.hero === HEROES[t._i].id
+      : t._sec.key === '_houtfit' ? (style.heroOutfit | 0) === t._i : style[t._sec.key] === t._i);
     const optName = (sec, i) => (sec.key === '_presets' ? presets[i].name : (sec.names && sec.names[i]) || `${sec.title[0]}${sec.title.slice(1).toLowerCase()} ${i + 1}`);
     const fallbackArt = (sec, i) => {
       if (sec.art === 'skin') return skinSwatch(LOOK.SKIN_TONES[i]);
@@ -1666,18 +1677,18 @@ export class Menus {
       return t;
     };
     // columns per section so every tab fits the fixed grid area: presets 5 · heads 8 · bodies 6 · swatches 10
-    const cols = (sec) => (sec.key === '_presets' ? 5 : sec.art === 'portrait' ? (sec.kind === 'body' ? 6 : 8) : 10);
+    const cols = (sec) => (sec.key === '_presets' ? 5 : sec.key === '_heroes' ? 4 : sec.key === '_houtfit' ? 4 : sec.art === 'portrait' ? (sec.kind === 'body' ? 6 : 8) : 10);
     const buildTab = (dirSign) => {
       for (const hd of handles.splice(0)) hd && hd.cancel && hd.cancel();
       gridWrap.innerHTML = '';
       tiles = [];
       const tab = tabs[tabIdx];
       for (const k of tab.sections) {
-        const sec = k === '_presets' ? { key: '_presets', title: 'CHOOSE YOUR HEROINE', count: presets.length, art: 'portrait', kind: 'bust', cause: 'preset' } : slots[k];
+        const sec = secOf(k);
         const grid = h('div', { class: `iw-lgrid iw-lgrid--${sec.art === 'portrait' ? sec.kind : 'swatch'}`, style: { '--cols': cols(sec) } });
         for (let i = 0; i < sec.count; i++) { const t = makeTile(sec, i, tiles.length); tiles.push(t); grid.appendChild(t); }
         gridWrap.appendChild(h('section', { class: 'iw-lsec', style: { '--dir': dirSign } },
-          h('div', { class: 'iw-lsec__title' }, h('span', null, sec.title), h('small', null, `${sec.count} ${sec.key === '_presets' ? 'LOOKS' : 'OPTIONS'}`)), grid));
+          h('div', { class: 'iw-lsec__title' }, h('span', null, sec.title), h('small', null, `${sec.count} ${sec.key === '_presets' ? 'LOOKS' : sec.key === '_heroes' ? 'HEROINES' : sec.count === 1 ? 'OUTFIT' : 'OUTFITS'}`)), grid));
       }
       refresh();
       requestPortraits();
@@ -1711,9 +1722,10 @@ export class Menus {
     };
     const showInfo = (t) => {
       const sec = t._sec, i = t._i;
-      infoSub.textContent = sec.key === '_presets' ? 'HEROINE' : sec.title;
+      infoSub.textContent = sec.key === '_presets' ? 'HEROINE' : sec.key === '_heroes' ? HEROES[i].breed.toUpperCase() : sec.key === '_houtfit' ? `${heroDef().name.toUpperCase()} · OUTFIT ${i + 1}` : sec.title;
       infoName.textContent = optName(sec, i);
-      infoText.textContent = sec.key === '_presets' ? (presets[i].blurb || '') : `${i + 1} of ${sec.count}`;
+      infoText.textContent = sec.key === '_presets' ? (presets[i].blurb || '') : sec.key === '_heroes' ? (HEROES[i].blurb || '')
+        : sec.key === '_houtfit' ? (sec.count > 1 ? `${i + 1} of ${sec.count}` : 'Her signature look — more outfits later') : `${i + 1} of ${sec.count}`;
       info.classList.toggle('is-on', isOn(t));
       restartAnim(info, 'is-swap');
     };
@@ -1721,6 +1733,13 @@ export class Menus {
     const renderSheet = () => {
       const rows = [['hair', 'HAIR'], ['hat', 'HAT'], ['eyes', 'EYES'], ['brows', 'BROWS'], ['skin', 'SKIN'], ['outfit', 'OUTFIT']].filter(([k]) => slots[k] && slots[k].count > 0);
       sheet.innerHTML = '';
+      if (HEROES.length) {
+        const hd = heroDef();
+        sheet.appendChild(h('div', { class: 'iw-lsheet__row', html: `<small>HEROINE</small><b>${esc(hd.name)}</b>` }));
+        sheet.appendChild(h('div', { class: 'iw-lsheet__row', html: `<small>BREED</small><b>${esc(hd.breed)}</b>` }));
+        sheet.appendChild(h('div', { class: 'iw-lsheet__row', html: `<small>OUTFIT</small><b>${esc(hd.outfits[(style.heroOutfit | 0) % hd.outfits.length])}</b>` }));
+        return;
+      }
       for (const [k, label] of rows) {
         const sec = slots[k], i = style[k] | 0;
         const dot = sec.art === 'skin' ? `<i class="iw-lsheet__dot" style="background:${LOOK.SKIN_TONES[i]}"></i>`
@@ -1746,6 +1765,7 @@ export class Menus {
     };
     const wear = (t) => {
       if (t._sec.key === '_presets') apply(presets[t._i].style, 'preset', t);
+      else if (t._sec.key === '_heroes' || t._sec.key === '_houtfit') apply(tileStyle(t), t._sec.cause, t);
       else apply({ ...style, [t._sec.key]: t._i }, t._sec.cause, t);
     };
     const randomise = () => {
