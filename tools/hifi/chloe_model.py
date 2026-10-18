@@ -193,10 +193,10 @@ def head_v4(P):
     d = C.head_sdf(P)
     # fuller, rounder back of the skull (low-back mass of the sheet's side view)
     d = C.smin(d, C.ellipsoid(P, (0.0, 1.165, -0.01), (0.15, 0.155, 0.175)), 0.03)
-    # forehead: the front may not pass an ellipse (y, z) centred at (1.17, 0), semi-axes 0.17 (y) and 0.18 (z) above
-    # the brow; under it the plane z = 0.18 (the muzzle is added after this cut)
-    t = np.clip((y - 1.17) / 0.17, 0.0, 0.999)
-    zf = np.maximum(0.18 * np.sqrt(1 - t * t), 0.095)
+    # forehead: the front may not pass an ellipse (y, z) centred at (1.19, 0), semi-axes 0.14 (y) and 0.19 (z) above
+    # the brow; under it the plane z = 0.19 (the muzzle is added after this cut)
+    t = np.clip((y - 1.19) / 0.14, 0.0, 0.999)
+    zf = np.maximum(0.19 * np.sqrt(1 - t * t), 0.095)        # eye height keeps v3's face depth in front of the eyes
     d = C.smax(d, z - zf, 0.03)
     # muzzle: the nose point, and the mouth notch under it to a rounded chin
     d = C.smin(d, C.ellipsoid(P, (0.0, 1.077, 0.147), (0.055, 0.034, 0.064)), 0.03)
