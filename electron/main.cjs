@@ -6,10 +6,15 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
+const MAC = process.platform === 'darwin';
+// command line: --fullscreen / --windowed override the remembered state for this launch (handy for a Steam / desktop
+// shortcut, and for test runs under xvfb)
+const ARGV = process.argv.slice(1);
+const FORCE_FS = ARGV.includes('--fullscreen') ? true : ARGV.includes('--windowed') ? false : null;
 
-// GPU: run WebGL through ANGLE's Metal backend (instead of the deprecated OpenGL one),
-// prefer the discrete GPU on dual-GPU Macs, and never fall back to software rendering.
-app.commandLine.appendSwitch('use-angle', 'metal');
+// GPU: on macOS run WebGL through ANGLE's Metal backend (instead of the deprecated OpenGL one); Windows / Linux keep
+// ANGLE's own default (D3D11 / GL). Prefer the discrete GPU on dual-GPU machines, and ignore the GPU blocklist.
+if (MAC) app.commandLine.appendSwitch('use-angle', 'metal');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 
@@ -35,7 +40,8 @@ function loadState() {
 }
 function saveState(win) {
   try {
-    const s = { fullscreen: win.isFullScreen(), bounds: win.isFullScreen() ? loadState().bounds : win.getNormalBounds() };
+    const fs0 = win.isFullScreen();
+    const s = { fullscreen: fs0, maximized: !fs0 && win.isMaximized(), bounds: fs0 || win.isMaximized() ? loadState().bounds || win.getNormalBounds() : win.getNormalBounds() };
     fs.writeFileSync(stateFile(), JSON.stringify(s));
   } catch { /* non-fatal */ }
 }
@@ -45,17 +51,30 @@ function onScreen(b) {
 
 function createWindow() {
   const state = loadState();
+  if (FORCE_FS !== null) state.fullscreen = FORCE_FS;
   const bounds = onScreen(state.bounds) ? state.bounds : { width: 1440, height: 900 };
+  const icon = MAC ? undefined : [path.join(ROOT, 'build', 'icon.png')].find((f) => fs.existsSync(f));
   const win = new BrowserWindow({
     ...bounds,
     minWidth: 960,
     minHeight: 600,
     title: 'INKWAVE',
     backgroundColor: '#0d1020',
+    // Fullscreen on Windows / Linux is a borderless window covering the display (no exclusive mode, so alt-tab and
+    // overlays behave); on macOS it is the native fullscreen space.
     fullscreen: !!state.fullscreen,
     fullscreenable: true,
-    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
+    autoHideMenuBar: true,          // Windows / Linux: no menu bar over the game (there is no application menu there)
+    show: false,
+    icon,
+    webPreferences: {
+      contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs'),
+      backgroundThrottling: false,  // a game: keep the loop (and the gamepad poll) steady while another window overlaps
+    },
   });
+  if (state.maximized && !state.fullscreen) win.maximize();
+  // Show only once the first frame exists, and take focus: Chromium delivers gamepad input only to the focused window.
+  win.once('ready-to-show', () => { if (win.webContents.isOffscreen()) return; win.show(); win.focus(); });   // botlab: never shown
   win.loadURL('app://inkwave/index.html');
   // Keep any outbound links in the user's browser instead of inside the game window.
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -78,8 +97,9 @@ function createWindow() {
     if (input.type !== 'keyDown') return;
     const k = input.key.toLowerCase();
     // ⌘Q quits from anywhere (menus, a match with the mouse captured, fullscreen), whatever the page does with keys
-    if (process.platform === 'darwin' && input.meta && !input.control && !input.alt && k === 'q') { e.preventDefault(); app.quit(); return; }
-    const hit = k === 'f11' || (input.meta && input.control && k === 'f') || (input.meta && k === 'enter');
+    if (MAC && input.meta && !input.control && !input.alt && k === 'q') { e.preventDefault(); app.quit(); return; }
+    // F11 everywhere · ⌃⌘F / ⌘↩ on macOS · Alt+Enter on Windows / Linux (the PC game convention)
+    const hit = k === 'f11' || (input.meta && input.control && k === 'f') || (input.meta && k === 'enter') || (!MAC && input.alt && k === 'enter');
     if (!hit) return;
     e.preventDefault();
     if (!input.isAutoRepeat) setFs(!want);
@@ -87,6 +107,8 @@ function createWindow() {
   ipcMain.removeAllListeners('fs:set'); ipcMain.removeAllListeners('fs:get');
   ipcMain.on('fs:set', (_e, on) => setFs(on));
   ipcMain.on('fs:get', (e) => { e.returnValue = win.isFullScreen(); });
+  ipcMain.removeAllListeners('app:quit');
+  ipcMain.on('app:quit', () => app.quit());
 
   win.on('resized', () => saveState(win));
   win.on('moved', () => saveState(win));
@@ -117,6 +139,12 @@ async function rangeResponse(file, header) {
 }
 
 function buildMenu() {
+  // Windows / Linux: no menu bar at all (it would sit over the game; F11 / Alt+Enter and the in-game menus cover it).
+  // INKWAVE_DEVTOOLS=1 keeps a minimal one with reload + dev tools for debugging a build.
+  if (!MAC) {
+    Menu.setApplicationMenu(process.env.INKWAVE_DEVTOOLS ? Menu.buildFromTemplate([{ label: 'Debug', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { role: 'togglefullscreen' }] }]) : null);
+    return;
+  }
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' },
     {
@@ -133,7 +161,14 @@ function buildMenu() {
   ]));
 }
 
+// one game window per profile: a second launch focuses the running one instead of starting another (the lock lives in
+// userData, so botlab's per-slot profiles still run side by side)
+const SOLE = app.requestSingleInstanceLock();
+if (!SOLE) app.quit();
+else app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+
 app.whenReady().then(() => {
+  if (!SOLE) return;
   nativeTheme.themeSource = 'dark';
   protocol.handle('app', async (req) => {
     const { pathname } = new URL(req.url);

@@ -168,6 +168,7 @@ const MENU_DESC = {
   settings: 'Controls, video, audio and gameplay options',
   howto: 'The rules in 30 seconds, plus every control',
   credits: 'The squidkids and code behind INKWAVE',
+  quit: 'Close the game',
 };
 
 const pctFmt = (v) => Math.round(v * 100) + '%';
@@ -189,7 +190,7 @@ const SETTINGS_TABS = [
     { key: 'showFps', label: 'Show FPS counter', type: 'toggle', help: 'Displays frames per second in the corner during matches.' },
     { key: 'fpsCap', label: 'Frame rate limit', type: 'seg', options: [[0, 'Max'], [60, '60'], [30, '30']], help: 'Max follows your display (up to 120 Hz on ProMotion Macs). A 60 cap gives steadier pacing and longer battery life.' },
     // desktop app only (the Electron preload provides window.inkwaveNative)
-    ...(typeof window !== 'undefined' && window.inkwaveNative ? [{ key: 'fullscreen', label: 'Fullscreen', type: 'toggle', help: 'Fill the whole display. Also ⌃⌘F or F11.' }] : []),
+    ...(typeof window !== 'undefined' && window.inkwaveNative ? [{ key: 'fullscreen', label: 'Fullscreen', type: 'toggle', help: window.inkwaveNative.platform === 'darwin' ? 'Fill the whole display. Also ⌃⌘F or F11.' : 'Borderless fullscreen on the whole display. Also F11 or Alt+Enter.' }] : []),
   ] },
   { id: 'audio', label: 'Audio', icon: 'speaker', rows: [
     { key: 'master', label: 'Master volume', type: 'slider', min: 0, max: 1, step: 0.05, fmt: pctFmt, help: 'Overall loudness of everything.' },
@@ -965,6 +966,11 @@ export class Menus {
       { id: 'settings', label: 'SETTINGS', icon: GLYPHS.gear, cls: 'iw-btn--menu', accept: () => this._go('settings') },
       { id: 'howto', label: 'HOW TO PLAY', icon: GLYPHS.question, cls: 'iw-btn--menu', accept: () => this._go('howto') },
       { id: 'credits', label: 'CREDITS', icon: GLYPHS.star, cls: 'iw-btn--menu', accept: () => this._go('credits') },
+      // desktop app only: a way out that does not need a keyboard shortcut (a controller has no Alt+F4)
+      ...(typeof window !== 'undefined' && window.inkwaveNative && window.inkwaveNative.quit ? [{ id: 'quit', label: 'QUIT GAME', icon: GLYPHS.exit || GLYPHS.close, cls: 'iw-btn--menu iw-btn--small iw-btn--ghost', accept: () => this._openModal({
+        title: 'QUIT INKWAVE?', text: 'Your settings, look and progress are saved.', danger: true,
+        buttons: [{ label: 'STAY', accept: () => this._closeModal() }, { label: 'QUIT', cls: 'iw-btn--danger', sound: 'ui_confirm', accept: () => safeCall(() => window.inkwaveNative.quit()) }],
+      }) }] : []),
     ];
     const tilts = [-2.2, 1.3, 1.4, -1.1, 1.6, -1.3, 1.1];
     const btns = items.map((it, i) => { const b = this._btn({ ...it, tilt: tilts[i % tilts.length] }); b.classList.add('iw-in', 'iw-in--left'); return b; });
