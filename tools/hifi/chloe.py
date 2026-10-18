@@ -4,12 +4,13 @@ lineup (698 px/m) and the turnaround side view (407 px/m)."""
 import numpy as np
 from sdf import (ellipsoid, sphere, round_cone, chain, box, smin, smax, shell, sstep, plane)
 
-FUR = '#211f19'; INNER = '#4b3d2c'
-CARD = '#f3e1b3'; CARD_RIB = '#e6cf98'
-BLOUSE = '#fbfaf5'; SKIRT = '#f0909f'; SOCK = '#f8f4ea'; SHOE = '#151313'; SOLE = '#2c2826'
-BTN_C = '#d9c18a'; BTN_B = '#dcd7cc'; WHISK = '#2e2a26'; TEAM = 'TEAM'
+# sheet colours as rendered (lab key light, Neutral tone map, lit gain 1.5): fur 29,30,31 · inner ear 67,55,39 · cream 244,226,194
+FUR = '#3b3c3c'; INNER = '#564d44'
+CARD = '#fff1d0'; CARD_RIB = '#eedbb2'
+BLOUSE = '#ffffff'; SKIRT = '#ffa1ab'; SOCK = '#fffffb'; SHOE = '#313132'; SOLE = '#3c3c3d'
+BTN_C = '#d9c18a'; BTN_B = '#dcd7cc'; WHISK = '#111112'; TEAM = 'TEAM'
 
-HEAD_C = np.array([0.0, 1.19, 0.01])
+HEAD_C = np.array([0.0, 1.172, 0.012])
 
 
 def V(*a):
@@ -32,22 +33,24 @@ def frame(up, front):
 
 # ---------------------------------------------------------------------------------------------- head
 def head_sdf(P):
-    d = ellipsoid(P, HEAD_C, (0.2, 0.165, 0.145))
-    for s in (1, -1):   # cheek fluff: the wide, soft lower sides of the face
-        d = smin(d, ellipsoid(P, (0.1 * s, 1.1, 0.03), (0.12, 0.085, 0.102)), 0.05)
-    d = smin(d, ellipsoid(P, (0, 1.045, 0.065), (0.085, 0.05, 0.07)), 0.04)        # chin
-    d = smin(d, ellipsoid(P, (0, 1.083, 0.13), (0.056, 0.036, 0.042)), 0.028)      # muzzle
-    d = smin(d, ellipsoid(P, (0, 1.088, 0.162), (0.014, 0.009, 0.01)), 0.012)      # nose pad
+    # sheet (front): crown 1.345, widest 0.43 at ~1.15, broad flat-ish bottom ~0.99; (side): z −0.18 … +0.18 (+0.20 at
+    # the cheeks), the back of the skull still at −0.15 by y 1.05
+    d = ellipsoid(P, HEAD_C, (0.203, 0.172, 0.178))
+    for s in (1, -1):
+        d = smin(d, ellipsoid(P, (0.1 * s, 1.245, 0.005), (0.103, 0.095, 0.15)), 0.05)   # full upper corners (ear bases)
+        d = smin(d, ellipsoid(P, (0.093 * s, 1.08, 0.055), (0.106, 0.075, 0.13)), 0.05)   # full cheeks, low on the sides
+    d = smin(d, ellipsoid(P, (0, 1.06, 0.012), (0.14, 0.075, 0.14)), 0.05)              # under-jaw / back of the jaw
+    d = smin(d, ellipsoid(P, (0, 1.07, 0.13), (0.06, 0.04, 0.07)), 0.03)                # soft muzzle
     return d
 
 
 # ear frame per side (s = +1 her left)
-EAR_H, EAR_B = 0.175, 0.078
+EAR_H, EAR_B = 0.18, 0.084
 
 
 def ear_frame(s):
-    O = V(0.112 * s, 1.288, 0.004)
-    W, U, N = frame((0.33 * s, 1.0, -0.1), (0.42 * s, 0.0, 1.0))
+    O = V(0.126 * s, 1.27, 0.012)
+    W, U, N = frame((0.22 * s, 1.0, -0.01), (0.62 * s, 0.0, 1.0))   # yawed ~32° so they read from the side too
     if s < 0: W = -W            # W points away from the head on both sides
     return O, W, U, N
 
@@ -63,8 +66,8 @@ def tri2d(u, v, b, h, r):
 def ear_sdf_side(P, s):
     O, W, U, N = ear_frame(s)
     L = local(P, O, W, U, N); u, v, w = L[..., 0], L[..., 1], L[..., 2]
-    d2 = tri2d(u, v, EAR_B, EAR_H, 0.008)
-    t = 0.024 - 0.014 * np.clip(v / EAR_H, 0, 1)
+    d2 = tri2d(u, v, EAR_B, EAR_H - 0.006, 0.014)
+    t = 0.032 - 0.024 * np.clip(v / EAR_H, 0, 1) ** 1.3
     half = np.maximum(EAR_B * (1 - np.clip(v / EAR_H, 0, 1)), 0.012)
     cup = -0.014 * np.clip(1 - (u / half) ** 2, 0, 1) * sstep(0.0, 0.05, v)
     d3 = np.abs(w - cup) - t * 0.5
@@ -75,26 +78,27 @@ def ear_mark(p, s):
     """Inner-ear region (signed distance, + inside) on the front of the ear."""
     O, W, U, N = ear_frame(s)
     L = local(p, O, W, U, N); u, v, w = L[..., 0], L[..., 1], L[..., 2]
-    inner = -tri2d(u, v - 0.03, EAR_B * 0.62, EAR_H * 0.78, 0.0)
+    inner = -tri2d(u, v - 0.028, EAR_B * 0.7, EAR_H * 0.8, 0.0)
     front = w > -0.004
     return np.where(front, inner, -1.0)
 
 
 # ---------------------------------------------------------------------------------------------- torso + clothes
 def torso_core(P, neck=True):
-    d = ellipsoid(P, (0, 0.875, -0.012), (0.106, 0.095, 0.08))
-    d = smin(d, ellipsoid(P, (0, 0.765, -0.006), (0.097, 0.08, 0.077)), 0.04)
-    d = smin(d, ellipsoid(P, (0, 0.705, 0.0), (0.108, 0.05, 0.084)), 0.04)
-    d = smin(d, ellipsoid(P, (0, 0.935, -0.014), (0.13, 0.042, 0.07)), 0.04)
+    # boxy torso (rounded box) + sloped shoulders: sheet cardigan 0.236 wide at the chest, straight sides to the hem
+    x, y = P[..., 0], P[..., 1]
+    d = box(P, (0, 0.79, 0.004), (0.1, 0.15, 0.09), 0.035)
+    d = smin(d, ellipsoid(P, (0, 0.9, 0.0), (0.105, 0.055, 0.085)), 0.03)
+    d = smax(d, (y - 0.955) + 0.3 * np.maximum(np.abs(x) - 0.03, 0), 0.02)   # shoulder slope
     if neck:
-        d = smin(d, round_cone(P, (0, 0.93, -0.01), (0, 1.06, 0.0), 0.052, 0.05), 0.03)
+        d = smin(d, round_cone(P, (0, 0.92, -0.01), (0, 1.03, 0.0), 0.045, 0.042), 0.02)
     return d
 
 
 # sleeve path: the cap sits a little inside the uArm joint (sheet shoulders are narrower than the rig's shoulder)
-ARM = {1: [V(0.132, 0.938, -0.014), V(0.152, 0.84, -0.018), V(0.17, 0.736, -0.022), V(0.179, 0.64, -0.016), V(0.183, 0.578, -0.01)]}
+ARM = {1: [V(0.126, 0.905, -0.012), V(0.15, 0.83, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]}
 ARM[-1] = [p * V(-1, 1, 1) for p in ARM[1]]
-SLEEVE_R = [0.042, 0.046, 0.049, 0.051, 0.045]
+SLEEVE_R = [0.036, 0.035, 0.036, 0.037, 0.039]
 
 
 HEM_Y = 0.676
@@ -134,26 +138,31 @@ def cardigan_sdf(P):
     d = smax(o, -(torso_core(P, neck=False) - 0.005), 0.002)
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     # neck hole + open front: a V that closes at the top button (y 0.80)
-    d = smax(d, -(0.062 - np.hypot(x, z + 0.012)) * (y > 0.9) - 1.0 * (y <= 0.9), 0.004)
-    open_w = 0.008 + 0.075 * sstep(0.8, 0.985, y)
+    d = smax(d, (0.064 - np.hypot(x, (z + 0.0) * 0.9)) * (y > 0.9) - 1.0 * (y <= 0.9), 0.004)
+    open_w = 0.026 + 0.03 * sstep(0.76, 0.97, y)   # open front, near-parallel edges (sheet)
     cut = np.minimum(open_w - np.abs(x), z - 0.02)
     d = smax(d, cut, 0.003)
     return d
 
 
 def blouse_sdf(P):
-    d = torso_core(P, neck=True) - 0.004
-    return smax(d, np.maximum(0.69 - P[..., 1], P[..., 1] - 0.975), 0.003)   # stops under the collar (no turtleneck)
+    d = torso_core(P, neck=False) - 0.006
+    d = smin(d, round_cone(P, (0, 0.92, -0.01), (0, 0.99, -0.004), 0.05, 0.046), 0.02)   # a short, clean neck band
+    d = smax(d, np.maximum(0.712 - P[..., 1], P[..., 1] - 0.99), 0.003)   # tucked into the skirt
+    # button placket: a raised 1.8 cm strip down the centre front
+    pl = smax(d - 0.0022, np.abs(P[..., 0]) - 0.009, 0.0015)
+    return smin(d, smax(pl, -P[..., 2], 0.002), 0.001)
 
 
 def collar_sdf(P):
     d = None
     for s in (1, -1):   # two rounded flaps lying on the cardigan neckline, tips pointing down-out
         # Peter Pan flaps (sheet: ~6.5 cm out from the centre, ~3.5 cm deep), seated on the blouse front
-        O = project_to(lambda Q: torso_core(Q, neck=True) - 0.004, V(0.036 * s, 0.962, 0.07), 0.0035)
-        W, U, N = frame((0.5 * s, 1.0, 0.3), (0.12 * s, -0.3, 1.0))
+        O = project_to(lambda Q: torso_core(Q, neck=False) - 0.006, V(0.036 * s, 0.955, 0.08), 0.004)
+        W, U, N = frame((0.35 * s, 1.0, 0.15), (0.05 * s, 0.3, 1.0))
         L = local(P, O, W, U, N)
-        q = ellipsoid(L, (0, 0, 0), (0.043, 0.03, 0.0045))
+        q = ellipsoid(L, (0, 0, 0), (0.042, 0.03, 0.005))
+        q = smax(q, -(L[..., 0] * s * -1) - 0.036, 0.003)   # the inner tips meet at the centre front
         q = smax(q, -L[..., 1] - 0.012 - 0.6 * np.abs(L[..., 0]) * 0 , 0.002)
         d = q if d is None else np.minimum(d, q)
     return d
@@ -161,28 +170,35 @@ def collar_sdf(P):
 
 def buttons_sdf(P):
     d = None
-    for y, z in ((0.93, 0.07), (0.885, 0.078), (0.84, 0.08)):   # blouse (inside the V)
-        q = ellipsoid(P, (0, y, z), (0.0045, 0.0045, 0.003)); d = q if d is None else np.minimum(d, q)
+    for y in (0.915, 0.872, 0.829, 0.786):   # on the blouse placket (inside the V)
+        z = project_to(lambda Q: torso_core(Q, neck=False) - 0.0085, V(0, y, 0.09), 0.0)[2]
+        q = ellipsoid(P, (0, y, z), (0.0048, 0.0048, 0.0028)); d = q if d is None else np.minimum(d, q)
     return d
 
 
 def card_buttons_sdf(P):
     d = None
-    for y, z in ((0.785, 0.094), (0.728, 0.095)):
-        q = ellipsoid(P, (0.018, y, z), (0.0065, 0.0065, 0.0035)); d = q if d is None else np.minimum(d, q)
+    for y in (0.835, 0.775, 0.715):   # on her left front edge, as drawn
+        z = project_to(lambda Q: torso_core(Q, neck=False) - 0.016, V(0.05, y, 0.12), 0.0)[2]
+        q = ellipsoid(P, (0.05, y, z), (0.0065, 0.0065, 0.0035)); d = q if d is None else np.minimum(d, q)
     return d
 
 
 def skirt_R(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    zc = z / 0.86
+    zc = z / 0.95
     r = np.hypot(x, zc)
     th = np.arctan2(x, zc)
     t = np.clip((0.735 - y) / (0.735 - 0.468), 0, 1)
-    N = 24
-    f = (th / (2 * np.pi) * N) % 1.0
-    pleat = (0.0015 + 0.011 * t ** 1.2) * (f - 0.5) * 2 * (f < 0.86) + (0.0015 + 0.011 * t ** 1.2) * (1 - (f - 0.86) / 0.14 * 2) * (f >= 0.86)
-    R = 0.104 + (0.192 - 0.104) * t ** 0.85 + pleat * 0.5
+    # 14 even box pleats: flat faces, a crisp narrow inverted fold between them, depth growing toward the hem
+    N = 14
+    f = (th / (2 * np.pi) * N + 0.5) % 1.0
+    fold = np.clip(1 - np.abs(f - 0.5) / 0.07, 0, 1) ** 1.5             # 0 on the faces, 1 in the fold
+    face = np.cos((f - 0.5) * 2 * np.pi * 0.0)                            # faces stay flat
+    tf = np.clip((HEM_Y + 0.004 - y) / (HEM_Y + 0.004 - 0.468), 0, 1)   # hidden under the cardigan until its hem
+    R = 0.109 + (0.19 - 0.109) * tf ** 1.1   # waistband just outside the tucked-in blouse
+    R = R / np.maximum(np.cos(((f + 0.5) % 1.0 - 0.5) * 2 * np.pi / N), 0.9)   # flat panel between folds (polygonal)
+    R = R - (0.002 + 0.009 * t) * fold * face
     return r, R, t, th
 
 
@@ -217,13 +233,13 @@ def straps_sdf(P):
 
 
 # ---------------------------------------------------------------------------------------------- lower body
-LEG = {1: [V(0.078, 0.665, 0.0), V(0.08, 0.5, 0.006), V(0.081, 0.347, 0.012), V(0.083, 0.22, 0.002), V(0.084, 0.1, -0.012)]}
+LEG = {1: [V(0.07, 0.668, 0.0), V(0.082, 0.347, 0.008), V(0.084, 0.1, 0.004)]}
 LEG[-1] = [p * V(-1, 1, 1) for p in LEG[1]]
-LEG_R = [0.058, 0.055, 0.046, 0.049, 0.035]
+LEG_R = [0.044, 0.041, 0.036]
 
 
 def leg_sdf(P, s=None):
-    d = ellipsoid(P, (0, 0.635, 0.0), (0.112, 0.07, 0.085))     # seat (under the skirt)
+    d = ellipsoid(P, (0, 0.65, 0.0), (0.088, 0.06, 0.075))     # seat (under the skirt, inside its waist)
     for k in ((1, -1) if s is None else (s,)):
         d = smin(d, chain(P, LEG[k], LEG_R, 0.02), 0.03)
     return smax(d, 0.07 - P[..., 1], 0.004)
@@ -232,33 +248,33 @@ def leg_sdf(P, s=None):
 def sock_sdf(P):
     d = None
     for s in (1, -1):
-        q = chain(P, LEG[s][2:], [r + 0.0045 for r in LEG_R[2:]], 0.02)
-        band = 0.288 - P[..., 1]
-        q = smin(q, chain(P, [V(0.083 * s, 0.255, 0.003), V(0.083 * s, 0.288, 0.004)], [0.0545, 0.0545]), 0.006)
+        q = chain(P, LEG[s][1:], [r + 0.0065 for r in LEG_R[1:]], 0.02)   # clear of the tights' ink hull when the knee bends
+        band = 0.305 - P[..., 1]
+        q = smin(q, chain(P, [V(0.0822 * s, 0.282, 0.0075), V(0.0822 * s, 0.305, 0.0077)], [0.0482, 0.0482]), 0.002)
         q = smax(q, np.maximum(-band, 0.075 - P[..., 1]), 0.002)
         d = q if d is None else np.minimum(d, q)
     return d
 
 
 def shoe_body(P, s):
-    cx = 0.084 * s
-    d = ellipsoid(P, (cx, 0.042, 0.078), (0.047, 0.043, 0.068))
-    d = smin(d, ellipsoid(P, (cx, 0.05, -0.022), (0.041, 0.05, 0.046)), 0.035)
+    cx = 0.086 * s
+    d = ellipsoid(P, (cx, 0.05, 0.08), (0.056, 0.052, 0.075))
+    d = smin(d, ellipsoid(P, (cx, 0.06, -0.02), (0.048, 0.06, 0.05)), 0.035)
     return d
 
 
 def shoe_sdf(P):
     d = None
     for s in (1, -1):
-        cx = 0.084 * s
+        cx = 0.086 * s
         q = shoe_body(P, s)
-        q = smax(q, 0.009 - P[..., 1], 0.003)                                                     # sits on the sole
-        q = smax(q, -ellipsoid(P, (cx, 0.115, -0.006), (0.037, 0.05, 0.046)), 0.006)              # the opening
+        q = smax(q, 0.012 - P[..., 1], 0.003)                                                     # sits on the sole
+        q = smax(q, -ellipsoid(P, (cx, 0.13, 0.0), (0.042, 0.055, 0.05)), 0.006)               # the opening
         # strap over the instep, button on the outside
-        st = smax(np.abs(shoe_body(P, s) + 0.0015) - 0.0035, np.abs(P[..., 2] - 0.022) - 0.007, 0.002)
-        st = smax(st, 0.06 - P[..., 1], 0.003)
+        st = smax(np.abs(shoe_body(P, s) + 0.0015) - 0.004, np.abs(P[..., 2] - 0.03) - 0.008, 0.002)
+        st = smax(st, 0.064 - P[..., 1], 0.003)
         q = np.minimum(q, st)
-        q = np.minimum(q, sphere(P, (cx + 0.042 * s, 0.07, 0.022), 0.0055))
+        q = np.minimum(q, sphere(P, (cx + 0.05 * s, 0.08, 0.03), 0.006))
         d = q if d is None else np.minimum(d, q)
     return d
 
@@ -266,10 +282,10 @@ def shoe_sdf(P):
 def sole_sdf(P):
     d = None
     for s in (1, -1):
-        cx = 0.084 * s
-        o = shoe_body(P * V(1, 0, 1) + V(0, 0.045, 0), s) - 0.003      # footprint of the shoe (+3 mm)
-        q = smax(o, np.abs(P[..., 1] - 0.007) - 0.007, 0.002)
-        q = smin(q, smax(ellipsoid(P, (cx, 0.012, -0.03), (0.036, 0.02, 0.034)), -P[..., 1], 0.002), 0.004)   # little heel
+        cx = 0.086 * s
+        o = shoe_body(P * V(1, 0, 1) + V(0, 0.046, 0), s) - 0.003      # footprint of the shoe (+3 mm)
+        q = smax(o, np.abs(P[..., 1] - 0.0085) - 0.0085, 0.002)
+        q = smin(q, smax(ellipsoid(P, (cx, 0.014, -0.035), (0.042, 0.024, 0.036)), -P[..., 1], 0.002), 0.004)   # heel
         d = q if d is None else np.minimum(d, q)
     return d
 
@@ -277,19 +293,20 @@ def sole_sdf(P):
 def paw_sdf(P):
     d = None
     for s in (1, -1):
-        q = round_cone(P, V(0.183 * s, 0.6, -0.01), V(0.188 * s, 0.53, 0.0), 0.03, 0.033)
-        q = smin(q, ellipsoid(P, (0.19 * s, 0.508, 0.004), (0.033, 0.043, 0.038)), 0.02)
-        q = smin(q, ellipsoid(P, (0.178 * s, 0.522, 0.036), (0.013, 0.019, 0.014)), 0.008)
+        q = round_cone(P, V(0.183 * s, 0.585, -0.01), V(0.186 * s, 0.545, -0.004), 0.03, 0.032)
+        q = smin(q, ellipsoid(P, (0.188 * s, 0.5, 0.0), (0.035, 0.046, 0.039)), 0.025)       # round mitten
+        q = smin(q, ellipsoid(P, (0.174 * s, 0.522, 0.03), (0.014, 0.02, 0.014)), 0.01)       # thumb bump
         d = q if d is None else np.minimum(d, q)
     return d
 
 
-TAIL = [V(0, 0.64, -0.085), V(0.03, 0.52, -0.16), V(0.08, 0.4, -0.21), V(0.14, 0.32, -0.235), V(0.195, 0.33, -0.235), V(0.215, 0.41, -0.22), V(0.2, 0.455, -0.205)]
-TAIL_R = [0.027, 0.023, 0.021, 0.02, 0.02, 0.019, 0.016]
+TAIL = [V(0, 0.625, -0.07), V(0.022, 0.5, -0.115), V(0.08, 0.4, -0.212),   # inside the skirt until its hem, as drawn V(0.165, 0.305, -0.29), V(0.25, 0.285, -0.31),
+        V(0.315, 0.33, -0.315), V(0.34, 0.405, -0.305), V(0.32, 0.46, -0.29)]
+TAIL_R = [0.03, 0.029, 0.028, 0.028, 0.028, 0.027, 0.026, 0.022]
 
 
 def tail_sdf(P):
-    return chain(P, TAIL, TAIL_R, 0.02)
+    return chain(P, TAIL, TAIL_R, 0.035)
 
 
 def bow_local(L, scale=1.0):
@@ -307,10 +324,19 @@ def bow_local(L, scale=1.0):
     return d / 2.4 * scale
 
 
-HBOW_O = V(0.122, 1.31, 0.078)
-HBOW_F = frame((-0.28, 1.0, 0.0), (0.42, 0.3, 1.0))
-TBOW_O = TAIL[3] * 0.62 + TAIL[4] * 0.38 + V(0.0, 0.0, -0.016)
-TBOW_F = frame((0.25, 1.0, 0.0), (0.2, 0.0, -1.0))
+def _grad(f, p, h=1e-4):
+    return nrm([(f((p + e)[None])[0] - f((p - e)[None])[0]) for e in np.eye(3) * h])
+
+
+# head bow: seated on the skull at the left ear base, tangent to it (its inner loop no longer sinks into the head)
+_hb = project_to(head_sdf, V(0.13, 1.33, 0.04), 0.0)
+HBOW_F = frame((-0.3, 1.0, 0.0), (0.3, 0.45, 1.0))           # faces the front (sheet front + side views)
+HBOW_O = _hb + _grad(head_sdf, _hb) * 0.02
+# tail bow: tied on the low point of the curve, facing front, loops across the tail (up-left / down-right as drawn)
+_tb = TAIL[4] * 0.45 + TAIL[5] * 0.55
+_tt = nrm(TAIL[5] - TAIL[4])
+TBOW_O = _tb + V(0, 0, 0.03)
+TBOW_F = frame(_tt, (0.0, 0.0, 1.0))
 
 
 def head_bow_sdf(P):
@@ -320,7 +346,7 @@ def head_bow_sdf(P):
 
 def tail_bow_sdf(P):
     W, U, N = TBOW_F
-    return bow_local(local(P, TBOW_O, W, U, N), 0.85)
+    return bow_local(local(P, TBOW_O, W, U, N), 0.88)
 
 
 # ---------------------------------------------------------------------------------------------- parts
@@ -342,14 +368,17 @@ def paint_ear(p, n):
 
 def paint_cardigan(p, n):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
-    # rib bands: hem (below 0.70) and cuffs (last ~3.4 cm of each sleeve); knit everywhere else
-    cuff = np.zeros(len(p), bool)
+    # rib bands: hem (below 0.70) and cuffs (last ~3.4 cm of each sleeve). pat.y carries a *linear* signed distance to
+    # the band edge (+ inside): it interpolates exactly over the long decimated triangles, and the shader cuts the ribs
+    # there per pixel (a per-vertex on/off amount smeared soft stripes up the flat cardigan panels)
+    sleeve = sleeve_mask(p) | (np.abs(x) > 0.125)
+    dc = np.full(len(p), -1.0)
     for s in (1, -1):
         a, b = ARM[s][-2], ARM[s][-1]; ax = nrm(b - a)
-        cuff |= (((p - b) @ ax) > -0.034) & (np.abs(x) > 0.12)
-    band = cuff | ((y < 0.7) & ~sleeve_mask(p))
-    u = np.where(cuff, np.arctan2(x - np.sign(x) * 0.18, z) * 0.05, np.arctan2(x, z) * 0.11)
-    return {'base': CARD, 'pat': np.stack([u, y, np.where(band, 1.0, 3.0), np.where(band, 0.2, 0.045)], axis=1)}
+        dc = np.where(np.sign(x) == s, ((p - b) @ ax) + 0.034, dc)
+    v = np.where(sleeve, dc, 0.7 - y)
+    u = np.where(sleeve, np.arctan2(x - np.sign(x) * 0.18, z) * 0.05, np.arctan2(x, z) * 0.11)
+    return {'base': CARD, 'pat': np.stack([u, v, np.ones(len(p)), np.full(len(p), 0.32)], axis=1)}
 
 
 def paint_skirt(p, n):
@@ -360,35 +389,35 @@ def paint_skirt(p, n):
 
 def paint_sock(p, n):
     y = p[:, 1]
-    rib = (y > 0.252)
-    return {'base': SOCK, 'pat': np.stack([np.arctan2(p[:, 0] - np.sign(p[:, 0]) * 0.083, p[:, 2]) * 0.055, y, np.where(rib, 1.0, 0.0), np.where(rib, 0.16, 0.0)], axis=1)}
+    return {'base': SOCK}
 
 
 def paint_shoe(p, n):
-    return {'base': SHOE}
+    n_ = len(p)   # pattern 7: patent leather — one small hard highlight
+    return {'base': SHOE, 'pat': np.stack([np.zeros(n_), np.zeros(n_), np.full(n_, 7.0), np.ones(n_)], axis=1)}
 
 
 PARTS = [
     # name, sdf, (lo, hi), step, target tris (hero), paint, weights, line
-    dict(name='head', sdf=head_sdf, lo=(-0.26, 0.94, -0.18), hi=(0.26, 1.39, 0.22), step=0.0022, tris=6000, paint=flat(FUR), wt='head', face=True),
-    dict(name='earL', sdf=lambda P: ear_sdf_side(P, 1), lo=(0.0, 1.22, -0.1), hi=(0.27, 1.49, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earL'),
-    dict(name='earR', sdf=lambda P: ear_sdf_side(P, -1), lo=(-0.27, 1.22, -0.1), hi=(0.0, 1.49, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earR'),
-    dict(name='hbow', sdf=head_bow_sdf, lo=(-0.02, 1.2, -0.04), hi=(0.27, 1.43, 0.18), step=0.0014, tris=1600, paint=flat('#ffffff', True), wt='head'),
-    dict(name='blouse', sdf=blouse_sdf, lo=(-0.16, 0.66, -0.12), hi=(0.16, 1.08, 0.12), step=0.0025, tris=1600, paint=flat(BLOUSE), wt='torso'),
-    dict(name='collar', sdf=collar_sdf, lo=(-0.09, 0.92, 0.03), hi=(0.09, 1.0, 0.1), step=0.0011, tris=800, paint=flat(BLOUSE), wt='chest'),
-    dict(name='bbtn', sdf=buttons_sdf, lo=(-0.01, 0.82, 0.06), hi=(0.01, 0.94, 0.09), step=0.0008, tris=150, paint=flat(BTN_B), wt='torso', line=False),
+    dict(name='head', sdf=head_sdf, lo=(-0.26, 0.94, -0.21), hi=(0.26, 1.38, 0.22), step=0.0022, tris=6000, paint=flat(FUR), wt='head', face=True),
+    dict(name='earL', sdf=lambda P: ear_sdf_side(P, 1), lo=(0.02, 1.2, -0.1), hi=(0.29, 1.5, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earL'),
+    dict(name='earR', sdf=lambda P: ear_sdf_side(P, -1), lo=(-0.29, 1.2, -0.1), hi=(-0.02, 1.5, 0.1), step=0.0014, tris=1100, paint=paint_ear, wt='earR'),
+    dict(name='hbow', sdf=head_bow_sdf, lo=(0.0, 1.2, -0.05), hi=(0.3, 1.44, 0.18), step=0.0014, tris=1600, paint=flat('#ffffff', True), wt='head'),
+    dict(name='blouse', sdf=blouse_sdf, lo=(-0.16, 0.66, -0.12), hi=(0.16, 1.01, 0.12), step=0.0025, tris=1600, paint=flat(BLOUSE), wt='torso'),
+    dict(name='collar', sdf=collar_sdf, lo=(-0.1, 0.9, 0.02), hi=(0.1, 1.01, 0.13), step=0.0011, tris=800, paint=flat(BLOUSE), wt='chest'),
+    dict(name='bbtn', sdf=buttons_sdf, lo=(-0.01, 0.77, 0.05), hi=(0.01, 0.93, 0.11), step=0.0008, tris=150, paint=flat(BTN_B), wt='torso', line=False),
     dict(name='cardigan', sdf=cardigan_sdf, lo=(-0.17, 0.64, -0.13), hi=(0.17, 1.02, 0.13), step=0.0018, tris=4600, paint=paint_cardigan, wt='cardigan'),
     dict(name='sleeves', sdf=sleeve_shell_sdf, lo=(-0.26, 0.53, -0.09), hi=(0.26, 1.0, 0.07), step=0.0018, tris=3200, paint=paint_cardigan, wt='sleeves'),
-    dict(name='cbtn', sdf=card_buttons_sdf, lo=(0.0, 0.71, 0.08), hi=(0.03, 0.8, 0.105), step=0.0008, tris=160, paint=flat(BTN_C), wt='torso', line=False),
+    dict(name='cbtn', sdf=card_buttons_sdf, lo=(0.02, 0.69, 0.06), hi=(0.08, 0.86, 0.15), step=0.0008, tris=160, paint=flat(BTN_C), wt='torso', line=False),
     dict(name='straps', sdf=straps_sdf, lo=(-0.13, 0.78, -0.14), hi=(0.13, 1.02, 0.12), step=0.0014, tris=1400, paint=flat('#ffffff', True), wt='straps'),
     dict(name='skirt', sdf=skirt_sdf, lo=(-0.23, 0.45, -0.2), hi=(0.23, 0.75, 0.2), step=0.0016, tris=5500, paint=paint_skirt, wt='skirt'),
     dict(name='legs', sdf=leg_sdf, lo=(-0.16, 0.06, -0.1), hi=(0.16, 0.72, 0.1), step=0.0025, tris=2400, paint=flat(FUR), wt='legs'),
-    dict(name='socks', sdf=sock_sdf, lo=(-0.15, 0.06, -0.08), hi=(0.15, 0.3, 0.08), step=0.0018, tris=2200, paint=paint_sock, wt='legs'),
-    dict(name='shoes', sdf=shoe_sdf, lo=(-0.15, 0.0, -0.09), hi=(0.15, 0.13, 0.17), step=0.0016, tris=2600, paint=paint_shoe, wt='feet'),
-    dict(name='soles', sdf=sole_sdf, lo=(-0.15, -0.004, -0.09), hi=(0.15, 0.03, 0.17), step=0.0016, tris=900, paint=flat(SOLE), wt='feet'),
-    dict(name='paws', sdf=paw_sdf, lo=(-0.24, 0.44, -0.06), hi=(0.24, 0.62, 0.07), step=0.0016, tris=1600, paint=flat(FUR), wt='paws'),
-    dict(name='tail', sdf=tail_sdf, lo=(-0.05, 0.27, -0.28), hi=(0.26, 0.68, -0.04), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
-    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.06, 0.24, -0.32), hi=(0.27, 0.42, -0.17), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
+    dict(name='socks', sdf=sock_sdf, lo=(-0.15, 0.06, -0.08), hi=(0.15, 0.32, 0.08), step=0.0018, tris=2200, paint=paint_sock, wt='legs'),
+    dict(name='shoes', sdf=shoe_sdf, lo=(-0.16, 0.0, -0.1), hi=(0.16, 0.14, 0.2), step=0.0016, tris=2600, paint=paint_shoe, wt='feet'),
+    dict(name='soles', sdf=sole_sdf, lo=(-0.16, -0.004, -0.1), hi=(0.16, 0.04, 0.2), step=0.0016, tris=900, paint=flat(SOLE), wt='feet'),
+    dict(name='paws', sdf=paw_sdf, lo=(-0.25, 0.43, -0.06), hi=(0.25, 0.62, 0.07), step=0.0016, tris=1600, paint=flat(FUR), wt='paws'),
+    dict(name='tail', sdf=tail_sdf, lo=(-0.05, 0.24, -0.36), hi=(0.39, 0.68, -0.04), step=0.002, tris=1600, paint=flat(FUR), wt='tail'),
+    dict(name='tbow', sdf=tail_bow_sdf, lo=(0.14, 0.18, -0.4), hi=(0.42, 0.44, -0.2), step=0.0012, tris=1500, paint=flat('#ffffff', True), wt='tailbow'),
 ]
 
 

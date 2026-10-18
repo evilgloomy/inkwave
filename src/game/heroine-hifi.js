@@ -15,10 +15,11 @@ const BASE = new URL('../../assets/characters/', import.meta.url).href;
 const _geo = new Map();     // `${hero}|${outfit}|hero|game` → { body, line, face }
 let _loading = null;
 
-// parts shaded as head (flat face light, drawn terminator) — heroine-mats.js reads aEye.x
-const HEAD_PARTS = /^(head|ear[LR]|hbow|whiskers)/;
+// parts shaded as head (flat face light, drawn terminator, no cast shadow) — heroine-mats.js reads aEye.x. The blouse,
+// collar and its buttons sit under the chin: the sheets keep them clean white, not in the head's cast shadow
+const HEAD_PARTS = /^(head|ear[LR]|hbow|whiskers|blouse|collar|bbtn)/;
 // ink line width per part (× the global width): thin on the knife pleats so the hull never shows in the valleys
-const LINE_K = [[/^skirt/, 0.55], [/^(straps|collar|socks)/, 0.8], [/^whiskers/, 0], [/^(hbow|tbow)/, 0.85]];
+const LINE_K = [[/^whiskers/, 0]];   // even weight everywhere, as inked on the sheets
 const lineK = (n) => { for (const [re, k] of LINE_K) if (re.test(n)) return k; return 1; };
 
 /** Hi-fi geometry for a heroine / outfit / LOD tier, or null (not authored, not loaded yet, or far tier). */
@@ -86,14 +87,19 @@ function convert(gltf, hero, outfit, tier) {
   });
   // procedural tank (caps, rails, nozzle, back plate) — straps are modelled in the GLB
   const T = heroTankGeo(hero, outfit, tier);
-  appendGeo(body, T.body, true);
+  appendGeo(body, T.body, true, TANK_OFFSET[hero]);
   return { ...finish(body, T, hero), face, tris: body.idx.length / 3 };
 }
 
-function appendGeo(B, g, line) {
+// the sheets carry the tank lower on the back than the shared rig's tank bone (mesh offset only; the bone, and so the
+// ink-level / spray anchors, stay put)
+const TANK_OFFSET = { chloe: [0, -0.1, 0.02] };
+/** Tank mesh offset (kid space) of a heroine's hi-fi tiers — character.js moves the glass + ink fill with it. */
+export const tankOffset = (hero) => TANK_OFFSET[hero] || null;
+function appendGeo(B, g, line, o = [0, 0, 0]) {
   const A = g.attributes, off = B.n, cnt = A.position.count;
   for (let i = 0; i < cnt; i++) {
-    B.pos.push(A.position.getX(i), A.position.getY(i), A.position.getZ(i));
+    B.pos.push(A.position.getX(i) + o[0], A.position.getY(i) + o[1], A.position.getZ(i) + o[2]);
     B.nrm.push(A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i));
     B.base.push(A.aBase.getX(i), A.aBase.getY(i), A.aBase.getZ(i));
     B.mark.push(A.aMark.getX(i), A.aMark.getY(i), A.aMark.getZ(i), A.aMark.getW(i));
@@ -140,9 +146,9 @@ function finish(B) {
   // cream, deep rose on pink, near-black on fur); team-coloured parts get a darkened team tint in the shader (w = 1)
   const lc = new Float32Array(B.n * 4);
   for (let i = 0; i < B.n; i++) {
+    // near-black on fur, a dark brown on cream / white cloth, a dark rose-brown on pink (linear rgb)
     const r = B.base[i * 3], gg = B.base[i * 3 + 1], b = B.base[i * 3 + 2];
-    const t = 0.16;
-    lc[i * 4] = 0.0045 + r * t * 0.6; lc[i * 4 + 1] = 0.0035 + gg * t * 0.45; lc[i * 4 + 2] = 0.0028 + b * t * 0.4;
+    lc[i * 4] = 0.003 + r * 0.026; lc[i * 4 + 1] = 0.0028 + gg * 0.017; lc[i * 4 + 2] = 0.0026 + b * 0.011;
     lc[i * 4 + 3] = Math.max(B.lw[i], 1e-3) * (B.team[i * 3] > 0.5 ? -1 : 1);
   }
   const l = new THREE.BufferGeometry();

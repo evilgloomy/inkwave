@@ -30,7 +30,7 @@ import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLa
 import { heroOf, heroOutfitOf } from './heroines.js';
 import { getHeroineGeo, heroRest, HERO_LOOK } from './heroine-geo.js';
 import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMaterial, makeHifiLineMaterial, makeHifiFaceMaterial } from './heroine-mats.js';
-import { HIFI, getHifiGeo } from './heroine-hifi.js';
+import { HIFI, getHifiGeo, tankOffset } from './heroine-hifi.js';
 import { getFaceAtlas } from './heroine-face.js';
 import { TAIL_N } from './character-geo.js';
 import { TIERS, T_HERO, T_GAME, T_FAR, LOD_QUALITY, KID_H, FADE_S, pickTier, ditherMaterial, farGeometry } from './character-lod.js';
@@ -813,7 +813,7 @@ export class Character {
     const glass = new THREE.Mesh(T.glass, getGlassMaterial()); glass.renderOrder = 2;
     const fill = new THREE.Mesh(T.fill, this.mats.fill); fill.position.y = T.fillBottom; fill.castShadow = false;
     g.add(fill); g.add(glass);
-    this.tank = { group: g, glass, fill, h: T.fillHeight, bottom: T.fillBottom, tilt: T.tilt };
+    this.tank = { group: g, glass, fill, h: T.fillHeight, bottom: T.fillBottom, tilt: T.tilt, pos0: g.position.clone() };
   }
 
   _buildSquid() {
@@ -1030,6 +1030,9 @@ export class Character {
     }
     if (T && T.glass && T.fill) { this.tank.glass.geometry = T.glass; this.tank.fill.geometry = T.fill; }
     this.tank.glass.visible = t !== T_FAR;   // a 14 %-opaque shell on a 60 px kid: the ink fill alone reads the same
+    // hi-fi tiers carry the tank where their sheet draws it (heroine-hifi.js tankOffset); glass + fill follow
+    const to = this.hero && this.mats.hifi && getHifiGeo(this.hero, this.heroOutfit, TIERS[t]) ? tankOffset(this.hero) : null;
+    this.tank.group.position.copy(this.tank.pos0); if (to) this.tank.group.position.add(_v1.set(to[0], to[1], to[2]));
   }
 
   /** Projected screen height (CSS px) of the kid for the camera it is seen through (game camera in a match, else the

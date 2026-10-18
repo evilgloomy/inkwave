@@ -140,7 +140,7 @@ def weights(kind, P):
     if kind == 'skirt':
         t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1)
         side = S.sstep(-0.06, 0.06, x)
-        a = 0.6 * t ** 1.2   # the hem follows the thighs enough that a stride never pokes the leg through
+        a = 0.75 * t ** 1.1   # the hem follows the thighs enough that a stride never pokes the leg through
         return ['hips', 'thighL', 'thighR'], np.stack([1 - a, a * side, a * (1 - side)], axis=1)
     if kind == 'legs':
         return idw(P, ['hips', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'], 7)
@@ -151,7 +151,7 @@ def weights(kind, P):
     if kind == 'tail':
         return idw(P, ['hips'] + [f'tail{i}' for i in range(6)], 6)
     if kind == 'tailbow':
-        return idw(P, ['tail3', 'tail4'], 4)
+        return idw(P, ['tail4', 'tail5'], 4)
     raise ValueError(kind)
 
 

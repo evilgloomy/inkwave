@@ -11,15 +11,15 @@ const X0 = -0.2, Y1 = 1.2, CW = 1024, CH = 512, PPM = CW / 0.4;
 /** Per-heroine face design (metres, kid space; her left eye = +x, mirrored for the right). */
 export const FACE_SPEC = {
   chloe: {
-    eye: { x: 0.103, y: 1.131, rx: 0.05, ry: 0.0535 },
+    eye: { x: 0.112, y: 1.121, rx: 0.056, ry: 0.06 },
     iris: ['#c98a1c', '#f2c14e'], irisRing: '#a86b12', irisLite: '#f9d77c',
-    pupil: { dx: -0.007, dy: -0.002, rx: 0.0235, ry: 0.036, c: '#0b0907' },
-    hl: [{ dx: -0.014, dy: 0.02, r: 0.011 }, { dx: 0.017, dy: -0.021, r: 0.0048 }],
-    rim: '#0d0b08', rimW: 0.0034, lidW: 0.0075, lashes: 2,
+    pupil: { dx: -0.008, dy: -0.002, rx: 0.026, ry: 0.04, c: '#060606' },
+    hl: [{ dx: -0.016, dy: 0.022, r: 0.0125 }, { dx: 0.019, dy: -0.024, r: 0.0052 }],
+    rim: '#070707', rimW: 0.0036, lidW: 0.008, lashes: 2,
     closed: '#d9a33a', closedW: 0.0042,
-    nose: { y: 1.077, w: 0.024, h: 0.016, c: '#0d0b09', lite: '#3a332b' },
-    mouth: { y: 1.058, w: 0.042, c: '#0b0a08', lw: 0.0028 },
-    blush: { x: 0.146, y: 1.07, rx: 0.029, ry: 0.016, c: '#f08d9b', hatch: '#d86476' },
+    nose: { y: 1.074, w: 0.027, h: 0.018, c: '#040404', lite: '#55555a' },
+    mouth: { y: 1.053, w: 0.044, c: '#030303', lw: 0.0032, lite: 'rgba(120,120,128,0.55)' },
+    blush: { x: 0.152, y: 1.064, rx: 0.03, ry: 0.0165, c: '#f08d9b', hatch: '#d86476' },
   },
 };
 
@@ -98,6 +98,7 @@ export function getFaceAtlas(hero) {
     g.beginPath(); g.moveTo(px(-M.w / 2), py(M.y + 0.005));
     g.quadraticCurveTo(px(-M.w / 4), py(M.y - 0.012), px(0), py(M.y + 0.004));
     g.quadraticCurveTo(px(M.w / 4), py(M.y - 0.012), px(M.w / 2), py(M.y + 0.005));
+    if (M.lite) { g.lineWidth = m(M.lw * 2.1); g.strokeStyle = M.lite; g.stroke(); }
     g.lineWidth = m(M.lw); g.strokeStyle = M.c; g.stroke();
   });
   // 6 nose + open mouth (cheer, hurt, splat)

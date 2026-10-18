@@ -162,37 +162,45 @@ export function makeLineMaterial(u, far = false) {
 
 // ================================================================================================ hi-fi heroines
 // (heroine-hifi.js meshes). Same paint attributes + aPat (u, v, pattern id, amplitude) for fabric patterns drawn per
-// pixel, a 3-step cel ramp (lit / soft shadow / core shadow) with a soft cream rim, and heads flagged by aEye.x (flat
-// face light, one drawn terminator).
+// pixel as crisp lines, a flat 2-tone cel (base + one cool shadow tone, hard terminator, no rim / specular except
+// patent shoes), and heads flagged by aEye.x (flat face light, one drawn terminator).
 const HVPARS = VPARS + 'attribute vec4 aPat; varying vec4 vPat;\n';
 const HVBEGIN = VBEGIN + 'vPat = aPat;\n';
 const HFPARS = FPARS + /* glsl */`
 varying vec4 vPat;
-float iwAA(float x, float w) { return clamp(x / max(w, 1e-5) + 0.5, 0.0, 1.0); }
-// fabric patterns: 1 rib knit (vertical grooves), 3 fine stocking-stitch knit, 2 plaid (two-colour tartan over the
-// base), 4 corduroy wales, 5 tabby stripes. u, v in metres along the surface.
+// fabric patterns (vPat: u, v in metres along the surface, id, amount). Drawn as crisp thin ink-ish lines like the
+// sheets, never as soft texture: 1 rib (hem bands, cuffs), 2 plaid, 4 corduroy wales, 5 tabby stripes.
+// 6 = trim band (FCOLOR), 7 = patent leather highlight (FOPAQUE).
+float iwLines(float q, float period, float width) {
+  float x = q / period; float s = abs(fract(x) - 0.5) * 2.0;           // 1 at the line centre
+  float w = max(fwidth(x) * 2.0, 1e-3);
+  float k = 1.0 - smoothstep(1.0 - width - w, 1.0 - width + w, 1.0 - s);
+  return k * (1.0 - smoothstep(0.25, 0.6, w));                         // fade when the lines would alias
+}
 float iwPattern(vec4 P) {
-  float id = P.z; if (id < 0.5) return 0.0;
+  float id = P.z; if (id < 0.5 || id > 5.5) return 0.0;
   vec2 q = P.xy;
-  if (id < 1.5) { float p = 0.0062; float s = abs(fract(q.x / p) - 0.5) * 2.0; float w = max(fwidth(q.x / p) * 2.0, 1e-3); return smoothstep(0.62 - w, 0.62 + w, s) * (1.0 - smoothstep(0.35, 0.9, w)); }
-  if (id < 2.5) { float a = abs(fract(q.x / 0.04) - 0.5), b = abs(fract(q.y / 0.04) - 0.5); float w = max(fwidth(q.x / 0.04) + fwidth(q.y / 0.04), 1e-3);
-    float l = max(1.0 - smoothstep(0.06 - w, 0.06 + w, a), 1.0 - smoothstep(0.06 - w, 0.06 + w, b)) * 0.6 + max(1.0 - smoothstep(0.16, 0.17 + w, a), 1.0 - smoothstep(0.16, 0.17 + w, b)) * 0.4; return l; }
-  if (id < 3.5) { vec2 c = vec2(q.x / 0.0042, q.y / 0.0052); float v = abs(fract(c.x) - 0.5) * 2.0; float chev = fract(c.y + v * 0.5);
-    float w = max(fwidth(c.y) * 1.5, 1e-3); return (smoothstep(0.75 - w, 0.75 + w, chev)) * (1.0 - smoothstep(0.3, 0.8, w)) * 0.8 + smoothstep(0.85, 1.0, v) * 0.2; }
-  if (id > 5.5) return 0.0;
-  if (id < 4.5) { float p = 0.0045; float s = abs(fract(q.x / p) - 0.5) * 2.0; float w = max(fwidth(q.x / p) * 2.0, 1e-3); return smoothstep(0.55 - w, 0.55 + w, s) * (1.0 - smoothstep(0.35, 0.9, w)); }
-  float p = 0.03; float s = sin(q.y / p * 6.2832 + sin(q.x * 40.0) * 0.8); return smoothstep(0.35, 0.5, s);
+  // rib: P.y = signed distance to the rib band's edge (+ inside), cut per pixel
+  if (id < 1.5) return iwLines(q.x, 0.0105, 0.16) * clamp(q.y / max(fwidth(q.y), 1e-5) + 0.5, 0.0, 1.0);
+  if (id < 2.5) return max(iwLines(q.x, 0.04, 0.12), iwLines(q.y, 0.04, 0.12)) * 0.7 + max(iwLines(q.x + 0.02, 0.04, 0.05), iwLines(q.y + 0.02, 0.04, 0.05)) * 0.3;
+  if (id < 4.5) return iwLines(q.x, 0.0065, 0.22);
+  return smoothstep(0.35, 0.5, sin(q.y / 0.03 * 6.2832 + sin(q.x * 40.0) * 0.8));
 }
 `;
 const HFCOLOR = FCOLOR.replace('if (vEye.z > 0.5) {', 'if (false) {')
   .replace('if (vTeamF.z > 0.5) {', `if (vPat.z > 5.5 && vPat.z < 6.5) {   // trim band from the bind-pose height: straight + crisp at any density
     float bd = vPat.y - abs(vBindP.y - vPat.x); c = mix(base, mk, clamp(bd / max(fwidth(vBindP.y), 1e-5) + 0.5, 0.0, 1.0));
   }
-  if (false) {`).replace('// hurt: enemy ink blots', `
-  { float pt = iwPattern(vPat); c *= 1.0 - pt * vPat.w; }
+  if (false) {`)
+  .replace('// hurt: enemy ink blots', `
+  // pattern lines are a darker, browner version of the cloth (the sheets' inner-line colour)
+  { float pt = iwPattern(vPat) * vPat.w; c = mix(c, c * vec3(0.55, 0.47, 0.4), pt); }
   // hurt: enemy ink blots`);
 const HFOPAQUE = /* glsl */`
 {
+  // fully flat cel, as on the sheets: one base tone + one shadow tone per material, a hard terminator, no rim, no
+  // specular. iwRef = light a surface gets facing every light; each pixel snaps lit / shadow from the ratio of what it
+  // really receives (incl. cast shadows) to that reference. Heads use one drawn terminator from the face normal.
   vec3 iwRef = ambientLightColor;
   #if NUM_DIR_LIGHTS > 0
   for (int i = 0; i < NUM_DIR_LIGHTS; i++) iwRef += directionalLights[i].color;
@@ -203,31 +211,31 @@ const HFOPAQUE = /* glsl */`
   iwRef *= RECIPROCAL_PI * 0.85;
   float iwRefL = max(iwLum(iwRef), 1e-3);
   float iwR = iwLum(outgoingLight) / (iwRefL * max(iwLum(diffuseColor.rgb), 0.02));
-  float iwW = clamp(fwidth(iwR), 0.01, 0.06);
-  // 3-step cel ramp: lit · soft shadow (terminator / cast shadow) · core shadow (deep occlusion, under the skirt)
+  float iwW = clamp(fwidth(iwR) * 0.5, 0.004, 0.03);
   float iwLit = smoothstep(0.5 - iwW, 0.5 + iwW, iwR);
-  float iwCore = 1.0 - smoothstep(0.2 - iwW, 0.2 + iwW, iwR);
-  float iwHead = vEye.x;
+  // every hi-fi part takes the one drawn terminator (as inked): soft PCF cast-shadow patches read as blotches on the
+  // flat sheet look, so the shadow maps no longer break the cel (aEye.x stays for the procedural tiers' heads)
+  float iwHead = 1.0;
   #if NUM_DIR_LIGHTS > 0
   float iwNdl = dot(normal, directionalLights[0].direction);
-  float iwNw = max(fwidth(iwNdl), 0.01);
+  float iwNw = max(fwidth(iwNdl) * 0.5, 0.004);
   iwLit = mix(iwLit, smoothstep(-0.15 - iwNw, -0.15 + iwNw, iwNdl), iwHead);
-  iwCore *= 1.0 - iwHead;
   #endif
-  float iwTone = mix(mix(0.76, 1.0, iwLit), 0.6, iwCore);
-  // lit fabric lands near the sheet colours under the stage key (the procedural kit sits ~25 % darker)
-  // half the light's tint: the stage colour still reads (dusk, neon) but cream stays cream, as on the sheets
-  vec3 iwFlat = diffuseColor.rgb * mix(vec3(iwRefL), iwRef, 0.5) * iwTone * 1.32;
-  // shadow side picks up a touch of cool bounce, like the sheets' slightly violet shade
-  iwFlat = mix(iwFlat, iwFlat * vec3(0.94, 0.95, 1.06), (1.0 - iwLit) * 0.6);
-  outgoingLight = mix(outgoingLight, iwFlat, mix(0.94, 1.0, iwHead));
-  // soft cream rim on the lit side + a thin cool one on the shadow side (separates the dark fur from dark ink / stages)
-  vec3 iwV = normalize(vViewPosition);
-  float iwF = 1.0 - clamp(dot(normal, iwV), 0.0, 1.0);
-  float iwRim = smoothstep(0.66, 0.86, iwF) * uRimC.w;
-  // dark fur gets only a faint sheen (the sheets keep black fur flat), light fabrics a soft cream edge
-  float iwDark = 1.0 - smoothstep(0.02, 0.2, iwLum(diffuseColor.rgb));
-  outgoingLight = mix(outgoingLight, uRimC.rgb * max(diffuseColor.rgb, vec3(0.2)) * 1.15 * iwRefL, iwRim * mix(0.22, 0.45, iwLit) * mix(1.0, 0.45, iwDark));
+  // half the light's tint: the stage colour still reads (dusk, neon) but cream stays cream, as on the sheets;
+  // lit fabric lands on the sheet colours under the stage key (tools/hifi/chloe.py colours are solved for it)
+  vec3 iwL = mix(vec3(iwRefL), iwRef, 0.5) * 1.5;
+  // the shadow tone: one step darker and cool (dark fur → cool dark grey, cream → a soft greyed cream)
+  vec3 iwShadow = diffuseColor.rgb * iwL * vec3(0.66, 0.68, 0.76);
+  outgoingLight = mix(iwShadow, diffuseColor.rgb * iwL, iwLit);
+  // patent leather (pattern 7): one small hard highlight, nothing else is glossy
+  if (vPat.z > 6.5) {
+    vec3 iwV = normalize(vViewPosition);
+    #if NUM_DIR_LIGHTS > 0
+    vec3 iwH = normalize(directionalLights[0].direction + iwV);
+    float iwS = dot(normal, iwH); float iwSw = max(fwidth(iwS), 0.002);
+    outgoingLight = mix(outgoingLight, vec3(0.78) * iwRefL * 1.3, smoothstep(0.985 - iwSw, 0.985 + iwSw, iwS) * vPat.w);
+    #endif
+  }
   outgoingLight += uFlash;
 }
 `;
