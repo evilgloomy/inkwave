@@ -8,7 +8,11 @@
     "start": "electron .",
     "serve": "node tools/py.mjs tools/serve.py",
     "check": "node tools/check-syntax.mjs",
-    "package": "electron-packager . INKWAVE --platform=darwin --arch=arm64,x64 --icon=build/icon.icns --app-bundle-id=local.inkwave.game --app-category-type=public.app-category.action-games --extend-info=build/extend-info.plist --darwin-dark-mode-support --asar.unpackDir=songs --out=dist --overwrite --ignore='^/(dist|build|node_modules|docs|tools|server|\\.botlab)(/|$)' --ignore='\\.DS_Store$'",
+    "package": "electron-packager . INKWAVE --platform=darwin --arch=arm64,x64 --icon=build/icon.icns --app-bundle-id=local.inkwave.game --app-category-type=public.app-category.action-games --extend-info=build/extend-info.plist --darwin-dark-mode-support --asar.unpackDir=songs --out=dist --overwrite --ignore='^/(dist|build|node_modules|docs|tools|server|\\.botlab|shots|concepts|skins|asset-kit|stages_new)(/|$)' --ignore='\\.(zip|DS_Store)$' --ignore='^/CUSTOMISATION_REPORT\\.md$'",
+    "package:mac": "npm run -s prepackage && electron-packager . INKWAVE --platform=darwin --arch=arm64,x64 --icon=build/icon.icns --app-bundle-id=local.inkwave.game --app-category-type=public.app-category.action-games --extend-info=build/extend-info.plist --darwin-dark-mode-support --asar.unpackDir=songs --out=dist/desktop --overwrite --ignore='^/(dist|build|node_modules|docs|tools|server|\\.botlab|shots|concepts|skins|asset-kit|stages_new)(/|$)' --ignore='\\.(zip|DS_Store)$' --ignore='^/CUSTOMISATION_REPORT\\.md$'",
+    "package:win": "npm run -s prepackage && electron-builder --win --x64 --publish never",
+    "package:linux": "npm run -s prepackage && electron-builder --linux --x64 --publish never",
+    "package:all": "npm run -s package:linux && npm run -s package:win && npm run -s package:mac",
     "music": "node build/music-manifest.mjs",
     "prestart": "npm run -s music",
     "prepackage": "npm run -s check && npm run -s music",
@@ -50,7 +54,116 @@
   "devDependencies": {
     "@electron/packager": "^20.3.0",
     "electron": "^44.4.5",
+    "electron-builder": "^26.15.3",
     "puppeteer-core": "^25.12.0",
     "wrangler": "^4.141.0"
+  },
+  "build": {
+    "appId": "local.inkwave.game",
+    "productName": "INKWAVE",
+    "copyright": "Copyright © Jayden Davis and contributors — MIT licence",
+    "directories": {
+      "output": "dist/desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "package.json",
+      "LICENSE",
+      "electron/**",
+      "src/**",
+      "styles/**",
+      "assets/**",
+      "vendor/**",
+      "songs/**",
+      "!**/.DS_Store",
+      "!node_modules{,/**/*}"
+    ],
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "songs/**"
+    ],
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "INKWAVE",
+      "license": "LICENSE",
+      "artifactName": "${productName}-${version}-win-${arch}-setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Game",
+      "executableName": "inkwave",
+      "synopsis": "4v4 ink turf-war shooter",
+      "desktop": {
+        "entry": {
+          "Name": "INKWAVE",
+          "Comment": "4v4 ink turf-war shooter",
+          "Categories": "Game;ActionGame;"
+        }
+      }
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.action-games",
+      "identity": null,
+      "extendInfo": "build/extend-info.plist"
+    },
+    "publish": null
   }
 }
