@@ -713,6 +713,220 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
     return paths
 
 
+# ------------------------------------------------------------------------------------------------ rig
+import json
+RIG = json.load(open(os.path.join(HERE, 'rig-chloe.json')))
+REST = {b['name']: np.array(b['rest'], float) for b in RIG['bones']}
+END = {'hips': 'spine', 'spine': 'chest', 'chest': 'neck', 'neck': 'head'}
+for _s in 'LR':
+    END.update({f'clav{_s}': f'uArm{_s}', f'uArm{_s}': f'fArm{_s}', f'fArm{_s}': f'hand{_s}', f'thigh{_s}': f'shin{_s}',
+                f'shin{_s}': f'foot{_s}', f'foot{_s}': f'toe{_s}'})
+for _i in range(5): END[f'tail{_i}'] = f'tail{_i + 1}'
+EXTRA = {'head': [0, 0.2, 0], 'handL': [0.005, -0.075, 0.01], 'handR': [-0.005, -0.075, 0.01], 'toeL': [0, 0, 0.06],
+         'toeR': [0, 0, 0.06], 'tail5': [-0.015, 0.045, 0.015], 'tank': [0, 0.06, 0], 'earL': [0.05, 0.15, -0.02],
+         'earR': [-0.05, 0.15, -0.02], 'hemF': [0, -0.06, 0.02], 'hemB': [0, -0.06, -0.02]}
+DEFORM = ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'uArmL', 'fArmL', 'handL', 'clavR', 'uArmR', 'fArmR', 'handR',
+          'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'toeL', 'toeR', 'earL', 'earR', 'tank'] + [f'tail{i}' for i in range(6)]
+SPINE = ['hips', 'spine', 'chest', 'neck']
+ALLOWED = {   # bones each body region may take (keeps heat weights from bleeding across close surfaces)
+    'torso': SPINE + ['clavL', 'clavR', 'uArmL', 'uArmR', 'thighL', 'thighR', 'tail0'],
+    'neck': ['chest', 'neck', 'head', 'clavL', 'clavR'],
+    'head': ['neck', 'head', 'earL', 'earR'],
+    'earL': ['head', 'earL'], 'earR': ['head', 'earR'],
+    'armL': ['chest', 'clavL', 'uArmL', 'fArmL', 'handL'], 'armR': ['chest', 'clavR', 'uArmR', 'fArmR', 'handR'],
+    'legs': ['hips', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR'],
+    'tail': ['hips'] + [f'tail{i}' for i in range(6)],
+}
+
+
+def seg(b):
+    a = REST[b]
+    if b in END: return a, REST[END[b]]
+    return a, a + np.array(EXTRA.get(b, [0, 0.02, 0]))
+
+
+def build_armature():
+    arm_d = bpy.data.armatures.new('rig'); arm = bpy.data.objects.new('rig', arm_d)
+    bpy.context.scene.collection.objects.link(arm)
+    select_only([arm]); bpy.ops.object.mode_set(mode='EDIT')
+    for b in RIG['bones']:
+        eb = arm_d.edit_bones.new(b['name'])
+        h, t = seg(b['name'])
+        if np.linalg.norm(t - h) < 0.01: t = h + np.array([0, 0.02, 0])
+        eb.head = K(h).tolist(); eb.tail = K(t).tolist()
+        eb.use_deform = b['name'] in DEFORM
+    for b in RIG['bones']:
+        if b['parent']: arm_d.edit_bones[b['name']].parent = arm_d.edit_bones[b['parent']]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return arm
+
+
+def get_weights(ob):
+    """(n, nbones) dense weights in DEFORM order."""
+    n = len(ob.data.vertices); W = np.zeros((n, len(DEFORM)))
+    gi = {g.index: DEFORM.index(g.name) for g in ob.vertex_groups if g.name in DEFORM}
+    for v in ob.data.vertices:
+        for g in v.groups:
+            if g.group in gi: W[v.index, gi[g.group]] = g.weight
+    return W
+
+
+def set_weights(ob, W, limit=4):
+    W = np.array(W, float)
+    if limit:
+        idx = np.argsort(-W, axis=1)[:, limit:]; np.put_along_axis(W, idx, 0.0, axis=1)
+    W[W < 0.01] = 0
+    s = W.sum(1, keepdims=True); W = np.where(s > 0, W / np.maximum(s, 1e-9), 0)
+    for g in list(ob.vertex_groups): ob.vertex_groups.remove(g)
+    groups = [ob.vertex_groups.new(name=b) for b in DEFORM]
+    for j, g in enumerate(groups):
+        nz = np.nonzero(W[:, j] > 0)[0]
+        for i in nz: g.add([int(i)], float(W[i, j]), 'REPLACE')
+    for g in list(ob.vertex_groups):
+        if not any(True for _ in [1]): pass
+    return W
+
+
+def seg_dist(P, b):
+    a, c = seg(b); ba = c - a; t = np.clip(((P - a) @ ba) / max(ba @ ba, 1e-12), 0, 1)
+    return np.linalg.norm(P - (a + t[:, None] * ba), axis=1)
+
+
+def idw(P, bones, power=7.0, keep=3):
+    D = np.stack([seg_dist(P, b) for b in bones], 1) + 0.004
+    Wb = D ** -power
+    if keep < len(bones):
+        idx = np.argsort(-Wb, axis=1)[:, keep:]; np.put_along_axis(Wb, idx, 0.0, axis=1)
+    Wb /= Wb.sum(1, keepdims=True)
+    W = np.zeros((len(P), len(DEFORM)))
+    for j, b in enumerate(bones): W[:, DEFORM.index(b)] = Wb[:, j]
+    return W
+
+
+def smooth_weights(ob, W, it=4, lam=0.5, mask=None):
+    E = edges_of(ob); n = len(W)
+    deg = np.bincount(E.ravel(), minlength=n).astype(float)[:, None]
+    for _ in range(it):
+        S = np.zeros_like(W); np.add.at(S, E[:, 0], W[E[:, 1]]); np.add.at(S, E[:, 1], W[E[:, 0]])
+        A = S / np.maximum(deg, 1); Wn = W + lam * (A - W)
+        W = Wn if mask is None else np.where(mask[:, None], Wn, W)
+    return W
+
+
+def weight_body(body, arm, keys):
+    """Bone heat (Blender's automatic weights) over the deform bones, then clamped to each region's bones, smoothed
+    across the junction loops, limited to 4 influences, normalised. Falls back to region IDW where heat failed."""
+    t0 = time.time()
+    select_only([body, arm], arm)
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    W = get_weights(body)
+    P = verts_k(body); keys = np.asarray(keys)
+    for reg, allowed in ALLOWED.items():
+        m = keys == reg
+        if not m.any(): continue
+        keep = np.array([b in allowed for b in DEFORM])
+        Wr = W[m] * keep
+        # legs: a leg only takes its own side's bones (except right at the crotch)
+        if reg == 'legs':
+            for side, bad in ((1, 'R'), (-1, 'L')):
+                ms = (P[m, 0] * side > 0.02)
+                for j, b in enumerate(DEFORM):
+                    if b.endswith(bad) and b != 'hips': Wr[ms, j] = 0
+        bad = Wr.sum(1) < 0.05            # heat found nothing usable: region IDW
+        if bad.any(): Wr[bad] = idw(P[m][bad], allowed)[:, :] * keep
+        W[m] = Wr
+    s = W.sum(1, keepdims=True); W = W / np.maximum(s, 1e-9)
+    W = smooth_weights(body, W, it=3, lam=0.4)
+    W = set_weights(body, W)
+    nz = (W > 0).sum(1)
+    log(f'body weights: heat + region clamp, influences max {nz.max()} mean {nz.mean():.2f}, {time.time() - t0:.1f}s')
+    return W
+
+
+def transfer(dst, src, srcW, src_mask=None, k=4):
+    """Nearest-surface weight transfer (k nearest source vertices, inverse distance)."""
+    Ps = verts_k(src); idx = np.arange(len(Ps)) if src_mask is None else np.nonzero(src_mask)[0]
+    kd = kdtree.KDTree(len(idx))
+    for j, i in enumerate(idx): kd.insert(Vector(Ps[i]), j)
+    kd.balance()
+    Pd = verts_k(dst); W = np.zeros((len(Pd), srcW.shape[1]))
+    for i, p in enumerate(Pd):
+        hits = kd.find_n(Vector(p), k)
+        w = np.array([1.0 / (h[2] + 0.002) ** 2 for h in hits]); w /= w.sum()
+        W[i] = sum(wi * srcW[idx[h[1]]] for wi, h in zip(w, hits))
+    return W
+
+
+def weight_clothes(clothes, body, bodyW, keys, extra):
+    keys = np.asarray(keys)
+    for ob in clothes:
+        P = verts_k(ob); part = None
+        if ob.name in ('cardigan',):
+            # body of the cardigan: torso + clavicles (raised arms never tear it); sleeves: transfer from the arms
+            W = idw(P, SPINE + ['clavL', 'clavR'], 7)
+            sl = (np.abs(P[:, 0]) > 0.118) & (C.sleeve_mask(P) | (np.abs(P[:, 0]) > 0.13))
+            if sl.any():
+                Wa = transfer(ob, body, bodyW, np.isin(keys, ['armL', 'armR']))
+                W[sl] = Wa[sl]
+            # blend 1.5 cm around the sleeve cap so the set-in seam does not crease
+            W = smooth_weights(ob, W, it=4, lam=0.5)
+        elif ob.name == 'straps':
+            W = idw(P, SPINE + ['clavL', 'clavR'], 7)
+        elif ob.name == 'blouse':
+            W = transfer(ob, body, bodyW, np.isin(keys, ['torso', 'neck']))
+        elif ob.name == 'skirt':
+            t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1); side = C.sstep(-0.06, 0.06, P[:, 0]); a = 0.75 * t ** 1.1
+            W = np.zeros((len(P), len(DEFORM)))
+            W[:, DEFORM.index('hips')] = 1 - a; W[:, DEFORM.index('thighL')] = a * side; W[:, DEFORM.index('thighR')] = a * (1 - side)
+        elif ob.name == 'socks':
+            W = transfer(ob, body, bodyW, keys == 'legs')
+        elif ob.name == 'shoes':
+            W = idw(P, ['footL', 'toeL', 'footR', 'toeR'], 6, keep=2)
+        elif ob.name in ('hbow', 'whiskers'):
+            W = idw(P, ['head'], 1)
+        elif ob.name == 'tbow':
+            W = idw(P, ['tail4', 'tail5'], 4)
+        elif ob.name == 'tank':
+            W = idw(P, ['tank'], 1)
+        else:
+            raise ValueError(ob.name)
+        set_weights(ob, W)
+    for ob in extra:                       # face decal + cards: rigid on the head
+        set_weights(ob, idw(verts_k(ob), ['head'], 1))
+
+
+def bind(objs, arm):
+    for ob in objs:
+        ob.parent = arm
+        m = ob.modifiers.get('arm') or ob.modifiers.new('arm', 'ARMATURE'); m.object = arm
+
+
+POSES = {
+    # bone: (axis in kid space, degrees) — rotations about the bone head, composed down the chain
+    'apose': {},
+    'arms_up': {'uArmL': ((0, 0, 1), 150), 'uArmR': ((0, 0, 1), -150), 'fArmL': ((0, 0, 1), 15), 'fArmR': ((0, 0, 1), -15)},
+    'squat': {'hips': ((1, 0, 0), 15), 'thighL': ((1, 0, 0), -105), 'thighR': ((1, 0, 0), -105), 'shinL': ((1, 0, 0), 120),
+              'shinR': ((1, 0, 0), 120), 'footL': ((1, 0, 0), -25), 'footR': ((1, 0, 0), -25), 'spine': ((1, 0, 0), 15),
+              'uArmL': ((1, 0, 0), -50), 'uArmR': ((1, 0, 0), -50)},
+    'run': {'thighL': ((1, 0, 0), -55), 'shinL': ((1, 0, 0), 70), 'thighR': ((1, 0, 0), 30), 'shinR': ((1, 0, 0), 45),
+            'uArmL': ((1, 0, 0), 40), 'fArmL': ((1, 0, 0), -50), 'uArmR': ((1, 0, 0), -45), 'fArmR': ((1, 0, 0), -60),
+            'spine': ((1, 0, 0), 10), 'tail1': ((0, 1, 0), 25)},
+}
+
+
+def pose(arm, name):
+    from mathutils import Matrix, Quaternion
+    for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+    for b, (axis, deg) in POSES[name].items():
+        pb = arm.pose.bones[b]; ml = pb.bone.matrix_local.to_3x3()
+        ax = Vector(K(np.array(axis, float)).tolist())
+        q = Quaternion(ax, math.radians(deg))
+        pb.rotation_quaternion = (ml.inverted() @ q.to_matrix() @ ml).to_quaternion()
+    if name == 'squat':
+        arm.pose.bones['hips'].location = (arm.pose.bones['hips'].bone.matrix_local.to_3x3().inverted() @ Vector(K(np.array([0, -0.2, 0.0])).tolist()))
+    bpy.context.view_layer.update()
+
+
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -743,6 +957,18 @@ if __name__ == '__main__':
     mf = gltf_material('chloe_A_face_frames', image(frames_p), alpha=True)
     for o in cards: assign(o, mf)
     hero = [body] + clothes + [decal] + cards
+    arm = build_armature()
+    bodyW = weight_body(body, arm, keys)
+    weight_clothes(clothes, body, bodyW, keys, [decal] + cards)
+    gkeys = tag_by_nearest(lod, verts_k(body), keys)
+    set_weights(lod, transfer(lod, body, bodyW))
+    bind(hero + [lod], arm)
+    if 'poses' in ARGS:
+        lod.hide_render = True
+        for pn in ('arms_up', 'squat', 'run'):
+            pose(arm, pn)
+            render_toon(hero, 'pose_' + pn, mask_p, views=dict(front=0, q34=35, side=80))
+        pose(arm, 'apose')
     if 'toon' in ARGS:
         lod.hide_render = True
         render_toon(hero, 'toon', mask_p)
