@@ -172,7 +172,8 @@ def body_ref(P):
 
 
 def arm_ref(s):
-    pts = [p * V(s, 1, 1) for p in [V(0.12, 0.89, -0.012), V(0.15, 0.85, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]]
+    # v4c: the arm root tucks 1.4 cm lower into the torso (it poked above the cardigan shoulder)
+    pts = [p * V(s, 1, 1) for p in [V(0.118, 0.876, -0.012), V(0.15, 0.85, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]]
     def f(P):
         d = C.chain(P, pts, [0.03, 0.027, 0.025, 0.024, 0.024], 0.02)
         return C.smin(d, paw_ref(P, s), 0.02)
@@ -180,9 +181,10 @@ def arm_ref(s):
 
 
 def paw_ref(P, s):
-    q = C.round_cone(P, V(0.183 * s, 0.585, -0.01), V(0.186 * s, 0.545, -0.004), 0.028, 0.03)
-    q = C.smin(q, C.ellipsoid(P, (0.188 * s, 0.5, 0.0), (0.035, 0.046, 0.039)), 0.025)
-    q = C.smin(q, C.ellipsoid(P, (0.174 * s, 0.522, 0.03), (0.014, 0.02, 0.014)), 0.01)
+    # v4c: a rounder, plumper mitten (wider + deeper, a soft round thumb)
+    q = C.round_cone(P, V(0.183 * s, 0.585, -0.01), V(0.186 * s, 0.545, -0.004), 0.029, 0.032)
+    q = C.smin(q, C.ellipsoid(P, (0.188 * s, 0.498, 0.0), (0.04, 0.049, 0.044)), 0.028)
+    q = C.smin(q, C.ellipsoid(P, (0.172 * s, 0.522, 0.034), (0.016, 0.021, 0.016)), 0.012)
     return q
 
 

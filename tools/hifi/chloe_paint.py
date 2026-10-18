@@ -140,8 +140,9 @@ def paint(R, team_default=True):
     tht = np.arctan2(x, z / 0.95)
     f = (tht / (2 * np.pi) * 14 + 0.5) % 1.0
     put(sk, PLEAT_LINE, np.clip(1 - np.abs(f - 0.5) / 0.018, 0, 1))
-    stripe = sk & (np.abs(y - 0.521) < 0.0058)
-    st_a = np.clip(1 - (np.abs(y - 0.521) - 0.0058) / 0.0006, 0, 1)
+    import chloe_soft
+    ys = chloe_soft.skirt_level(x, y, z)                   # v4c: the stripe follows the rounded (dipping) hem rows
+    st_a = np.clip(1 - (np.abs(ys - 0.521) - 0.0058) / 0.0006, 0, 1)
     put(sk, TEAM_BLUE, np.where(sk, st_a, 0))
     team[sk] = np.maximum(team[sk], st_a[sk])
     shade[sk & inner] = 1.0

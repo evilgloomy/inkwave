@@ -7,6 +7,7 @@ cuff ribs, the skirt's team stripe, sock fold, the shoe strap."""
 import math
 import numpy as np
 import chloe as C
+import chloe_soft
 from chloe_model import raycast, project, frame_from, TAU
 
 V = C.V
@@ -42,10 +43,12 @@ def ring_cast(f, c, n, th0=0.0, th1=TAU, endpoint=False, tmax=0.35):
 
 
 # ------------------------------------------------------------------------------------------------ cardigan
-def open_w(y): return 0.026 + 0.03 * C.sstep(0.76, 0.97, y)
+def open_w(y):
+    # V-neck above; v4c: the fronts also fall open toward the hem (sheet: the blouse shows between rounded corners)
+    return 0.026 + 0.03 * C.sstep(0.76, 0.97, y) + 0.014 * C.sstep(0.74, C.HEM_Y, y)
 
 
-def cardigan_body(nu=48):
+def cardigan_body(nu=56):
     """Open-front cardigan body: rows from the hem up over the shoulders to the neckline; each row is re-spaced so its
     ends sit exactly on the drawn front edges (open_w)."""
     f = C.card_core
@@ -73,7 +76,7 @@ def cardigan_body(nu=48):
         seg = R[idx[0]:idx[-1] + 1]
         out.append(resample(seg, nu))
     G = np.array(out)
-    G = round_hem_corners(G, f)
+    G = round_hem_corners(G, f, lift=0.042, reach=7, top=0.75)
     return piece('cardigan', G, thick=0.009, mat='cardigan')
 
 
@@ -96,11 +99,14 @@ def round_hem_corners(G, f, lift=0.03, reach=5, top=0.72):
     return G
 
 
-def sleeve(s, nu=20):
+def sleeve(s, nu=24):
     """Set-in sleeve: a tube along the arm from inside the cardigan's shoulder to just past the cuff, with the cuff rib
     band bounded by its own loops (rib lines are painted in the texture)."""
-    A = C.ARM[s]
-    f = lambda P: C.chain(P, A, C.SLEEVE_R, 0.02)
+    # v4c: the tube starts 2.4 cm further up toward the neck (its open end used to sit at ARM[0], a ring tilted down the
+    # steep arm, leaving the body's shoulder showing as a black notch between the cardigan shoulder and the sleeve cap)
+    A0 = C.ARM[s][0] + (C.ARM[s][0] - C.ARM[s][1]) * 0.3
+    A = [A0] + list(C.ARM[s]); RR = [C.SLEEVE_R[0]] + list(C.SLEEVE_R)
+    f = lambda P: C.chain(P, A, RR, 0.02)
     path = resample(A, 60)
     seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     L = seg[-1]
@@ -231,9 +237,12 @@ def skirt():
         # pleat-phase → θ: skirt_R uses f = (θ/2π·N + 0.5) % 1  ⇒  θ = (k + f − 0.5)·2π/N
         th = (us * N - 0.5) * TAU / N
         r = 0.2
-        P0 = np.stack([np.sin(th) * r, np.full_like(th, y), np.cos(th) * r * 0.95], -1)
+        # v4c: a rounded hem: the visible fall dips 1.4 cm toward the front and back centres (the sheet's curved hem and
+        # stripe), rising at the sides — no ruler-straight box bottom. Rows under the cardigan stay level.
+        yy = y - chloe_soft.skirt_dip(th, y)
+        P0 = np.stack([np.sin(th) * r, yy, np.cos(th) * r * 0.95], -1)
         _, R, _, _ = C.skirt_R(P0)
-        rows.append(np.stack([np.sin(th) * R, np.full_like(th, y), np.cos(th) * R * 0.95], -1))
+        rows.append(np.stack([np.sin(th) * R, yy, np.cos(th) * R * 0.95], -1))
     return piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
 
@@ -312,16 +321,21 @@ def shoe_strap(s):
 
 def shoe_button(s):
     cx = 0.086 * s
-    p = V(cx + 0.05 * s, 0.08, 0.03)
+    # v4c: on the (bigger, rounder) shoe's outer side, 1 mm proud of its surface
+    xs = np.linspace(0.0, 0.1, 1001); P = np.stack([cx + xs * s, np.full_like(xs, 0.078), np.full_like(xs, 0.03)], -1)
+    x_out = xs[np.nonzero(C.shoe_body(P, s) > 0)[0][0]]
+    p = V(cx + (x_out + 0.001) * s, 0.078, 0.03)
     return disc('sbtn' + ('L' if s > 0 else 'R'), p, V(s, 0.2, 0.1), 0.006, 0.004, mat='shoe')
 
 
 def sole(s, nu=28):
     cx = 0.086 * s
-    f = lambda P: C.shoe_body(P * V(1, 0, 1) + V(0, 0.046, 0), s) - 0.003
+    # v4c: the sole follows the shoe's own foot line (its outline 2.8 cm up, not the widest ring at 4.6 cm), so it
+    # reads as a rounded sole under a round shoe, not a plate sticking out under it
+    f = lambda P: C.shoe_body(P * V(1, 0, 1) + V(0, 0.011, 0), s) - 0.0015
     ring = ring_cast(f, V(cx, 0.0, 0.03), nu, tmax=0.2)
     # rounded sole edge: tread → bulge → top, as a soft profile (no prism walls)
-    prof = ((0.0, 0.95), (0.003, 0.988), (0.009, 1.0), (0.0145, 0.993), (0.017, 0.972))
+    prof = ((0.0, 0.93), (0.003, 0.978), (0.0075, 1.0), (0.0115, 0.985), (0.014, 0.95))   # v4c: thinner, rounder rim
     rows = [(ring * V(1, 0, 1) - V(cx, 0, 0.03)) * V(k, 1, k) + V(cx, y, 0.03) for y, k in prof]
     pc = piece('sole' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, mat='sole')
     pc = cap_ring(pc, 0, nu, 9, 5)
