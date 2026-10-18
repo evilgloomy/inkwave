@@ -34,7 +34,7 @@ export const FACE_SPEC = {
     hl: [{ dx: 0.006, dy: 0.016, r: 0.0095 }, { dx: -0.006, dy: -0.017, r: 0.0034 }],
     rim: '#2a170c', rimW: 0.0034, lidW: 0.0062, lashes: 0,
     closed: '#3b2414', closedW: 0.0042,
-    nose: { y: 1.143, w: 0.066, h: 0.047, c: '#0b0b0c', lite: '#56565c' },
+    nose: { y: 1.143, w: 0.068, h: 0.046, c: '#0b0b0c', lite: '#56565c', round: true },
     mouth: { y: 1.094, w: 0.088, dip: 0.011, c: '#2a170c', lw: 0.0034, rest: 'open', inside: '#8a2f37', tongue: '#f0909a' },
     blush: { x: 0.122, y: 1.148, rx: 0.026, ry: 0.0125, c: '#f6a7ab', hatch: '#e7828c' },
   },
@@ -105,9 +105,16 @@ export function getFaceAtlas(hero) {
   const nose = () => {
     const N = S.nose, y = N.y;
     g.beginPath(); g.moveTo(px(-N.w / 2), py(y + N.h * 0.45));
-    g.bezierCurveTo(px(-N.w / 2), py(y + N.h * 0.7), px(N.w / 2), py(y + N.h * 0.7), px(N.w / 2), py(y + N.h * 0.45));
-    g.quadraticCurveTo(px(N.w * 0.18), py(y - N.h * 0.35), px(0), py(y - N.h * 0.5));
-    g.quadraticCurveTo(px(-N.w * 0.18), py(y - N.h * 0.35), px(-N.w / 2), py(y + N.h * 0.45));
+    if (N.round) {   // soft rounded triangle (Momo's big dog nose): wide domed top, full round bottom
+      g.moveTo(px(-N.w / 2), py(y + N.h * 0.2));
+      g.bezierCurveTo(px(-N.w / 2), py(y + N.h * 0.62), px(N.w / 2), py(y + N.h * 0.62), px(N.w / 2), py(y + N.h * 0.2));
+      g.bezierCurveTo(px(N.w / 2), py(y - N.h * 0.18), px(N.w * 0.2), py(y - N.h * 0.5), px(0), py(y - N.h * 0.5));
+      g.bezierCurveTo(px(-N.w * 0.2), py(y - N.h * 0.5), px(-N.w / 2), py(y - N.h * 0.18), px(-N.w / 2), py(y + N.h * 0.2));
+    } else {
+      g.bezierCurveTo(px(-N.w / 2), py(y + N.h * 0.7), px(N.w / 2), py(y + N.h * 0.7), px(N.w / 2), py(y + N.h * 0.45));
+      g.quadraticCurveTo(px(N.w * 0.18), py(y - N.h * 0.35), px(0), py(y - N.h * 0.5));
+      g.quadraticCurveTo(px(-N.w * 0.18), py(y - N.h * 0.35), px(-N.w / 2), py(y + N.h * 0.45));
+    }
     g.fillStyle = N.c; g.fill(); g.lineWidth = m(0.0012); g.strokeStyle = N.lite; g.stroke();
     g.beginPath(); g.ellipse(px(-N.w * 0.16), py(y + N.h * 0.3), m(N.w * 0.12), m(N.h * 0.12), -0.4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fill();
     g.beginPath(); g.moveTo(px(0), py(y - N.h * 0.5)); g.lineTo(px(0), py(S.mouth.y + 0.004)); g.lineWidth = m(S.mouth.lw); g.strokeStyle = S.mouth.c; g.stroke();
@@ -115,12 +122,14 @@ export function getFaceAtlas(hero) {
   // open smile: ω upper lip, a dark open mouth under it with the tongue (Momo's resting mouth; s scales the opening)
   const openSmile = (s) => {
     const M = S.mouth, d = M.dip || 0.012, w = M.w;
-    g.beginPath(); g.moveTo(px(-w * 0.3), py(M.y - d * 0.55));
-    g.bezierCurveTo(px(-w * 0.27), py(M.y - d - 0.02 * s), px(w * 0.27), py(M.y - d - 0.02 * s), px(w * 0.3), py(M.y - d * 0.55));
-    g.quadraticCurveTo(px(0), py(M.y - d * 0.2), px(-w * 0.3), py(M.y - d * 0.55));
-    g.fillStyle = M.inside; g.fill();
-    g.save(); g.clip(); g.beginPath(); g.ellipse(px(0), py(M.y - d - 0.013 * s), m(w * 0.2), m(0.011 * s), 0, 0, Math.PI * 2); g.fillStyle = M.tongue; g.fill(); g.restore();
-    g.lineWidth = m(M.lw * 0.9); g.strokeStyle = M.c; g.stroke();
+    const mp = () => {
+      g.beginPath(); g.moveTo(px(-w * 0.3), py(M.y - d * 0.55));
+      g.bezierCurveTo(px(-w * 0.28), py(M.y - d - 0.026 * s), px(w * 0.28), py(M.y - d - 0.026 * s), px(w * 0.3), py(M.y - d * 0.55));
+      g.quadraticCurveTo(px(0), py(M.y - d * 0.15), px(-w * 0.3), py(M.y - d * 0.55));
+    };
+    mp(); g.fillStyle = M.inside; g.fill();
+    g.save(); mp(); g.clip(); g.beginPath(); g.ellipse(px(0), py(M.y - d - 0.019 * s), m(w * 0.21), m(0.012 * s), 0, 0, Math.PI * 2); g.fillStyle = M.tongue; g.fill(); g.restore();
+    mp(); g.lineWidth = m(M.lw * 0.9); g.strokeStyle = M.c; g.stroke();
     g.beginPath(); g.moveTo(px(-w / 2), py(M.y + 0.004));
     g.quadraticCurveTo(px(-w / 4), py(M.y - d), px(0), py(M.y + 0.003));
     g.quadraticCurveTo(px(w / 4), py(M.y - d), px(w / 2), py(M.y + 0.004));
