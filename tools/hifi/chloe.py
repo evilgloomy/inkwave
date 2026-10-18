@@ -378,7 +378,7 @@ PARTS = [
     dict(name='collar', sdf=collar_sdf, lo=(-0.09, 0.92, 0.03), hi=(0.09, 1.0, 0.1), step=0.0011, tris=800, paint=flat(BLOUSE), wt='chest'),
     dict(name='bbtn', sdf=buttons_sdf, lo=(-0.01, 0.82, 0.06), hi=(0.01, 0.94, 0.09), step=0.0008, tris=150, paint=flat(BTN_B), wt='torso', line=False),
     dict(name='cardigan', sdf=cardigan_sdf, lo=(-0.17, 0.64, -0.13), hi=(0.17, 1.02, 0.13), step=0.0018, tris=4600, paint=paint_cardigan, wt='cardigan'),
-    dict(name='sleeves', sdf=sleeve_shell_sdf, lo=(-0.26, 0.53, -0.09), hi=(0.26, 1.0, 0.07), step=0.0018, tris=3200, paint=paint_cardigan, wt='cardigan'),
+    dict(name='sleeves', sdf=sleeve_shell_sdf, lo=(-0.26, 0.53, -0.09), hi=(0.26, 1.0, 0.07), step=0.0018, tris=3200, paint=paint_cardigan, wt='sleeves'),
     dict(name='cbtn', sdf=card_buttons_sdf, lo=(0.0, 0.71, 0.08), hi=(0.03, 0.8, 0.105), step=0.0008, tris=160, paint=flat(BTN_C), wt='torso', line=False),
     dict(name='straps', sdf=straps_sdf, lo=(-0.13, 0.78, -0.14), hi=(0.13, 1.02, 0.12), step=0.0014, tris=1400, paint=flat('#ffffff', True), wt='straps'),
     dict(name='skirt', sdf=skirt_sdf, lo=(-0.23, 0.45, -0.2), hi=(0.23, 0.75, 0.2), step=0.0016, tris=5500, paint=paint_skirt, wt='skirt'),

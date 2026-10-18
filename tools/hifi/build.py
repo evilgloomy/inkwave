@@ -132,11 +132,11 @@ def weights(kind, P):
     if kind == 'chest': return rigid(P, 'chest')
     if kind == 'torso': return idw(P, SPINE, 6)
     if kind in ('cardigan', 'straps'):
-        bones = SPINE + ['clavL', 'uArmL', 'fArmL', 'handL', 'clavR', 'uArmR', 'fArmR', 'handR']
-        b, W = idw(P, bones, 7)
-        if kind == 'straps':   # back half of the straps rides the tank a little
-            W = W * 1.0
-        return b, W
+        # body of the cardigan (and the straps on it): torso + clavicles only, so raised arms never tear it —
+        # the set-in sleeves carry the arm bones and their caps overlap the shoulder
+        return idw(P, SPINE + ['clavL', 'clavR'], 7)
+    if kind == 'sleeves':
+        return idw(P, ['chest', 'clavL', 'uArmL', 'fArmL', 'handL', 'clavR', 'uArmR', 'fArmR', 'handR'], 7)
     if kind == 'skirt':
         t = np.clip((0.735 - P[:, 1]) / (0.735 - 0.468), 0, 1)
         side = S.sstep(-0.06, 0.06, x)
