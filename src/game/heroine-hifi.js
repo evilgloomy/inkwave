@@ -163,7 +163,7 @@ function convert(gltf, hero, outfit, tier, maps) {
 
 // the sheets carry the tank lower on the back than the shared rig's tank bone (mesh offset only; the bone, and so the
 // ink-level / spray anchors, stay put)
-const TANK_OFFSET = { chloe: [0, -0.1, 0.02] };
+const TANK_OFFSET = { chloe: [0, -0.1, 0.02], momo: [0, 0.012, 0.021] };   // momo: r2 side view, capsule 0.73…0.99 high on her back
 /** Tank mesh offset (kid space) of a heroine's hi-fi tiers — character.js moves the glass + ink fill with it. */
 export const tankOffset = (hero) => TANK_OFFSET[hero] || null;
 function appendGeo(B, g, line, o = [0, 0, 0]) {

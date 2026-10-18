@@ -1198,6 +1198,7 @@ export function getHeroineGeo(hero, outfit = 0, tier = 'game') {
 // tank settings per heroine / outfit for the hi-fi meshes (heroine-hifi.js): the same tank as the procedural build
 const HIFI_TANK = {
   chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
+  momo: [{ body: '#a2a6ab', trim: '#5d6066' }],     // r2 sheet: grey capsule, charcoal-grey caps
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {
