@@ -1,12 +1,13 @@
 // INKWAVE — hi-fi heroine faces: a 4096² atlas (mipmapped, anisotropic) drawn once per heroine with canvas 2D, matched
-// to her design sheet. 2 columns × 4 rows of 2048×1024 cells (5120 px/m); every cell maps the head's face shell UV (x −0.2…0.2 m, y 1.0…1.2 m kid space,
+// to her design sheet. 2 columns × 4 rows of 2048×1024 cells (5120 px/m); every cell maps the head's face shell UV (x −0.2…0.2 m, y 1.0…1.2 m kid space
+// by default — a heroine's spec may move the window up with win.y0, e.g. Momo's taller head: y 1.05…1.25;
 // planar front projection — tools/hifi/build.py face_decal). heroine-mats.js makeHifiFaceMaterial composites:
 //   0 eye frame (rim, upper lid, lashes, fixed highlights)   1 eye interior mask   2 iris + pupil (slides with gaze)
 //   3 closed eyes (blink)                                    4 happy closed ^ ^ (victory / big smile)
 //   5 nose + resting ω mouth                                 6 nose + open mouth   7 blush
 import * as THREE from 'three';
 
-const X0 = -0.2, Y1 = 1.2, CW = 2048, CH = 1024, PPM = CW / 0.4;
+const X0 = -0.2, CW = 2048, CH = 1024, PPM = CW / 0.4;
 
 /** Per-heroine face design (metres, kid space; her left eye = +x, mirrored for the right). */
 export const FACE_SPEC = {
@@ -22,6 +23,21 @@ export const FACE_SPEC = {
     mouth: { y: 1.04, w: 0.075, dip: 0.015, c: '#030303', lw: 0.0038, lite: 'rgba(130,130,138,0.6)' },
     blush: { x: 0.146, y: 1.073, rx: 0.0235, ry: 0.015, c: '#f08d9b', hatch: '#d86476' },
   },
+  momo: {
+    // Momo (Shiba), measured off skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround.png (front, 416.6 px/m): eyes at
+    // ±0.077, y 1.20 (0.066 × 0.074 m), big black nose 1.12…1.167, open smile with a pink tongue as her resting mouth
+    win: { y0: 1.05 },
+    eye: { x: 0.077, y: 1.2, rx: 0.033, ry: 0.037 },
+    // dark-brown iris a little smaller than the eye and set toward the nose: the white crescent shows outside it
+    iris: ['#26140b', '#4b2a17'], irisRing: '#1a0c05', irisLite: '#7b4b2b', irisR: 0.86, irisDx: -0.005,
+    pupil: { dx: -0.004, dy: 0.0, rx: 0.017, ry: 0.024, c: '#0a0604' },
+    hl: [{ dx: 0.006, dy: 0.016, r: 0.0095 }, { dx: -0.006, dy: -0.017, r: 0.0034 }],
+    rim: '#2a170c', rimW: 0.0034, lidW: 0.0062, lashes: 0,
+    closed: '#3b2414', closedW: 0.0042,
+    nose: { y: 1.143, w: 0.066, h: 0.047, c: '#0b0b0c', lite: '#56565c' },
+    mouth: { y: 1.094, w: 0.088, dip: 0.011, c: '#2a170c', lw: 0.0034, rest: 'open', inside: '#8a2f37', tongue: '#f0909a' },
+    blush: { x: 0.122, y: 1.148, rx: 0.026, ry: 0.0125, c: '#f6a7ab', hatch: '#e7828c' },
+  },
 };
 
 const _atlas = new Map();
@@ -30,6 +46,7 @@ const _atlas = new Map();
 export function getFaceAtlas(hero) {
   if (_atlas.has(hero)) return _atlas.get(hero);
   const S = FACE_SPEC[hero] || FACE_SPEC.chloe;
+  const Y0 = S.win?.y0 ?? 1.0, Y1 = Y0 + 0.2;
   const cv = document.createElement('canvas'); cv.width = CW * 2; cv.height = CH * 4;
   const g = cv.getContext('2d');
   const cell = (i, fn) => { g.save(); g.translate((i % 2) * CW, Math.floor(i / 2) * CH); g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); fn(); g.restore(); };
@@ -63,7 +80,8 @@ export function getFaceAtlas(hero) {
     const cx = px(s * E.x), cy = py(E.y);
     const gr = g.createLinearGradient(0, cy - m(E.ry), 0, cy + m(E.ry));
     gr.addColorStop(0, S.iris[0]); gr.addColorStop(0.55, S.iris[1]); gr.addColorStop(1, S.irisLite);
-    g.beginPath(); g.ellipse(cx, cy, m(E.rx * 1.6), m(E.ry * 1.6), 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    const ir = S.irisR ?? 1.6, icx = px(s * (E.x + (S.irisDx ?? 0)));     // irisR < 1: a white crescent shows round it
+    g.beginPath(); g.ellipse(icx, cy, m(E.rx * ir), m(E.ry * ir), 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
     g.beginPath(); g.ellipse(cx, cy, m(E.rx * 0.97), m(E.ry * 0.97), 0, 0, Math.PI * 2); g.lineWidth = m(0.004); g.strokeStyle = S.irisRing; g.globalAlpha = 0.45; g.stroke(); g.globalAlpha = 1;
     const P = S.pupil, pcx = px(s * (E.x + P.dx)), pcy = py(E.y + P.dy);
     const rg = g.createRadialGradient(pcx, pcy, m(P.rx * 0.9), pcx, pcy, m(P.rx * 1.9));
@@ -94,8 +112,23 @@ export function getFaceAtlas(hero) {
     g.beginPath(); g.ellipse(px(-N.w * 0.16), py(y + N.h * 0.3), m(N.w * 0.12), m(N.h * 0.12), -0.4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fill();
     g.beginPath(); g.moveTo(px(0), py(y - N.h * 0.5)); g.lineTo(px(0), py(S.mouth.y + 0.004)); g.lineWidth = m(S.mouth.lw); g.strokeStyle = S.mouth.c; g.stroke();
   };
+  // open smile: ω upper lip, a dark open mouth under it with the tongue (Momo's resting mouth; s scales the opening)
+  const openSmile = (s) => {
+    const M = S.mouth, d = M.dip || 0.012, w = M.w;
+    g.beginPath(); g.moveTo(px(-w * 0.3), py(M.y - d * 0.55));
+    g.bezierCurveTo(px(-w * 0.27), py(M.y - d - 0.02 * s), px(w * 0.27), py(M.y - d - 0.02 * s), px(w * 0.3), py(M.y - d * 0.55));
+    g.quadraticCurveTo(px(0), py(M.y - d * 0.2), px(-w * 0.3), py(M.y - d * 0.55));
+    g.fillStyle = M.inside; g.fill();
+    g.save(); g.clip(); g.beginPath(); g.ellipse(px(0), py(M.y - d - 0.013 * s), m(w * 0.2), m(0.011 * s), 0, 0, Math.PI * 2); g.fillStyle = M.tongue; g.fill(); g.restore();
+    g.lineWidth = m(M.lw * 0.9); g.strokeStyle = M.c; g.stroke();
+    g.beginPath(); g.moveTo(px(-w / 2), py(M.y + 0.004));
+    g.quadraticCurveTo(px(-w / 4), py(M.y - d), px(0), py(M.y + 0.003));
+    g.quadraticCurveTo(px(w / 4), py(M.y - d), px(w / 2), py(M.y + 0.004));
+    g.lineWidth = m(M.lw); g.strokeStyle = M.c; g.stroke();
+  };
   // 5 nose + ω mouth
   cell(5, () => {
+    if (S.mouth.rest === 'open') { nose(); openSmile(1); return; }
     nose(); const M = S.mouth;
     g.beginPath(); g.moveTo(px(-M.w / 2), py(M.y + 0.005));
     g.quadraticCurveTo(px(-M.w / 4), py(M.y - (M.dip || 0.012)), px(0), py(M.y + 0.004));
@@ -105,6 +138,7 @@ export function getFaceAtlas(hero) {
   });
   // 6 nose + open mouth (cheer, hurt, splat)
   cell(6, () => {
+    if (S.mouth.rest === 'open') { nose(); openSmile(1.6); return; }
     nose(); const M = S.mouth;
     g.beginPath(); g.moveTo(px(-M.w * 0.42), py(M.y + 0.003));
     g.quadraticCurveTo(px(0), py(M.y + 0.008), px(M.w * 0.42), py(M.y + 0.003));
@@ -123,7 +157,7 @@ export function getFaceAtlas(hero) {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
-  const eyeBox = new THREE.Vector4((E.x - X0) / 0.4, (E.y - 1.0) / 0.2, E.rx / 0.4, E.ry / 0.2);
+  const eyeBox = new THREE.Vector4((E.x - X0) / 0.4, (E.y - Y0) / 0.2, E.rx / 0.4, E.ry / 0.2);
   const A = { texture: tex, eyeBox, lidColor: new THREE.Color(S.closed), canvas: cv };
   _atlas.set(hero, A);
   return A;
