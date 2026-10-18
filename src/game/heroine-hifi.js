@@ -1,6 +1,8 @@
-// INKWAVE — hi-fi heroine meshes (Blender-authored, tools/hifi/build.py → assets/characters/<hero>_<A|B>[_game].glb).
-// The GLBs carry the same per-vertex paint layout heroine-geo.js builds procedurally (aBase / aMark / aTeam + aPat
-// patterns) and are skinned to the shared heroine rig by bone NAME, so the procedural animation drives them unchanged.
+// INKWAVE — hi-fi heroine meshes (Blender-authored assets → assets/characters/<hero>/<hero>_<A|B>[_game].glb).
+// Authored, textured assets (tools/hifi/chloe_asset.py): UV-mapped meshes + a cel base-colour map and a mask map
+// (R team, G forced shadow, B patent) next to the GLB; the hi-fi toon material samples both per pixel (aEye.y = 1).
+// Older vertex-painted GLBs (tools/hifi/build.py: aBase / aMark / aTeam + aPat) still load through the same path.
+// Both are skinned to the shared heroine rig by bone NAME, so the procedural animation drives them unchanged.
 // They replace the procedural body on the hero + game LOD tiers once loaded; the far tier (and any heroine / outfit
 // without a GLB, or a failed load) keeps the procedural model. The tank comes from the procedural kit (heroTankGeo).
 import * as THREE from 'three';
@@ -12,6 +14,40 @@ import { heroTankGeo } from './heroine-geo.js';
 export const HIFI = { chloe: [0] };
 const LETTER = ['A', 'B'];
 const BASE = new URL('../../assets/characters/', import.meta.url).href;
+const assetUrl = (hero, o, file) => `${BASE}${hero}/${hero}_${LETTER[o]}${file}`;
+const _maps = new Map();    // `${hero}|${outfit}` → { base, mask: THREE.Texture, data: { base, mask: ImageData } }
+
+/** The cel base-colour + mask textures of an authored heroine asset (stable objects; filled in when loaded). */
+export function hifiMaps(hero, outfit) {
+  const k = `${hero}|${outfit}`;
+  if (!_maps.has(k)) {
+    const mk = () => { const t = new THREE.Texture(); t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t; };
+    _maps.set(k, { base: mk(), mask: mk(), data: null });
+  }
+  return _maps.get(k);
+}
+
+async function loadImage(url) {
+  const img = new Image(); img.src = url; await img.decode();
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  return { canvas: cv, data: g.getImageData(0, 0, cv.width, cv.height) };
+}
+
+async function loadMaps(hero, o) {
+  const M = hifiMaps(hero, o);
+  const [b, m] = await Promise.all([loadImage(assetUrl(hero, o, '_base.png')), loadImage(assetUrl(hero, o, '_mask.png'))]);
+  M.base.image = b.canvas; M.base.needsUpdate = true; M.mask.image = m.canvas; M.mask.needsUpdate = true;
+  M.data = { base: b.data, mask: m.data };
+  return M;
+}
+
+/** Nearest texel of an ImageData at glTF uv (origin top-left) → [r, g, b, a] 0..1. */
+function texel(D, u, v) {
+  const x = Math.min(D.width - 1, Math.max(0, Math.floor(u * D.width))), y = Math.min(D.height - 1, Math.max(0, Math.floor(v * D.height)));
+  const i = (y * D.width + x) * 4; return [D.data[i] / 255, D.data[i + 1] / 255, D.data[i + 2] / 255, D.data[i + 3] / 255];
+}
+const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const _geo = new Map();     // `${hero}|${outfit}|hero|game` → { body, line, face }
 let _loading = null;
 
@@ -33,10 +69,13 @@ export function preloadHifi() {
   if (_loading) return _loading;
   const loader = new GLTFLoader();
   const jobs = [];
-  for (const [hero, outfits] of Object.entries(HIFI)) for (const o of outfits) for (const tier of ['hero', 'game']) {
-    const url = `${BASE}${hero}_${LETTER[o]}${tier === 'game' ? '_game' : ''}.glb`;
-    jobs.push(loader.loadAsync(url).then((g) => { _geo.set(`${hero}|${o}|${tier}`, convert(g, hero, o, tier)); })
-      .catch((e) => console.warn('[hifi] could not load', url, e?.message || e)));
+  for (const [hero, outfits] of Object.entries(HIFI)) for (const o of outfits) {
+    const maps = loadMaps(hero, o).catch((e) => { console.warn('[hifi] could not load maps for', hero, e?.message || e); return null; });
+    for (const tier of ['hero', 'game']) {
+      const url = assetUrl(hero, o, tier === 'game' ? '_game.glb' : '.glb');
+      jobs.push(Promise.all([loader.loadAsync(url), maps]).then(([g, M]) => { _geo.set(`${hero}|${o}|${tier}`, convert(g, hero, o, tier, M)); })
+        .catch((e) => console.warn('[hifi] could not load', url, e?.message || e)));
+    }
   }
   _loading = Promise.all(jobs);
   return _loading;
@@ -44,8 +83,13 @@ export function preloadHifi() {
 
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function convert(gltf, hero, outfit, tier) {
-  const body = { pos: [], nrm: [], base: [], mark: [], team: [], eye: [], pat: [], lw: [], si: [], sw: [], idx: [], lineIdx: [], n: 0 };
+// meshes of an authored asset the engine draws its own way: morph-target face cards (the face shader composites the
+// atlas frames instead) and the static tank (the procedural tank animates its ink)
+const SKIP = /^(face_|tank)/;
+
+function convert(gltf, hero, outfit, tier, maps) {
+  const body = { pos: [], nrm: [], base: [], mark: [], team: [], eye: [], pat: [], lw: [], si: [], sw: [], uv: [], idx: [], lineIdx: [], n: 0 };
+  const HEAD_B = [BONE_INDEX.head, BONE_INDEX.earL, BONE_INDEX.earR];
   let face = null;
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
@@ -62,9 +106,35 @@ function convert(gltf, hero, outfit, tier) {
       f.setIndex(g.index.clone()); f.computeBoundingSphere();
       face = f; return;
     }
+    if (SKIP.test(o.name)) return;
     const pn = HEAD_PARTS.test(o.name) ? o.name : (o.parent?.name || o.name);
     const isHead = HEAD_PARTS.test(pn), lk = lineK(o.name) * lineK(pn);
     const off = body.n, cnt = A.position.count;
+    if (!A._base) {                                     // authored + textured asset
+      if (!A.uv || !maps?.data) { console.warn('[hifi] textured mesh without uv / maps:', o.name); return; }
+      const si0 = body.si.length; remap(body.si, A.skinIndex);
+      for (let i = 0; i < cnt; i++) {
+        const u = A.uv.getX(i), v = A.uv.getY(i);
+        const b = texel(maps.data.base, u, v), m = texel(maps.data.mask, u, v);
+        body.pos.push(A.position.getX(i), A.position.getY(i), A.position.getZ(i));
+        body.nrm.push(A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i));
+        body.base.push(srgbToLin(b[0]), srgbToLin(b[1]), srgbToLin(b[2]));    // hull line tint (+ fallback colour)
+        body.mark.push(0, 0, 0, -1);
+        body.team.push(m[0] > 0.5 ? 1 : 0, 0, lk > 0 ? 1 : 0);
+        let hw = 0; for (let k = 0; k < 4; k++) if (HEAD_B.includes(body.si[si0 + i * 4 + k])) hw += A.skinWeight.getComponent(i, k);
+        body.eye.push(isHead || hw > 0.5 ? 1 : 0, 1, 0);
+        body.pat.push(0, 0, m[2] > 0.5 ? 7 : 0, m[2] > 0.5 ? 1 : 0);
+        body.sw.push(A.skinWeight.getX(i), A.skinWeight.getY(i), A.skinWeight.getZ(i), A.skinWeight.getW(i));
+        body.uv.push(u, v); body.lw.push(lk);
+      }
+      const ix = g.index.array;
+      for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i] + off, b = ix[i + 1] + off, c = ix[i + 2] + off;
+        body.idx.push(a, b, c); if (lk > 0) body.lineIdx.push(a, b, c);
+      }
+      body.n += cnt;
+      return;
+    }
     for (let i = 0; i < cnt; i++) {
       body.pos.push(A.position.getX(i), A.position.getY(i), A.position.getZ(i));
       body.nrm.push(A.normal.getX(i), A.normal.getY(i), A.normal.getZ(i));
@@ -74,7 +144,7 @@ function convert(gltf, hero, outfit, tier) {
       body.eye.push(isHead ? 1 : 0, 0, 0);
       body.pat.push(A._pat.getX(i), A._pat.getY(i), A._pat.getZ(i), A._pat.getW(i));
       body.sw.push(A.skinWeight.getX(i), A.skinWeight.getY(i), A.skinWeight.getZ(i), A.skinWeight.getW(i));
-      body.lw.push(lk);
+      body.lw.push(lk); body.uv.push(0, 0);
     }
     remap(body.si, A.skinIndex);
     const ix = g.index.array;
@@ -104,7 +174,7 @@ function appendGeo(B, g, line, o = [0, 0, 0]) {
     B.base.push(A.aBase.getX(i), A.aBase.getY(i), A.aBase.getZ(i));
     B.mark.push(A.aMark.getX(i), A.aMark.getY(i), A.aMark.getZ(i), A.aMark.getW(i));
     B.team.push(A.aTeam.getX(i), A.aTeam.getY(i), line ? 1 : 0);
-    B.eye.push(0, 0, 0); B.pat.push(0, 0, 0, 0); B.lw.push(1);
+    B.eye.push(0, 0, 0); B.pat.push(0, 0, 0, 0); B.lw.push(1); B.uv.push(0, 0);
     for (let k = 0; k < 4; k++) { B.si.push(A.skinIndex.getComponent(i, k)); B.sw.push(A.skinWeight.getComponent(i, k)); }
   }
   const ix = g.index.array;
@@ -139,6 +209,7 @@ function finish(B) {
   g.setAttribute('aTeam', new THREE.Float32BufferAttribute(B.team, 3));
   g.setAttribute('aEye', new THREE.Float32BufferAttribute(B.eye, 3));
   g.setAttribute('aPat', new THREE.Float32BufferAttribute(B.pat, 4));
+  g.setAttribute('aUv', new THREE.Float32BufferAttribute(B.uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(B.si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(B.sw, 4));
   g.setIndex(B.idx); g.computeBoundingSphere();

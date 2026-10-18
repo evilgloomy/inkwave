@@ -164,10 +164,13 @@ export function makeLineMaterial(u, far = false) {
 // (heroine-hifi.js meshes). Same paint attributes + aPat (u, v, pattern id, amplitude) for fabric patterns drawn per
 // pixel as crisp lines, a flat 2-tone cel (base + one cool shadow tone, hard terminator, no rim / specular except
 // patent shoes), and heads flagged by aEye.x (flat face light, one drawn terminator).
-const HVPARS = VPARS + 'attribute vec4 aPat; varying vec4 vPat;\n';
-const HVBEGIN = VBEGIN + 'vPat = aPat;\n';
+const HVPARS = VPARS + 'attribute vec4 aPat; varying vec4 vPat; attribute vec2 aUv; varying vec2 vAUv;\n';
+const HVBEGIN = VBEGIN + 'vPat = aPat; vAUv = aUv;\n';
 const HFPARS = FPARS + /* glsl */`
-varying vec4 vPat;
+varying vec4 vPat; varying vec2 vAUv;
+// authored, textured assets (aEye.y = 1): cel base-colour map (sRGB) + mask (R team, G forced shadow, B patent)
+uniform sampler2D uBaseMap; uniform sampler2D uMaskMap;
+float iwForceShade = 0.0;
 // fabric patterns (vPat: u, v in metres along the surface, id, amount). Drawn as crisp thin ink-ish lines like the
 // sheets, never as soft texture: 1 rib (hem bands, cuffs), 2 plaid, 4 corduroy wales, 5 tabby stripes.
 // 6 = trim band (FCOLOR), 7 = patent leather highlight (FOPAQUE).
@@ -195,6 +198,11 @@ const HFCOLOR = FCOLOR.replace('if (vEye.z > 0.5) {', 'if (false) {')
   .replace('// hurt: enemy ink blots', `
   // pattern lines are a darker, browner version of the cloth (the sheets' inner-line colour)
   { float pt = iwPattern(vPat) * vPat.w; c = mix(c, c * vec3(0.55, 0.47, 0.4), pt); }
+  if (vEye.y > 0.5) {   // textured asset: the painted cel map, team colour through the mask, forced shadow tone
+    vec4 iwTm = texture2D(uMaskMap, vAUv);
+    c = mix(sRGBTransferEOTF(texture2D(uBaseMap, vAUv)).rgb, uTeam, iwTm.r);
+    iwForceShade = iwTm.g;
+  }
   // hurt: enemy ink blots`);
 const HFOPAQUE = /* glsl */`
 {
@@ -223,6 +231,7 @@ const HFOPAQUE = /* glsl */`
   float iwTh = mix(-0.15, -0.6, smoothstep(0.98, 1.02, vBindP.y));
   iwLit = mix(iwLit, smoothstep(iwTh - iwNw, iwTh + iwNw, iwNdl), iwHead);
   #endif
+  iwLit = min(iwLit, 1.0 - iwForceShade);      // painted shade (insides of garments, knot creases)
   // half the light's tint: the stage colour still reads (dusk, neon) but cream stays cream, as on the sheets;
   // lit fabric lands on the sheet colours under the stage key (tools/hifi/chloe.py colours are solved for it)
   vec3 iwL = mix(vec3(iwRefL), iwRef, 0.5) * 1.5;
@@ -247,12 +256,13 @@ export function makeHifiToonMaterial(u) {
   const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonRamp(), side: THREE.FrontSide, name: 'iw-toon-hifi' });
   m.onBeforeCompile = (sh) => {
     for (const k of ['uTeam', 'uHurt', 'uHurtSeed', 'uFlash', 'uIris', 'uIris2', 'uLook', 'uEyeP', 'uEyeInk', 'uRimC', 'uLineC']) sh.uniforms[k] = u[k];
+    sh.uniforms.uBaseMap = u.uBaseMap || { value: null }; sh.uniforms.uMaskMap = u.uMaskMap || { value: null };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HVPARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + HVBEGIN);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HFPARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + HFCOLOR)
       .replace('#include <opaque_fragment>', HFOPAQUE + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'iw-toon-hifi-1';
+  m.customProgramCacheKey = () => 'iw-toon-hifi-2';
   return m;
 }
 

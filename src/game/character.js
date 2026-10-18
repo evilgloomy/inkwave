@@ -30,7 +30,7 @@ import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLa
 import { heroOf, heroOutfitOf } from './heroines.js';
 import { getHeroineGeo, heroRest, HERO_LOOK } from './heroine-geo.js';
 import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMaterial, makeHifiLineMaterial, makeHifiFaceMaterial } from './heroine-mats.js';
-import { HIFI, getHifiGeo, tankOffset } from './heroine-hifi.js';
+import { HIFI, getHifiGeo, tankOffset, hifiMaps } from './heroine-hifi.js';
 import { getFaceAtlas } from './heroine-face.js';
 import { TAIL_N } from './character-geo.js';
 import { registerHeroMesh, unregisterHeroMesh } from './hero-outline.js';
@@ -572,6 +572,7 @@ export class Character {
       // hi-fi meshes (heroine-hifi.js) for heroines / outfits that have them: hero + game tiers; far stays procedural
       if (HIFI[this.hero]?.includes(this.heroOutfit) && typeof document !== 'undefined') {
         u.uHFace = { value: new THREE.Vector4(1, 1, 0, 0) };
+        const hm = hifiMaps(this.hero, this.heroOutfit); u.uBaseMap = { value: hm.base }; u.uMaskMap = { value: hm.mask };
         this.mats.hifi = makeHifiToonMaterial(u); this.mats.hifiLine = makeHifiLineMaterial(u);
         this.mats.hifiFace = makeHifiFaceMaterial(u, getFaceAtlas(this.hero));
         this._ownMats.push(this.mats.hifi, this.mats.hifiLine, this.mats.hifiFace);
