@@ -87,6 +87,46 @@ def v4b(boxy_dir, soft_dir, out, views=('front', 'q34', 'side')):
     sheet.save(out); print('wrote', out, sheet.size)
 
 
+def review_sheet(cols, out, title, views=('front', 'q34', 'side'), sil=True):
+    """art + one column per (name, toon render dir), per view at the sheet's scale; then the head row; then (sil) a
+    silhouette row — flat black fills aligned on the ground line + legs, labelled with the body IoU against the art."""
+    import numpy as np
+    from scipy import ndimage as ndi
+    import silhouette_toon as ST
+    W = 320; cols = [('art', None)] + list(cols); hs = 300; gap = 20
+    width = W * len(cols) * len(views) + gap * (len(views) - 1)
+    top = Image.new('RGB', (width, 720), (233, 233, 233))
+    heads = Image.new('RGB', (width, hs + 10), (233, 233, 233))
+    srow = Image.new('RGB', (width, 640), (255, 255, 255))
+    M = {d: ST.masks(d) for _, d in cols if d}
+    for i, v in enumerate(views):
+        for j, (name, d) in enumerate(cols):
+            x = i * (W * len(cols) + gap) + j * W
+            body = art_panel(v) if d is None else to_art_scale(Image.open(os.path.join(d, f'toon_{v}.png')).convert('RGB'))
+            top.paste(label(body, f'{name} {v}'), (x, 0))
+            hd = art_head(v, hs) if d is None else render_head(os.path.join(d, f'toonhead_{v}.png'), hs)
+            heads.paste(label(hd, f'{name}'), (x + (W - hs) // 2, 5))
+            if sil:
+                A = M[next(dd for _, dd in cols if dd)][v][0]
+                m = A if d is None else M[d][v][1]
+                im = Image.fromarray(np.where(m, 0, 255).astype(np.uint8)).convert('RGB').crop((50, 120, 370, 720))
+                txt = f'{name} {v}'
+                if d is not None:
+                    k = np.ones((9, 9), bool); Ab, Eb = ndi.binary_opening(A, k), ndi.binary_opening(m, k)
+                    txt += f'  IoU {ST.iou(Ab, Eb):.3f}'
+                c = Image.new('RGB', (320, 640), (255, 255, 255)); c.paste(im, (0, 36)); srow.paste(label(c, txt, sz=16), (x, 0))
+    H = 40 + 720 + 15 + hs + 10 + (20 + 640 if sil else 0) + 10
+    sheet = Image.new('RGB', (width, H), (245, 245, 245))
+    label(sheet, title, (10, 8), 20)
+    sheet.paste(top, (0, 40)); sheet.paste(heads, (0, 40 + 720 + 15))
+    if sil: sheet.paste(srow, (0, 40 + 720 + 15 + hs + 10 + 20))
+    sheet.save(out); print('wrote', out, sheet.size)
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'v4c':
+        review_sheet([('v4b', sys.argv[2]), ('v4c', sys.argv[3])], sys.argv[4],
+                     'Chloe outfit A — v4c rounder chibi body: art | v4b | v4c (Blender toon render, EEVEE + Freestyle ink); '
+                     'bottom: silhouettes, body IoU vs art')
     if sys.argv[1] == 'preview': preview(sys.argv[2], sys.argv[3])
     if sys.argv[1] == 'v4b': v4b(sys.argv[2], sys.argv[3], sys.argv[4])
