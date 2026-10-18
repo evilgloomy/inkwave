@@ -450,6 +450,7 @@ function tank(B, { body = '#b9bec6', trim = '#7d838c', straps = '#3a3a40', strap
 // ------------------------------------------------------------------------------------------------
 /** Two eyes on the head (skinned to eyeL / eyeR: their Y scale is the blink). Drawn per pixel by the toon shader. */
 function eyes(B, HD, { az = 0.4, el = 0.12, rx = 0.042, ry = 0.046, tilt = 0 }) {
+  rx *= EYE_K; ry *= EYE_K;   // the sheets draw big eyes: one global scale over the per-heroine specs
   for (const sd of ['L', 'R']) {
     const s = sd === 'L' ? 1 : -1;
     headDecal(B, HD, {
@@ -558,6 +559,7 @@ function collar(B, { col = '#fbf8f1', y = 0.975, r = 0.035, spread = 0.032, z = 
 // Heroines
 // ------------------------------------------------------------------------------------------------
 const HEAD_C = new V3(0, 1.214, 0.012);
+const EYE_K = 1.2;
 const INK = '#17120e';
 
 // ---------------------------------------------------------------- Chloe (black cat, outfits A / B)

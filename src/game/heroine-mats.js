@@ -44,6 +44,8 @@ float iwNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 *
   return mix(mix(mix(iwHash(i), iwHash(i + vec3(1,0,0)), f.x), mix(iwHash(i + vec3(0,1,0)), iwHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(iwHash(i + vec3(0,0,1)), iwHash(i + vec3(1,0,1)), f.x), mix(iwHash(i + vec3(0,1,1)), iwHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float iwEyeGlow = 0.0;
+float iwEyeM = 0.0;
+float iwLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 `;
 const FCOLOR = /* glsl */`
 {
@@ -59,15 +61,19 @@ const FCOLOR = /* glsl */`
     float fe = max(fwidth(r), 1e-4);
     vec2 g = e - uLook * vec2(0.55, 0.5);
     float rg = length(g);
-    vec3 iris = mix(uIris2, uIris, smoothstep(-0.8, 0.7, e.y));
+    // sheet-style iris: deep at the top under the lid, bright toward the bottom, with a light ring round the pupil
+    vec3 iris = mix(uIris, uIris2, smoothstep(-0.55, 0.75, e.y));
+    iris = mix(iris, min(uIris * 1.35 + 0.06, vec3(1.0)), (1.0 - smoothstep(0.0, 0.18, abs(rg - uEyeP.x - 0.12))) * 0.45);
     float pup = 1.0 - smoothstep(uEyeP.x - fe, uEyeP.x + fe, rg);
     vec3 ec = mix(iris, uEyeInk, pup);
-    float hl = 1.0 - smoothstep(0.22 - fe, 0.22 + fe, length(e - vec2(-0.3, 0.36)));
-    hl = max(hl, 1.0 - smoothstep(0.11 - fe, 0.11 + fe, length(e - vec2(0.3, -0.3))));
+    // one big glossy highlight at the top-left + a small one at the bottom-right (as drawn on every sheet)
+    float hl = 1.0 - smoothstep(0.27 - fe, 0.27 + fe, length((e - vec2(-0.27, 0.33)) * vec2(1.0, 0.85)));
+    hl = max(hl, 1.0 - smoothstep(0.12 - fe, 0.12 + fe, length(e - vec2(0.3, -0.32))));
     ec = mix(ec, vec3(1.0), hl);
     float rim = smoothstep(0.84 - fe, 0.84 + fe, r);
     c = mix(ec, uEyeInk, rim);
     iwEyeGlow = (1.0 - rim) * (1.0 - pup) * (1.0 - hl) * uEyeP.y;
+    iwEyeM = 1.0 - rim;
   }
   // hurt: enemy ink blots (same signal as the squidkid skins)
   if (uHurt.w > 0.001) {
@@ -80,10 +86,33 @@ const FCOLOR = /* glsl */`
 `;
 const FOPAQUE = /* glsl */`
 {
-  // cel fill: pull the shaded colour toward the flat base colour at (a bit above) the light level actually reaching
-  // it, so fills read like the sheets' flat paint without lighting the heroine up on a dusk stage
-  float iwLit = dot(outgoingLight, vec3(0.3333)) / (dot(diffuseColor.rgb, vec3(0.3333)) + 0.002);
-  outgoingLight = mix(outgoingLight, diffuseColor.rgb * clamp(iwLit * 1.3, 0.0, 1.04), 0.5);
+  // flat 2-tone cel fill. iwRef = the light a surface would get facing every light (scene ambient + hemisphere average
+  // + each sun), so it follows the stage (day / dusk) but not the normal. Each pixel snaps to lit or one cel shadow
+  // tone from the ratio of what it really receives (incl. shadow maps) to that reference: no soft gradients.
+  vec3 iwRef = ambientLightColor;
+  #if NUM_DIR_LIGHTS > 0
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++) iwRef += directionalLights[i].color;
+  #endif
+  #if NUM_HEMI_LIGHTS > 0
+  for (int i = 0; i < NUM_HEMI_LIGHTS; i++) iwRef += 0.5 * (hemisphereLights[i].skyColor + hemisphereLights[i].groundColor);
+  #endif
+  iwRef *= RECIPROCAL_PI * 0.85;
+  float iwRefL = max(iwLum(iwRef), 1e-3);
+  float iwR = iwLum(outgoingLight) / (iwRefL * max(iwLum(diffuseColor.rgb), 0.02));
+  float iwW = clamp(fwidth(iwR), 0.01, 0.08);
+  float iwLitT = smoothstep(0.46 - iwW, 0.46 + iwW, iwR);
+  float iwHead = smoothstep(0.93, 0.985, vBindP.y);   // heads fully flat, bodies mostly
+  #if NUM_DIR_LIGHTS > 0
+  // heads: one clean drawn terminator from the (face-biased) normal vs the key light; self-shadow speckle from the
+  // shadow map would otherwise break the face into ragged patches
+  float iwNdl = dot(normal, directionalLights[0].direction);
+  float iwNw = max(fwidth(iwNdl), 0.01);
+  iwLitT = mix(iwLitT, smoothstep(-0.12 - iwNw, -0.12 + iwNw, iwNdl), iwHead);
+  #endif
+  vec3 iwFlat = diffuseColor.rgb * iwRef * mix(0.74, 1.0, iwLitT);
+  outgoingLight = mix(outgoingLight, iwFlat, mix(0.75, 1.0, iwHead));
+  // eyes: painted, not shaded (bright like the sheets) but still dimmed by a dusk stage
+  outgoingLight = mix(outgoingLight, diffuseColor.rgb * clamp(iwRefL * 1.08, 0.35, 1.12), iwEyeM);
   // cream rim light on the lit side (cel: one hard step), glowing eyes, hit flash
   vec3 iwV = normalize(vViewPosition);
   float iwF = 1.0 - clamp(dot(normal, iwV), 0.0, 1.0);
@@ -104,7 +133,7 @@ export function makeToonMaterial(u) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOLOR)
       .replace('#include <opaque_fragment>', FOPAQUE + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'iw-toon-2';
+  m.customProgramCacheKey = () => 'iw-toon-4';
   return m;
 }
 
