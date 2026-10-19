@@ -522,7 +522,7 @@ def paint(R, team_default=True):
     put(tl, CREAM, soft((dist - 0.165) * 0.02, 0.0025))
     put(tl, CREAM, soft((-2.75 - phi) * 0.02, 0.004))
     put(tl, '#fff6dd', soft((-2.95 - phi) * 0.02, 0.004) * 0.8)
-    stroke = (np.abs(((dist / 0.016) % 1.0) - 0.5) < 0.06) & sstep(-1.0, -1.3, phi)
+    stroke = (np.abs(((dist / 0.016) % 1.0) - 0.5) < 0.06) & (sstep(-1.0, -1.3, phi) > 0.5)
     put(tl & stroke, '#e2a957', 0.55 * (dist < 0.165)); put(tl & stroke, '#ead3a2', 0.6 * (dist >= 0.165))
     tipm = tl & (y > 0.668) & (z < -0.40)
     put(tipm, TEAM_GREY, soft((y - 0.668) * 0.05, 0.002)); team[tipm & (y > 0.672)] = 1.0
