@@ -426,8 +426,8 @@ def apply():
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.05…1.25 (src/game/heroine-face.js FACE_SPEC.momo win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.05, y1=1.25, zmin_n=0.18)
-    C.FACE_EYE = dict(x=0.077, y=1.2, rx=0.033, ry=0.037)
-    C.FACE_MOUTH = dict(x=0.0, y=1.083, rx=0.05, ry=0.022, half_w=0.05, cover=CREAM)
+    C.FACE_EYE = dict(x=0.083, y=1.197, rx=0.035, ry=0.039)                     # = FACE_SPEC.momo.eye (v2)
+    C.FACE_MOUTH = dict(x=0.0, y=1.088, rx=0.066, ry=0.042, half_w=0.062, cover=CREAM)
     CP.paint = paint
 
 

@@ -25,18 +25,21 @@ export const FACE_SPEC = {
   },
   momo: {
     // Momo (Shiba), measured off skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround.png (front, 416.6 px/m): eyes at
-    // ±0.077, y 1.20 (0.066 × 0.074 m), big black nose 1.12…1.167, open smile with a pink tongue as her resting mouth
+    // big black nose, an open smile with a pink tongue as her resting mouth
+    // v2, re-measured on the 4096 px guide sheet (996.6 px/m): eye outline x 0.046…0.120, y 1.158…1.235; the iris
+    // (x 0.049…0.097, y 1.163…1.230) is a deep warm brown set toward the nose with the white showing outside it, a
+    // big highlight up on its nose side, a thin dark outline (a little heavier along the top lid), no ring
     win: { y0: 1.05 },
-    eye: { x: 0.077, y: 1.2, rx: 0.033, ry: 0.037 },
-    // dark-brown iris a little smaller than the eye and set toward the nose: the white crescent shows outside it
-    iris: ['#26140b', '#4b2a17'], irisRing: '#1a0c05', irisLite: '#7b4b2b', irisR: 0.86, irisDx: -0.005,
-    pupil: { dx: -0.004, dy: 0.0, rx: 0.017, ry: 0.024, c: '#0a0604' },
-    hl: [{ dx: 0.006, dy: 0.016, r: 0.0095 }, { dx: -0.006, dy: -0.017, r: 0.0034 }],
-    rim: '#2a170c', rimW: 0.0034, lidW: 0.0062, lashes: 0,
+    eye: { x: 0.083, y: 1.197, rx: 0.035, ry: 0.039 },
+    happy: { x: 0.077, y: 1.2, rx: 0.033, ry: 0.037 },
+    sclera: '#ffffff', iris: ['#2c1f15', '#3f2b1d'], irisLite: '#6e4d33', irisR: [0.72, 0.86], irisDx: -0.012, irisRing: null, pupilGlow: false,
+    pupil: { dx: -0.011, dy: 0.001, rx: 0.013, ry: 0.019, c: '#1c120b' },
+    hl: [{ dx: -0.002, dy: 0.0125, r: 0.0078 }], hlMirror: true,
+    rim: '#2b1c12', rimW: 0.0024, lidW: 0.0046, lashes: 0,
     closed: '#3b2414', closedW: 0.0042,
-    nose: { y: 1.143, w: 0.068, h: 0.046, c: '#0b0b0c', lite: '#56565c', round: true },
-    mouth: { y: 1.094, w: 0.088, dip: 0.011, c: '#2a170c', lw: 0.0034, rest: 'open', inside: '#8a2f37', tongue: '#f0909a' },
-    blush: { x: 0.122, y: 1.148, rx: 0.026, ry: 0.0125, c: '#f6a7ab', hatch: '#e7828c' },
+    nose: { y: 1.146, w: 0.06, h: 0.042, c: '#0b0b0c', lite: '#56565c', round: true },
+    mouth: { y: 1.108, w: 0.108, dip: 0.012, open: 0.037, cheer: 1.3, c: '#2b1c12', lw: 0.0032, rest: 'open', inside: '#7f4536', tongue: '#f29385' },
+    blush: { x: 0.125, y: 1.148, rx: 0.025, ry: 0.0135, c: '#f6a7ab', hatch: '#e7828c' },
   },
 };
 
@@ -68,7 +71,8 @@ export function getFaceAtlas(hero) {
     }
     for (const [i, h] of S.hl.entries()) {   // highlights sit on the pupil, both toward the same light (viewer's upper left)
       const P = S.pupil;
-      g.beginPath(); g.ellipse(px(s * (E.x + P.dx) + h.dx), py(E.y + P.dy + h.dy), m(h.r * (i ? 1 : 0.92)), m(h.r), 0, 0, Math.PI * 2);
+      const hx = S.hlMirror ? px(s * (E.x + P.dx + h.dx)) : px(s * (E.x + P.dx) + h.dx);   // hlMirror: both toward the nose
+      g.beginPath(); g.ellipse(hx, py(E.y + P.dy + h.dy), m(h.r * (i ? 1 : 0.92)), m(h.r), 0, 0, Math.PI * 2);
       g.fillStyle = '#ffffff'; g.fill();
     }
   }));
@@ -80,13 +84,17 @@ export function getFaceAtlas(hero) {
     const cx = px(s * E.x), cy = py(E.y);
     const gr = g.createLinearGradient(0, cy - m(E.ry), 0, cy + m(E.ry));
     gr.addColorStop(0, S.iris[0]); gr.addColorStop(0.55, S.iris[1]); gr.addColorStop(1, S.irisLite);
-    const ir = S.irisR ?? 1.6, icx = px(s * (E.x + (S.irisDx ?? 0)));     // irisR < 1: a white crescent shows round it
-    g.beginPath(); g.ellipse(icx, cy, m(E.rx * ir), m(E.ry * ir), 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
-    g.beginPath(); g.ellipse(cx, cy, m(E.rx * 0.97), m(E.ry * 0.97), 0, 0, Math.PI * 2); g.lineWidth = m(0.004); g.strokeStyle = S.irisRing; g.globalAlpha = 0.45; g.stroke(); g.globalAlpha = 1;
+    // irisR < 1: a white crescent shows round it ([x, y] factors allowed); irisRing / pupilGlow false: plain iris
+    const ir = S.irisR ?? 1.6, irx = Array.isArray(ir) ? ir[0] : ir, iry = Array.isArray(ir) ? ir[1] : ir, icx = px(s * (E.x + (S.irisDx ?? 0)));
+    if (S.sclera) { g.beginPath(); g.ellipse(cx, cy, m(E.rx * 1.6), m(E.ry * 1.6), 0, 0, Math.PI * 2); g.fillStyle = S.sclera; g.fill(); }   // eye white (masked by cell 1)
+    g.beginPath(); g.ellipse(icx, cy, m(E.rx * irx), m(E.ry * iry), 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    if (S.irisRing) { g.beginPath(); g.ellipse(cx, cy, m(E.rx * 0.97), m(E.ry * 0.97), 0, 0, Math.PI * 2); g.lineWidth = m(0.004); g.strokeStyle = S.irisRing; g.globalAlpha = 0.45; g.stroke(); g.globalAlpha = 1; }
     const P = S.pupil, pcx = px(s * (E.x + P.dx)), pcy = py(E.y + P.dy);
-    const rg = g.createRadialGradient(pcx, pcy, m(P.rx * 0.9), pcx, pcy, m(P.rx * 1.9));
-    rg.addColorStop(0, 'rgba(255,236,170,0.45)'); rg.addColorStop(1, 'rgba(255,236,170,0)');
-    g.fillStyle = rg; g.beginPath(); g.ellipse(pcx, pcy, m(P.rx * 1.9), m(P.ry * 1.5), 0, 0, Math.PI * 2); g.fill();
+    if (S.pupilGlow !== false) {
+      const rg = g.createRadialGradient(pcx, pcy, m(P.rx * 0.9), pcx, pcy, m(P.rx * 1.9));
+      rg.addColorStop(0, 'rgba(255,236,170,0.45)'); rg.addColorStop(1, 'rgba(255,236,170,0)');
+      g.fillStyle = rg; g.beginPath(); g.ellipse(pcx, pcy, m(P.rx * 1.9), m(P.ry * 1.5), 0, 0, Math.PI * 2); g.fill();
+    }
     g.beginPath(); g.ellipse(pcx, pcy, m(P.rx), m(P.ry), 0, 0, Math.PI * 2); g.fillStyle = P.c; g.fill();
   }));
   // 3 closed (blink): a soft downward arc with a lash flick, in the heroine's closed-eye ink (gold on Chloe's fur)
@@ -97,7 +105,8 @@ export function getFaceAtlas(hero) {
     g.lineWidth = m(S.closedW); g.strokeStyle = S.closed; g.stroke();
   }));
   // 4 happy ^ ^
-  cell(4, () => both((s) => {
+  cell(4, () => both((s) => {   // S.happy pins the ^ ^ to its own eye box (Momo keeps her v1 smile)
+    const E = S.happy || S.eye;
     g.beginPath(); g.moveTo(px(s * (E.x - E.rx * 0.92)), py(E.y - 0.012));
     g.quadraticCurveTo(px(s * E.x), py(E.y + 0.03), px(s * (E.x + E.rx * 0.92)), py(E.y - 0.012));
     g.lineWidth = m(S.closedW * 1.25); g.strokeStyle = S.closed; g.stroke();
@@ -121,7 +130,7 @@ export function getFaceAtlas(hero) {
   };
   // open smile: ω upper lip, a dark open mouth under it with the tongue (Momo's resting mouth; s scales the opening)
   const openSmile = (s) => {
-    const M = S.mouth, d = M.dip || 0.012, w = M.w;
+    const M = S.mouth, d = M.dip || 0.012, w = M.w; s *= (M.open ?? 0.026) / 0.026;   // M.open: opening depth
     const mp = () => {
       g.beginPath(); g.moveTo(px(-w * 0.3), py(M.y - d * 0.55));
       g.bezierCurveTo(px(-w * 0.28), py(M.y - d - 0.026 * s), px(w * 0.28), py(M.y - d - 0.026 * s), px(w * 0.3), py(M.y - d * 0.55));
@@ -147,7 +156,7 @@ export function getFaceAtlas(hero) {
   });
   // 6 nose + open mouth (cheer, hurt, splat)
   cell(6, () => {
-    if (S.mouth.rest === 'open') { nose(); openSmile(1.6); return; }
+    if (S.mouth.rest === 'open') { nose(); openSmile(S.mouth.cheer ?? 1.6); return; }
     nose(); const M = S.mouth;
     g.beginPath(); g.moveTo(px(-M.w * 0.42), py(M.y + 0.003));
     g.quadraticCurveTo(px(0), py(M.y + 0.008), px(M.w * 0.42), py(M.y + 0.003));
