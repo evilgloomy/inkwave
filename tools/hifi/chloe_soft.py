@@ -67,7 +67,7 @@ def leg_chain_sdf(P, s=None):
 # calf @ 0.24 → 0.056 @ 0.32 → 0.0595 @ 0.40 → 0.066 @ 0.44, the leg gap closing upward (inner edge 0.041 → 0.007);
 # side: the socked calves slim (one leg 0.06 deep @ 0.16, 0.08 @ 0.24), the thighs round
 LEG_Y = [0.07, 0.10, 0.13, 0.16, 0.20, 0.24, 0.27, 0.30, 0.33, 0.37, 0.41, 0.45, 0.50, 0.57, 0.67]
-LEG_R = [0.033, 0.034, 0.0365, 0.0395, 0.0425, 0.0465, 0.0485, 0.050, 0.0545, 0.0575, 0.0605, 0.066, 0.070, 0.071, 0.070]
+LEG_R = [0.033, 0.034, 0.0365, 0.0395, 0.0425, 0.0465, 0.0485, 0.048, 0.051, 0.0575, 0.0605, 0.066, 0.070, 0.071, 0.070]
 LEG_X = ([0.07, 0.20, 0.32, 0.40, 0.44, 0.52, 0.60, 0.67], [0.086, 0.0855, 0.081, 0.076, 0.0735, 0.071, 0.07, 0.07])
 LEG_Z = ([0.07, 0.16, 0.24, 0.32, 0.45, 0.67], [0.004, 0.004, 0.006, 0.0, 0.0, 0.0])
 LEG_KZ = ([0.07, 0.12, 0.17, 0.21, 0.25, 0.30, 0.36, 0.44, 0.67], [0.66, 0.66, 0.70, 0.78, 0.78, 0.84, 0.87, 0.88, 0.88])
@@ -88,10 +88,10 @@ def leg_tube(P, s):
     kz = np.interp(y, *LEG_KZ)
     dx = P[..., 0] - s * np.interp(y, *LEG_X); dz = (P[..., 2] - np.interp(y, *LEG_Z)) / kz
     rad = np.hypot(dx, dz)
-    # Momo v3 lesson: 2–2.5 mm calf swell and thigh fullness so the edges curve (not ruler-straight tube sides),
+    # Momo v3 lesson: 3.5 mm calf swell, 4 mm thigh fullness (+ a soft knee taper in LEG_R) so the edges curve,
     # weighted to the outer side (the sheet's inner edge already curves with the closing leg gap)
     out = 0.4 + 0.6 * np.clip(s * dx / np.maximum(rad, 1e-6), 0, 1)
-    bump = 0.002 * np.exp(-((y - 0.20) / 0.03) ** 2) + 0.0025 * np.exp(-((y - 0.38) / 0.045) ** 2)
+    bump = 0.0035 * np.exp(-((y - 0.215) / 0.035) ** 2) + 0.004 * np.exp(-((y - 0.40) / 0.05) ** 2)
     return (rad - _leg_r(y) - bump * out) * np.sqrt(kz)
 
 
