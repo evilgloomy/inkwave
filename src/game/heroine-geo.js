@@ -676,7 +676,7 @@ const MOMO = {
   fur: '#f6a55c', cream: '#fff3dc',   // = the hi-fi base colours (tools/hifi/heroines/momo.py ORANGE / CREAM)
   // her own arm rest (r2 sheet: short chibi arms hanging at mid-depth, paw beside the skort, bottom at 0.57): uArm, fArm,
   // hand of her left side (mirrored); the hand's finger bones move with the hand. Same bones, order and parents.
-  armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0), hand: new V3(0.2, 0.655, 0.014) },
+  armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0155), hand: new V3(0.2, 0.655, 0.034) },   // v3: forearm / paw hang a little forward (sheet side)
   tail: [new V3(0, 0.66, -0.095), new V3(0.012, 0.62, -0.165), new V3(0.05, 0.6, -0.215), new V3(0.1, 0.625, -0.235), new V3(0.125, 0.68, -0.215), new V3(0.11, 0.72, -0.18), new V3(0.075, 0.725, -0.155)],
 };
 function buildMomo(B) {
