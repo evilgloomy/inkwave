@@ -56,7 +56,7 @@ def _snout(P):
 
 def head_sdf(P):
     d = ellipsoid(P, (0.0, 1.235, 0.0215), (0.188, 0.152, 0.1585))         # round skull: crown 1.387, forehead +0.18
-    d = smin(d, ellipsoid(P, (0.0, 1.13, -0.03), (0.15, 0.10, 0.14)), 0.04)  # full low back of the head / nape (−0.17 @ 1.13)
+    d = smin(d, ellipsoid(P, (0.0, 1.17, -0.03), (0.15, 0.10, 0.14)), 0.04)  # full round back of the head (−0.17 @ 1.17)
     for s in (1, -1):
         d = smin(d, ellipsoid(P, (0.115 * s, 1.145, 0.05), (0.10, 0.068, 0.11)), 0.035)    # cheeks: widest at 1.15
         # cheek fur tufts (the sheet's two flicks a side at 1.15 / 1.10)
@@ -65,7 +65,7 @@ def head_sdf(P):
     d = smin(d, ellipsoid(P, (0.0, 1.10, 0.06), (0.12, 0.05, 0.12)), 0.03)    # under-jaw (chin 1.05)
     d = smin(d, ellipsoid(P, (0.0, 1.09, 0.03), (0.165, 0.05, 0.12)), 0.03)   # low cheek fur: ±0.158 @ 1.07, ±0.12 @ 1.05
     d = smin(d, _snout(P), 0.035)                                             # snout: nose tip +0.26 @ 1.15, short top
-    d = smin(d, ellipsoid(P, (0.0, 1.03, 0.055), (0.075, 0.035, 0.055)), 0.05)   # throat fluff (side: front +0.11 @ 1.02)
+    d = smin(d, ellipsoid(P, (0.0, 1.012, 0.055), (0.07, 0.028, 0.052)), 0.04)   # throat fluff under the chin (side: +0.1 @ 1.01)
     d = smin(d, ellipsoid(P, (0.0, 1.078, 0.158), (0.064, 0.038, 0.074)), 0.025)  # lower jaw under the smile (+0.2 @ 1.06)
     return d
 
@@ -364,7 +364,8 @@ def paint(R, team_default=True):
     # the face edge. Side: from the muzzle back over the cheek to z ≈ −0.027 (1.10…1.13), forward again down the throat.
     m_top = np.interp(ax_, CREAM_TOP[0], CREAM_TOP[1]) - y
     m_z = z - np.interp(y, CREAM_BACK[0], CREAM_BACK[1])
-    cream = np.minimum(m_top, m_z * 0.5)
+    rr = 0.02                                                     # rounded corner where the top edge meets the back edge
+    cream = rr - np.hypot(np.maximum(rr - m_top, 0), np.maximum(rr - m_z * 0.5, 0))
     put(head & (y > 0.94), CREAM, soft(cream))
     for s in (1, -1):        # brow dots: (±0.062, 1.268), 0.04 × 0.03
         e = ((x - 0.062 * s) / 0.0195) ** 2 + ((y - 1.268) / 0.0135) ** 2

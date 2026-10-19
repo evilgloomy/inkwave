@@ -102,7 +102,8 @@ def head_iou(art_im, model_im, bg_art, bg_model=(232, 232, 232)):
     import numpy as np
     from scipy import ndimage as ndi
     def mk(im, bg):
-        A = np.asarray(im).astype(int); m = np.abs(A - np.array(bg)).sum(2) > 40
+        A = np.asarray(im).astype(int); D = np.abs(A - np.array(bg))
+        m = (D.sum(2) > 40) | (D.max(2) > 14)      # max-channel term: light cream fur (tone-mapped ~241,229,205) on the grey
         m = ndi.binary_fill_holes(ndi.binary_closing(m, np.ones((5, 5), bool)))
         lab, n = ndi.label(m)
         if n > 1: sz = ndi.sum(m, lab, range(1, n + 1)); m = np.isin(lab, 1 + np.nonzero(sz > 0.02 * sz.max())[0])
