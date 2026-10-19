@@ -260,7 +260,7 @@ def short_sleeve(s, nu=40):
 
 
 # ------------------------------------------------------------------------------------------------ skort
-SK_TOP, SK_HEM = 0.75, 0.535
+SK_TOP, SK_HEM = 0.75, 0.563      # v3: SK_HEM = the hem at the sides; the front / back centres drop to 0.523 (U hem)
 SK_N = 14
 
 
@@ -268,7 +268,7 @@ def skort_R(y, th):
     """Pleated skort: round waist ring under the tee hem, quick flare, full rounded fall to the hem (±0.195)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
     R = 0.124 + (0.196 - 0.124) * (0.82 * (1 - (1 - t) ** 2.1) + 0.18 * t ** 2)
-    R = R * (1 - 0.045 * sstep(0.575, SK_HEM, y))      # v3: hem corners roll in (front: ±0.193 @ 0.58 → 0.184 @ 0.56)
+    R = R * (1 - 0.05 * sstep(0.59, SK_HEM - 0.004, y))     # v3: hem corners roll in (front: ±0.193 @ 0.58 → 0.184 @ 0.56)
     f = (th / TAU * SK_N + 0.5) % 1.0
     u = np.clip(1 - np.abs(f - 0.5) / 0.07, 0, 1)
     pf = ((f + 0.5) % 1.0 - 0.5)
@@ -280,14 +280,16 @@ def skort_R(y, th):
 
 def skort():
     us = np.array([(k + f) / SK_N for k in range(SK_N) for f in CC.PLEAT_F])
-    ys = [0.75, 0.742, 0.735, 0.722, 0.70, 0.68, 0.66, 0.64, 0.62, 0.60, 0.585, 0.572, 0.56, 0.55, 0.542, 0.535]
+    # v3: starts at 0.768, tucked under the tee's lifted hem sides (0.762): no fur gap at the waist
+    ys = [0.768, 0.758, 0.75, 0.742, 0.735, 0.722, 0.70, 0.685, 0.67, 0.655, 0.64, 0.625, 0.61, 0.598, 0.588, 0.58, 0.574,
+          0.568, 0.563]
     rows = []
     th = (us * SK_N - 0.5) * TAU / SK_N
     pf = ((th / TAU * SK_N + 0.5) % 1.0 + 0.5) % 1.0 - 0.5       # −0.5 … 0.5 across a pleat panel, 0 at its middle
     for y in ys:
         tt = np.clip((0.70 - y) / (0.70 - SK_HEM), 0, 1)
-        # soft rounded hem (1.2 cm lower at the front / back centres) + v3 scallops: each panel's hem bows down 4.5 mm
-        yy = y - (0.012 * np.abs(np.cos(th)) ** 1.5 + 0.0045 * np.cos(np.clip(pf / 0.5, -1, 1) * np.pi / 2) ** 2) * tt ** 2
+        # v3 U hem (sheet front: 0.523 at the centre → 0.559 at x ±0.18 ≈ 0.04·sin²) + scallops: each panel bows down 4.5 mm
+        yy = y - (0.04 * np.cos(th) ** 2 + 0.0045 * np.cos(np.clip(pf / 0.5, -1, 1) * np.pi / 2) ** 2) * tt ** 2
         R, kz, zc, _ = skort_R(yy, th)
         rows.append(np.stack([np.sin(th) * R, yy, zc + np.cos(th) * R * kz], -1))
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
@@ -530,7 +532,7 @@ def asset(G):
                    ('shoes', ('shoe', 'strap_shoe', 'sbtn', 'sole')), ('hbow', ('hbow',)), ('straps', ('strapL', 'strapR')),
                    ('tank', ('tank',))]
     G['TOPS'] = ('tee',)
-    G['SKIRT_W'] = (SK_TOP, SK_HEM)
+    G['SKIRT_W'] = (SK_TOP, 0.53)      # weights ramp hips → thighs down to the lowest (front / back) hem
     G['MAT_COL'].update(body=ORANGE, blouse=TEE, skirt=CHAR, sock=SOCK_C, shoe=CHAR, hbow=BOW, strap=CHAR, tank=TANK_BODY)
     G['DENSITY_PART'].update(blouse=1.0, hbow=0.8)
     G['VIEWS'] = dict(front=0, q34=-25, side=-80, back=180)        # her art faces right (camera on her right side)
