@@ -9,7 +9,7 @@ is traced sub-pixel on a lightly blurred mask, resampled every 2.5 mm, and its t
   mean|κ|    mean absolute curvature (rad/m)
   box%       share that is near-straight AND within 6° of vertical / horizontal — parallel columns, flat shoulders, flat
              hems: what reads as "boxes" (the sheet's straight edges are slanted: tapers, sloped shoulders, A-line)
-The same numbers per garment region (tee / skort / legs+socks / arms, by flat colour). Lower = rounder. The --png overlay paints straight stretches red on each contour; --regions draws the garment-region contours over each
+The same numbers per garment region (per hero: Momo tee / skort / legs+socks / arms; Chloe cardigan / skirt / legs+socks; by flat colour). Lower = rounder. The --png overlay paints straight stretches red on each contour; --regions draws the garment-region contours over each
 image (red = box, orange = straight but slanted, green = curved)."""
 import sys, os, numpy as np
 from scipy import ndimage as ndi
@@ -20,14 +20,32 @@ import silhouette_toon as ST
 import compose_v4 as CV
 
 STEP = 0.0025; SIG = 0.015; WIN = 0.04; K0 = 2.5; Y0, Y1 = 0.05, 1.0
-# garment regions by flat colour (sheet scale): name → (class, y band); contour points within 1 cm of a band cut are
-# not counted (artificial edges). Legs = fur + socks between the shoe tops and the skort hem.
-REGIONS = dict(tee=('cream', 0.70, 0.995), skort=('char', 0.45, 0.80), legs=('legsock', 0.10, 0.55), arms=('orange', 0.58, 0.88))
+# garment regions by flat colour (sheet scale): name → (class, y band[, |x − centre| limit]); contour points within 1 cm
+# of a band cut are not counted (artificial edges). Legs = fur + socks between the shoe tops and the skirt hem.
+HERO = os.environ.get('HERO', 'chloe')
+REGIONS_BY = dict(
+    momo=dict(tee=('cream', 0.70, 0.995), skort=('char', 0.45, 0.80), legs=('legsock', 0.10, 0.55), arms=('orange', 0.58, 0.88)),
+    # Chloe: black fur legs + white knee socks, pink skirt (+ blue stripe), cream cardigan (its sleeves = the arms). The
+    # black tail hangs at leg height: legs are kept within 0.15 m of the body centre
+    chloe=dict(cardigan=('card', 0.60, 0.995), skirt=('skirt', 0.44, 0.74), legs=('legsock', 0.10, 0.55, 0.15)))
+REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
+CENTRE_CLASS = dict(chloe='skirt').get(HERO, 'char')
 
 
 def classes(im):
     A = np.asarray(im).astype(int); R, G, B = A[..., 0], A[..., 1], A[..., 2]
     mx, mn = A.max(2), A.min(2)
+    if HERO == 'chloe':
+        dark = (mx < 80) & (mx - mn < 25)
+        # the flat sheet / render background (232–233 grey) passes a 'white' test: background = flat grey connected to
+        # the border, socks = white that is not background
+        flat = (np.abs(A - 232.5) <= 4.5).all(2)
+        lab, _ = ndi.label(flat); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        bg = np.isin(lab, edge[edge > 0])
+        sock = (mn > 200) & (R - B < 35) & ~bg
+        skirt = ((R > 150) & (R - G > 60) & (R - B > 45)) | ((B > R + 40) & (B > 120))
+        card = (R > 200) & (G > 170) & (R - B >= 30) & (R - B < 100)
+        return dict(dark=dark, sock=sock, skirt=skirt, card=card, legsock=dark | sock, char=skirt)
     orange = (R > 150) & (R - B > 80) & (G > 70) & (G < R - 30)
     char = (mx < 125) & (mx - mn < 30)
     cream = (mn > 135) & (R - B >= 9) & (R - B < 80) & ~orange
@@ -40,10 +58,13 @@ def region_contours(im, view):
     yy = (CV.ART_GROUND - np.arange(H)[:, None]) / CV.ART_PPM * np.ones((1, W))
     xx = np.ones((H, 1)) * (np.arange(W)[None] - W / 2) / CV.ART_PPM
     out = {}
-    for name, (cl, y0, y1) in REGIONS.items():
+    cx = _cx(K[CENTRE_CLASS], xx, yy)
+    for name, (cl, y0, y1, *xl) in REGIONS.items():
         if name == 'arms' and view != 'front': continue
         m = K[cl] & (yy > y0) & (yy < y1)
-        if name == 'arms': m &= np.abs(xx - _cx(K['char'], xx, yy)) > 0.12
+        if name == 'arms': m &= np.abs(xx - cx) > 0.12
+        if xl: m &= np.abs(xx - cx) < xl[0]
+        if name in ('skirt',): m = ndi.binary_fill_holes(ndi.binary_closing(m, iterations=3))     # pleat ink lines split it
         m = ndi.binary_opening(m, iterations=1)
         lab, n = ndi.label(m); sz = ndi.sum(m, lab, range(1, n + 1))
         cs = []
