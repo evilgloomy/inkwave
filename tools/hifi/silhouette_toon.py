@@ -33,7 +33,7 @@ def render_mask(d, v):
 def place(m, W=420):
     ys, xs = np.nonzero(m); g = ys.max()
     k = (ys > g - 0.20 * CV.ART_PPM) & (ys < g - 0.04 * CV.ART_PPM); cx = xs[k].mean()
-    out = np.zeros((720, W), bool); ys2, xs2 = ys + (CV.ART_GROUND - g), np.round(xs + W / 2 - cx).astype(int)
+    out = np.zeros((720, W), bool); ys2, xs2 = ys + (CV.ART_GROUND - g), xs + int(round(W / 2 - cx))  # shift rounded once (a per-pixel round ties to even -> stripes)
     ok = (ys2 >= 0) & (ys2 < 720) & (xs2 >= 0) & (xs2 < W); out[ys2[ok], xs2[ok]] = True
     return out
 
