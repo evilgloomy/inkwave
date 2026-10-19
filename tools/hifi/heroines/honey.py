@@ -182,29 +182,35 @@ def sock_sdf(P):
 # v2: a full plume that sweeps out to her left, down and up to the tip (sheet side: tip z −0.42 @ 0.67, underside 0.42;
 # 3/4: the plume shows right of the skirt up to the tip), round in section (volume from every angle), with pointed
 # feather locks along the outer edge of the curl and a flame tip
-TAIL = [V(0.0, 0.55, -0.12), V(0.03, 0.50, -0.18), V(0.08, 0.47, -0.25), V(0.13, 0.495, -0.32), V(0.17, 0.55, -0.38), V(0.19, 0.625, -0.41)]
-TAIL_R = [0.04, 0.056, 0.074, 0.08, 0.074, 0.054]
-TAIL_REST = TAIL + [V(0.198, 0.67, -0.425)]     # = heroine-geo HONEY.tail (rig tail bones)
-TAIL_CURL = (0.62, -0.28)                       # (y, z) centre the plume curls round (feather side = away from it)
+TAIL = [V(0.0, 0.55, -0.12), V(0.08, 0.48, -0.20), V(0.18, 0.45, -0.30), V(0.215, 0.51, -0.37), V(0.165, 0.60, -0.372), V(0.12, 0.655, -0.33)]
+TAIL_R = [0.04, 0.062, 0.08, 0.08, 0.07, 0.05]
+TAIL_TIP = V(0.106, 0.69, -0.318)              # flame tip (the cage path runs on to it)
+TAIL_REST = TAIL + [V(0.11, 0.678, -0.323)]     # = heroine-geo HONEY.tail (rig tail bones)
+# the plume curls round this point (a J: down and out to her left, up and back in to the tip); feather side = away from it
+TAIL_CC = V(0.13, 0.56, -0.29)
+_te1 = nrm(TAIL[1] - TAIL_CC); _tn = nrm(np.cross(TAIL[1] - TAIL_CC, TAIL[3] - TAIL_CC)); _te2 = np.cross(_tn, _te1)
 
 
 def _tail_polar(P):
-    y, z = P[..., 1], P[..., 2]
-    dist = np.hypot(y - TAIL_CURL[0], z - TAIL_CURL[1])
-    phi = np.arctan2(y - TAIL_CURL[0], z - TAIL_CURL[1])
-    phi = np.where(phi > 0.6, phi - TAU, phi)   # unwrap: root ≈ −0.9 rad … tip ≈ −3.2 rad
-    return dist, phi
+    """(in-plane distance from the curl centre, angle round it: 0 at TAIL[1], growing toward the tip)."""
+    Q = P - TAIL_CC
+    a, b = Q @ _te1, Q @ _te2
+    phi = np.arctan2(b, a); phi = np.where(phi < -1.2, phi + TAU, phi)
+    return np.hypot(a, b), phi
+
+
+TAIL_PHI = [float(_tail_polar(t)[1]) for t in TAIL + [TAIL_TIP]]
 
 
 def tail_sdf(P):
     d = chain(P, TAIL, TAIL_R, 0.03)
-    d = smin(d, round_cone(P, TAIL[5], V(0.20, 0.705, -0.432), 0.05, 0.006), 0.02)              # flame tip
-    d = smin(d, round_cone(P, V(0.15, 0.555, -0.335), V(0.162, 0.618, -0.318), 0.03, 0.005), 0.015)   # inner lock
-    dist, phi = _tail_polar(P)
-    f = (phi / TAU * 30) % 1.0
+    d = smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.05, 0.008), 0.02)                          # flame tip
+    d = smin(d, round_cone(P, V(0.19, 0.585, -0.33), V(0.175, 0.635, -0.305), 0.028, 0.005), 0.015)   # inner lock (sheet side)
+    rad, phi = _tail_polar(P)
+    f = (phi / TAU * 26) % 1.0
     tooth = 1 - np.abs(2 * f - 1)
-    w = sstep(0.15, 0.20, dist) * sstep(-1.15, -1.45, phi)
-    return d - 0.014 * tooth ** 1.6 * w
+    w = sstep(0.14, 0.18, rad) * sstep(TAIL_PHI[1] + 0.25, TAIL_PHI[2], phi)
+    return d - 0.015 * tooth ** 1.6 * w
 
 
 # ------------------------------------------------------------------------------------------------ jacket (open bomber)
@@ -253,7 +259,7 @@ def jacket(nu=56, nrow=26):
     return CC.piece('cardigan', np.array(rows), close_u=False, thick=0.004, mat='cardigan')
 
 
-def chest(nu=36, nrow=12):
+def chest(nu=28, nrow=12):
     """Cream chest ruff under the open jacket (sheet: fluffy cream chest + front, down to the skirt waist at 0.70)."""
     th = np.linspace(0, TAU, nu, endpoint=False)
     ys = np.linspace(0.68, 0.985, nrow)
@@ -284,7 +290,7 @@ RIB_W = 0.03            # lapel rib width (sheet: ~3 cm grey band down each fron
 RIB_LAPEL_Y = (0.855, 0.985)
 
 
-def rib_collar(nu=40):
+def rib_collar(nu=26):
     """v2 knit rib collar: a stand-up band round the back of the neck plus a raised rib strip down each lapel edge
     (sheet: grey heather rib on the V)."""
     out = []
@@ -314,7 +320,7 @@ def rib_collar(nu=40):
 def _ruff(y): return 0.022 * sstep(0.80, 0.90, y) * sstep(0.99, 0.95, y)
 
 
-def chest_tuft(nu=21, nv=8):
+def chest_tuft(nu=16, nv=7):
     """v2 cream fur tuft at the V-neck: five pointed locks over the chest ruff, the middle one lowest (sheet: tips
     0.80 … 0.84 over x ±0.06, standing ~1.2 cm proud; side: a jagged front at z +0.15)."""
     us = np.linspace(-1, 1, nu)
@@ -516,16 +522,17 @@ def paint(R, team_default=True):
         e = _ear(Pk, s)
         on = b & (e < 0.004) & (head_sdf(Pk) > -0.004)
         put(on, '#f2b85e', 0.5)
-    # ---- tail (v2): cream outer edge of the curl (underside), lighter toward the tip, fur strokes, small TEAM tip
+    # ---- tail (v2): cream outer edge of the curl (the feathered underside), lighter toward the tip, fur strokes,
+    # small TEAM tip
     tl = b & (reg == RG.index('tail'))
-    dist, phi = _tail_polar(Pk)
-    put(tl, CREAM, soft((dist - 0.165) * 0.02, 0.0025))
-    put(tl, CREAM, soft((-2.75 - phi) * 0.02, 0.004))
-    put(tl, '#fff6dd', soft((-2.95 - phi) * 0.02, 0.004) * 0.8)
-    stroke = (np.abs(((dist / 0.016) % 1.0) - 0.5) < 0.06) & (sstep(-1.0, -1.3, phi) > 0.5)
-    put(tl & stroke, '#e2a957', 0.55 * (dist < 0.165)); put(tl & stroke, '#ead3a2', 0.6 * (dist >= 0.165))
-    tipm = tl & (y > 0.668) & (z < -0.40)
-    put(tipm, TEAM_GREY, soft((y - 0.668) * 0.05, 0.002)); team[tipm & (y > 0.672)] = 1.0
+    rad, phi = _tail_polar(Pk)
+    put(tl, CREAM, soft((rad - 0.168) * 0.02, 0.0025) * sstep(TAIL_PHI[1], TAIL_PHI[2], phi))
+    put(tl, CREAM, soft((phi - (TAIL_PHI[5] - 0.25)) * 0.02, 0.004))
+    put(tl, '#fff6dd', soft((phi - TAIL_PHI[5]) * 0.02, 0.004) * 0.8)
+    stroke = (np.abs(((rad / 0.016) % 1.0) - 0.5) < 0.06) & (phi > TAIL_PHI[1])
+    put(tl & stroke, '#e2a957', 0.55 * (rad < 0.168)); put(tl & stroke, '#ead3a2', 0.6 * (rad >= 0.168))
+    tipm = tl & (y > 0.676)
+    put(tipm, TEAM_GREY, soft((y - 0.676) * 0.05, 0.002)); team[tipm & (y > 0.68)] = 1.0
     # ---- jacket: green body, cream sleeves, TEAM rib collar / cuffs / hem (stripes)
     jk = is_('cardigan')
     off = jacket_sdf(Pk)
@@ -608,7 +615,7 @@ def apply():
     CM.TAIL_COLS = (14, 18); CM.TAIL_STEP = 0.016
     CS.LEG_RS = LEG_RS; C.LEG = LEG; CS.LEG_PTS = LEG_PTS; C.leg_sdf = leg_sdf
     C.sock_sdf = sock_sdf
-    C.TAIL = TAIL; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
+    C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf     # cage path runs on into the flame tip
     CM.TAIL_LEAD = [V(0.0, 0.62, -0.08), V(0.0, 0.585, -0.10)]
     C.HBOW_F = HBOW_F
     hs = lambda P: head_sdf(P)

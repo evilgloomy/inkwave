@@ -1067,8 +1067,8 @@ const HONEY = {
   // hi-fi v1 (tools/hifi/heroines/honey.py, r2 sheet): long arms hanging out at the bomber's sides (paw bottom 0.45) and
   // the feathered plume from under the jacket hem, down and back to her left, tip up (side / 3/4 views) — rig rests
   armRest: { uArm: new V3(0.17, 0.925, -0.03), fArm: new V3(0.235, 0.745, -0.035), hand: new V3(0.265, 0.56, -0.01) },
-  // v2: the fuller plume sweeps further out to her left and back (sheet side tip z −0.42 @ 0.67; 3/4: right of the skirt)
-  tail: [new V3(0, 0.55, -0.12), new V3(0.03, 0.5, -0.18), new V3(0.08, 0.47, -0.25), new V3(0.13, 0.495, -0.32), new V3(0.17, 0.55, -0.38), new V3(0.19, 0.625, -0.41), new V3(0.198, 0.67, -0.425)],
+  // v2: a J-curl plume — down and out to her left (x 0.21), up and back in to the tip (sheet side + 3/4 extremes)
+  tail: [new V3(0, 0.55, -0.12), new V3(0.08, 0.48, -0.2), new V3(0.18, 0.45, -0.3), new V3(0.215, 0.51, -0.37), new V3(0.165, 0.6, -0.372), new V3(0.12, 0.655, -0.33), new V3(0.11, 0.678, -0.323)],
 };
 function buildHoney(B) {
   const S = HONEY, F = S.fur, C = S.cream, HD = makeHead(S.head);
