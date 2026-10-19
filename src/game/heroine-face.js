@@ -41,6 +41,22 @@ export const FACE_SPEC = {
     mouth: { y: 1.108, w: 0.108, dip: 0.012, open: 0.037, cheer: 1.3, c: '#2b1c12', lw: 0.0032, rest: 'open', inside: '#7f4536', tongue: '#f29385' },
     blush: { x: 0.125, y: 1.148, rx: 0.025, ry: 0.0135, c: '#f6a7ab', hatch: '#e7828c' },
   },
+  honey: {
+    // Honey (Golden Retriever), measured off concepts/roster/r2/honey_golden_retriever/honey_golden_retriever_turnaround.png
+    // (front, 357.9 px/m, ground 607, centre 176.5): big brown eyes (±0.10, 1.16), a small dark nose at 1.08, a small
+    // smile at 1.03, soft pink blush (±0.16, 1.09), cream muzzle under 1.10
+    win: { y0: 0.98 },
+    eye: { x: 0.10, y: 1.16, rx: 0.038, ry: 0.048 },
+    happy: { x: 0.095, y: 1.162, rx: 0.036, ry: 0.045 },
+    sclera: '#fffaf2', iris: ['#2e180c', '#5a3420'], irisLite: '#7a4a2a', irisR: [0.66, 0.82], irisDx: -0.006, irisRing: null, pupilGlow: false,
+    pupil: { dx: -0.006, dy: 0.001, rx: 0.014, ry: 0.02, c: '#1a100c' },
+    hl: [{ dx: -0.004, dy: 0.014, r: 0.008 }], hlMirror: true,
+    rim: '#4a2e14', rimW: 0.0026, lidW: 0.0044, lashes: 0,
+    closed: '#4a2e14', closedW: 0.0042,
+    nose: { y: 1.08, w: 0.042, h: 0.028, c: '#1a120e', lite: '#4a3a30', round: true },
+    mouth: { y: 1.03, w: 0.072, dip: 0.008, open: 0.0, cheer: 1.1, c: '#2a1a10', lw: 0.003, rest: 'smile' },
+    blush: { x: 0.16, y: 1.09, rx: 0.028, ry: 0.016, c: '#f2a07e', hatch: '#e09070' },
+  },
 };
 
 const _atlas = new Map();
