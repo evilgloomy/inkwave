@@ -231,14 +231,14 @@ PLEAT_F = (0.0, 0.4, 0.43, 0.465, 0.5, 0.535, 0.57, 0.6)
 def skirt():
     N = 14
     us = np.array([(k + f) / N for k in range(N) for f in PLEAT_F])     # fraction of the turn (f = pleat phase)
-    ys = [0.735, 0.71, 0.685, C.HEM_Y + 0.004, 0.63, 0.6, 0.57, 0.545, 0.521 + 0.0058, 0.521 - 0.0058, 0.495, 0.48, 0.468]
+    ys = [0.735, 0.71, 0.685, C.HEM_Y + 0.004, 0.63, 0.6, 0.57, 0.545, 0.521 + 0.0058, 0.521 - 0.0058, 0.507, 0.495, 0.486, 0.478, 0.472, 0.468]
     rows = []
     for y in ys:
         # pleat-phase → θ: skirt_R uses f = (θ/2π·N + 0.5) % 1  ⇒  θ = (k + f − 0.5)·2π/N
         th = (us * N - 0.5) * TAU / N
         r = 0.2
-        # v4c: a rounded hem: the visible fall dips 1.4 cm toward the front and back centres (the sheet's curved hem and
-        # stripe), rising at the sides — no ruler-straight box bottom. Rows under the cardigan stay level.
+        # v4d: a U hem (chloe_soft.hem_D): the sides lift 3.3 cm (the sheet's curved hem and stripe), dense rows near
+        # the hem so the curve reads. Rows under the cardigan stay level.
         yy = y - chloe_soft.skirt_dip(th, y)
         P0 = np.stack([np.sin(th) * r, yy, np.cos(th) * r * 0.95], -1)
         _, R, _, _ = C.skirt_R(P0)
@@ -247,14 +247,15 @@ def skirt():
 
 
 # ------------------------------------------------------------------------------------------------ socks / shoes
-def sock(s, nu=16):
+def sock(s, nu=24):
+    """v4d: rings cast on the sock field all the way up (its proud cuff band included), denser (24 × 20, v4c 16 × 11)."""
     pts = C.LEG[s]
-    ys = [0.281, 0.276, 0.262, 0.258, 0.235, 0.205, 0.175, 0.145, 0.12, 0.1, 0.085]
+    ys = [0.281, 0.278, 0.272, 0.265, 0.258, 0.25, 0.238, 0.224, 0.21, 0.195, 0.18, 0.165, 0.15, 0.137, 0.125, 0.114,
+          0.105, 0.097, 0.09, 0.085]
     rows = []
     for y in ys:
         t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
-        rows.append(ring_cast(lambda P: C.sock_sdf(P) if y < 0.27 else C.chain(P, [V(0.0822 * s, 0.25, 0.0075), V(0.0822 * s, 0.29, 0.0077)], [0.0495, 0.0495]),
-                              c, nu, tmax=0.12))
+        rows.append(ring_cast(C.sock_sdf, c, nu, tmax=0.12))
     return piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
