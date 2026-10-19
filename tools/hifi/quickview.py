@@ -16,6 +16,9 @@ SIZE, ORTHO, CY = 900, 1.55, 0.74
 FUR = getattr(HM, 'ORANGE', '#e9a64a') if HM else '#3a3530'
 COL = dict(body=FUR, blouse='#f0e3cd', skirt='#46464a', sock='#f0e3cd', shoe='#3a393b', sole='#2a2a2a', strap='#3a393b',
            tank='#a2a6ab', hbow='#4a4a4e')
+if HERO == 'chloe':     # cream cardigan, white blouse / socks, pink skirt, blue straps / bows, black shoes
+    COL.update(cardigan='#f1dfb7', cbtn='#c9a46a', blouse='#f4f4f0', bbtn='#e0e0e0', skirt='#ce6f79', sock='#f1f1ec',
+               shoe='#1e1e20', sole='#2a2a2a', strap='#2f55c8', hbow='#2f55c8', tbow='#2f55c8', tank='#c9d4e6', whisk='#3a3530')
 
 
 def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
