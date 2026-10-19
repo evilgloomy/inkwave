@@ -14,6 +14,11 @@ REFS = {
                  panels=dict(front=(99, 325), q34=(325, 604), side=(604, 913), back=(913, 1160)), ppm=604 / 1.45, ground=655, bg=245,
                  # the same sheet on its 4096 px guide (face close-ups): px/m, ground row, front-view centre column
                  hires=dict(art='skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround_on_guide_4096x1760.png', ppm=996.6, ground=1595, cx=1002)),
+    'honey': dict(art='concepts/roster/r2/honey_golden_retriever/honey_golden_retriever_turnaround.png',
+                 panels=dict(front=(0, 327), q34=(327, 630), side=(630, 935), back=(935, 1280)),
+                 ppm=519 / 1.45, ground=607, bg=216,
+                 hires=dict(art='concepts/roster/r2/honey_golden_retriever/honey_golden_retriever_turnaround_on_guide_4096x1760.png',
+                            ppm=1015 / 1.45, ground=1595, cx=1002)),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
