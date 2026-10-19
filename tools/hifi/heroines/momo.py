@@ -98,35 +98,74 @@ def ear_solid(P, s):
 
 
 # ------------------------------------------------------------------------------------------------ arms / legs / tail
-ARM_REF_R = [0.036, 0.034, 0.033, 0.032, 0.031]     # bare fur arms, fuller than Chloe's sleeved ones
+ARM_REF_R = [0.041, 0.037, 0.033, 0.0305, 0.030]    # v3: tapered: full upper arm (sheet side 0.079 deep) → slim wrist
 # v2: her own short arm (= heroine-geo.js MOMO.armRest: uArm (0.146, 0.946, −0.004), fArm (0.176, 0.79, 0), hand
 # (0.2, 0.655, 0.014)). Sheet front: arm centre x 0.158 @ 0.83 → paw 0.19…0.24 @ 0.59, bottom 0.57; side: hanging at
 # mid-depth, the paw a little forward
+# v3: the arm hangs a little forward (sheet side: arm centre z 0.013 @ 0.80, 0.024 @ 0.68, paw 0.04 — v2's sat 1.5–2 cm
+# back, leaving a slab of tee behind it side-on): +dz(y), 0 at the shoulder (= heroine-geo MOMO.armRest, rig re-dumped)
+ARM_DZ = ([0.55, 0.70, 0.80, 0.905], [0.02, 0.02, 0.015, 0.0])
+
+
+def _adz(p): return p + V(0.0, 0.0, float(np.interp(p[1], *ARM_DZ)))
+
+
 ARM_PTS = [V(0.126, 0.905, -0.006), V(0.152, 0.84, -0.003), V(0.174, 0.776, 0.0), V(0.189, 0.712, 0.006), V(0.199, 0.66, 0.012)]
-ARM_REF_PTS = [V(0.118, 0.876, -0.006)] + ARM_PTS[1:]
+ARM_PTS = [_adz(p) for p in ARM_PTS]
+ARM_REF_PTS = [_adz(V(0.118, 0.876, -0.006))] + ARM_PTS[1:]
 ARM_PATH = [V(0.145, 0.885, -0.008), V(0.156, 0.84, -0.004), V(0.167, 0.79, -0.001), V(0.177, 0.745, 0.002),
             V(0.187, 0.70, 0.006), V(0.196, 0.665, 0.011), V(0.204, 0.635, 0.017), V(0.21, 0.61, 0.022), V(0.213, 0.59, 0.024),
             V(0.214, 0.58, 0.024)]
+ARM_PATH = [_adz(p) for p in ARM_PATH]
 
 
 def paw_ref(P, s):
-    q = C.round_cone(P, V(0.199 * s, 0.668, 0.012), V(0.206 * s, 0.632, 0.018), 0.031, 0.032)
-    q = C.smin(q, C.ellipsoid(P, (0.212 * s, 0.607, 0.024), (0.029, 0.037, 0.035)), 0.02)       # small round paw
-    q = C.smin(q, C.ellipsoid(P, (0.198 * s, 0.62, 0.05), (0.012, 0.016, 0.012)), 0.01)        # thumb
+    q = C.round_cone(P, V(0.199 * s, 0.668, 0.032), V(0.206 * s, 0.632, 0.04), 0.0305, 0.033)
+    # v3: a round mitten, deeper than wide (sheet side: 0.082 deep, a little forward of the wrist)
+    q = C.smin(q, C.ellipsoid(P, (0.212 * s, 0.607, 0.044), (0.0305, 0.038, 0.041)), 0.022)
+    q = C.smin(q, C.ellipsoid(P, (0.198 * s, 0.62, 0.07), (0.012, 0.016, 0.012)), 0.01)        # thumb
     return q
 
 
-LEG_RS = [0.062, 0.064, 0.054, 0.056, 0.043]          # sheet: legs ~0.13 m wide (Chloe 0.105)
+# v3 legs (sheet): front width 0.133 thigh → 0.108 knee → 0.11 calf (sock) → 0.088 ankle (sock), the inner edges
+# receding (gap 0.04 → 0.10); side depth 0.11 → 0.098 → 0.08 → 0.06, the thighs leaning a little forward. v2's capsule
+# chain interpolated its radii linearly (straight cone sides = parallel columns): v3 is a smooth tube: a monotone-spline
+# radius r(y) (front half-width), a curved axis (x, z by height) and an elliptical section (depth / width = LEG_KZ)
+LEG_Y = [0.07, 0.10, 0.13, 0.17, 0.21, 0.25, 0.29, 0.33, 0.37, 0.42, 0.47, 0.52, 0.57, 0.62, 0.67]
+LEG_R = [0.032, 0.033, 0.035, 0.0395, 0.0445, 0.0505, 0.051, 0.048, 0.0505, 0.0575, 0.0635, 0.068, 0.07, 0.071, 0.07]  # calf bulge, soft knee dip, full thigh
+LEG_X = ([0.07, 0.20, 0.30, 0.40, 0.44, 0.50, 0.60, 0.67], [0.091, 0.0905, 0.088, 0.0845, 0.0835, 0.084, 0.079, 0.072])
+LEG_Z = ([0.07, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.67], [-0.001, -0.0015, -0.003, 0.001, 0.014, 0.02, 0.022, 0.02])   # thighs lean forward
+LEG_KZ = ([0.07, 0.14, 0.20, 0.26, 0.32, 0.40, 0.48, 0.67], [0.62, 0.64, 0.68, 0.73, 0.88, 0.91, 0.86, 0.86])   # sheet side: slim socked calves, round knee / thigh
+SOCK_OFF = 0.0055
+# cage path / sock ring centres follow the tube axis (hip, knee, ankle)
+LEG = {s_: [V(np.interp(y, *LEG_X) * s_, y, np.interp(y, *LEG_Z)) for y in (0.668, 0.347, 0.1)] for s_ in (1, -1)}
+LEG_PTS = {s_: [V(np.interp(y, *LEG_X) * s_, y, np.interp(y, *LEG_Z)) for y in (0.668, 0.501, 0.347, 0.243, 0.1)] for s_ in (1, -1)}
+LEG_RS = [0.07, 0.066, 0.051, 0.047, 0.034]          # (the chain equivalents, for anything still reading CS.LEG_RS)
 SOCK_TOP = 0.322; STRIPE = (0.272, 0.288)
+_leg_r = None
+
+
+def leg_tube(P, s):
+    global _leg_r
+    if _leg_r is None:
+        from scipy.interpolate import PchipInterpolator
+        _leg_r = PchipInterpolator(LEG_Y, LEG_R, extrapolate=True)
+    y = np.clip(P[..., 1], LEG_Y[0], LEG_Y[-1])
+    kz = np.interp(y, *LEG_KZ)
+    dx = P[..., 0] - s * np.interp(y, *LEG_X); dz = (P[..., 2] - np.interp(y, *LEG_Z)) / kz
+    return (np.hypot(dx, dz) - _leg_r(y)) * np.sqrt(kz)
+
+
+def leg_sdf(P, s=None):
+    d = ellipsoid(P, (0, 0.65, 0.0), (0.088, 0.06, 0.075))
+    for k in ((1, -1) if s is None else (s,)):
+        d = smin(d, smax(leg_tube(P, k), P[..., 1] - 0.70, 0.02), 0.03)
+    return smax(d, 0.07 - P[..., 1], 0.004)
 
 
 def sock_sdf(P):
-    d = None
-    for s in (1, -1):
-        q = chain(P, CS.LEG_PTS[s][2:], [r + 0.006 for r in LEG_RS[2:]], 0.025)
-        q = smax(q, np.maximum(P[..., 1] - SOCK_TOP, 0.075 - P[..., 1]), 0.002)
-        d = q if d is None else np.minimum(d, q)
-    return d
+    d = np.minimum(leg_tube(P, 1), leg_tube(P, -1)) - SOCK_OFF
+    return smax(d, np.maximum(P[..., 1] - SOCK_TOP, 0.075 - P[..., 1]), 0.002)
 
 
 TAIL_BALL = (V(0.03, 0.645, -0.212), V(0.086, 0.105, 0.094))    # side: z −0.31…−0.12, y 0.54…0.75; a little to her left
@@ -145,16 +184,20 @@ def tail_sdf(P):
 # rows (y, half-width x, front z, back z): round chibi chest / belly (side: front +0.155, tank side −0.105), narrow
 # enough between the arms (front: arms' inner edge ≈ ±0.136 at the hem)
 # v2: the front is a rounded curve (side view: tummy 0.83, chest up to the collar), not a flat slab
-TEE_ROWS = [(0.745, 0.134, 0.141, -0.106), (0.755, 0.134, 0.145, -0.106), (0.775, 0.133, 0.149, -0.105),
-            (0.80, 0.131, 0.152, -0.104), (0.83, 0.13, 0.153, -0.103), (0.855, 0.132, 0.152, -0.102),
-            (0.875, 0.142, 0.15, -0.101), (0.895, 0.156, 0.147, -0.1), (0.915, 0.166, 0.142, -0.099),
-            (0.935, 0.17, 0.136, -0.097), (0.953, 0.167, 0.128, -0.094), (0.968, 0.158, 0.12, -0.089),
-            (0.98, 0.142, 0.107, -0.082), (0.989, 0.118, 0.091, -0.073), (0.996, 0.088, 0.074, -0.062),
-            (1.001, 0.064, 0.056, -0.055), (1.005, 0.052, 0.052, -0.051)]
+# v3 (sheet): no parallel sides: a narrow round belly (front ±0.12, side front 0.141 → chest 0.15), shoulders sloping
+# down from the collar into the sleeves (~35°), a domed top side-on, and a curved hem (low at the front / back centre,
+# rising 1.4 cm to rounded side corners)
+TEE_ROWS = [(0.748, 0.118, 0.137, -0.098), (0.758, 0.121, 0.140, -0.102), (0.775, 0.122, 0.142, -0.105),
+            (0.80, 0.119, 0.143, -0.108), (0.83, 0.118, 0.145, -0.110), (0.855, 0.121, 0.148, -0.110),
+            (0.875, 0.128, 0.150, -0.108), (0.895, 0.140, 0.150, -0.105), (0.915, 0.152, 0.147, -0.101),
+            (0.935, 0.157, 0.140, -0.096), (0.952, 0.151, 0.130, -0.090), (0.966, 0.137, 0.118, -0.083),
+            (0.978, 0.119, 0.104, -0.075), (0.988, 0.099, 0.089, -0.066), (0.996, 0.079, 0.073, -0.058),
+            (1.002, 0.062, 0.058, -0.053), (1.006, 0.053, 0.052, -0.050)]       # back: a soft curve, not a wall
 _TY = np.array([r[0] for r in TEE_ROWS])
+HEM_LIFT = 0.014      # v3: the hem's sides sit this much above its front / back centre
 
 
-TEE_K = 2.4       # superellipse exponent of the tee rows (a round, not egg-shaped, chibi tee)
+TEE_K = 2.2       # superellipse exponent of the tee rows (v3: rounder than v2's 2.4 — no box corners in 3/4)
 
 
 def tee_axes(y):
@@ -170,24 +213,30 @@ def tee_sdf(P):
     return np.maximum(d, np.maximum(_TY[0] - y, y - _TY[-1]))
 
 
-def tee(nu=40):
+def tee(nu=64, nrow=34):
+    from scipy.interpolate import PchipInterpolator
     th = np.linspace(0, TAU, nu, endpoint=False)
+    T = np.array(TEE_ROWS); f = PchipInterpolator(T[:, 0], T[:, 1:], axis=0)     # smooth, monotone between the rows
+    ys = T[0, 0] + (T[-1, 0] - T[0, 0]) * (1 - np.cos(np.linspace(0, np.pi, nrow))) / 2   # denser at hem and collar
     rows = []
-    for y, ax, zf, zb in TEE_ROWS:
+    for y in ys:
+        ax, zf, zb = f(y)
         zc = (zf + zb) / 2; az = (zf - zb) / 2
         # a squarer superellipse at the belly (the sheet's tee is round, not an egg)
         c, s_ = np.cos(th), np.sin(th)
         k = TEE_K
         ex = np.sign(s_) * np.abs(s_) ** (2 / k); ez = np.sign(c) * np.abs(c) ** (2 / k)
-        rows.append(np.stack([ex * ax, np.full(nu, y), zc + ez * az], -1))
+        lift = HEM_LIFT * np.abs(ex) ** 1.6          # curved hem: already +5 mm at x = ±0.06 (sheet), +14 mm at the sides
+        w = np.clip((0.79 - y) / (0.79 - T[0, 0]), 0, 1) ** 1.5      # … fading out by 0.79
+        rows.append(np.stack([ex * ax, y + lift * w, zc + ez * az], -1))
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-SLEEVE_R = [0.054, 0.058, 0.058, 0.055]     # puffy short sleeves (front: ±0.2 over the shoulders)
+SLEEVE_R = [0.046, 0.055, 0.0615, 0.064]    # v3: bell cap sleeves: slim off the sloped shoulder, flaring to the cuff
 SLEEVE_END = 0.857          # cuff height (sheet: 0.86)
 
 
-def short_sleeve(s, nu=24):
+def short_sleeve(s, nu=40):
     """Short set-in sleeve: from inside the tee's shoulder down the arm to the cuff at y ≈ 0.86 (cuff ring painted)."""
     A0 = C.ARM[s][0] + (C.ARM[s][0] - C.ARM[s][1]) * 0.3
     A = [A0, C.ARM[s][0], C.ARM[s][1]]
@@ -195,7 +244,7 @@ def short_sleeve(s, nu=24):
     seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     iend = np.searchsorted(-path[:, 1], -SLEEVE_END)
     L = seg[min(iend, len(seg) - 1)]
-    stations = list(np.linspace(0, L - 0.012, 7)) + [L - 0.004, L]
+    stations = list(np.linspace(0, L - 0.012, 12)) + [L - 0.007, L - 0.003, L]
     rows = []
     for st in stations:
         c = np.array([np.interp(st, seg, path[:, k]) for k in range(3)])
@@ -204,7 +253,7 @@ def short_sleeve(s, nu=24):
         a, b = CC.frame_from(tg, (0, 0, 1.0))
         if s < 0: a = -a
         t = st / L
-        r = np.interp(t, [0, 0.4, 0.85, 1.0], SLEEVE_R) + (0.0015 if st >= L else 0.0)
+        r = np.interp(t, [0, 0.4, 0.85, 1.0], SLEEVE_R) + 0.0015 * sstep(L - 0.006, L, st)    # soft rolled cuff lip
         D = np.cos(th := np.linspace(0, TAU, nu, endpoint=False))[:, None] * a + np.sin(th)[:, None] * b
         rows.append(c + D * r)
     return CC.piece('sleeve' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.004, mat='blouse')
@@ -218,31 +267,36 @@ SK_N = 14
 def skort_R(y, th):
     """Pleated skort: round waist ring under the tee hem, quick flare, full rounded fall to the hem (±0.195)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
-    R = 0.128 + (0.19 - 0.128) * (0.9 * (1 - (1 - t) ** 2.4) + 0.1 * t ** 3)
+    R = 0.124 + (0.196 - 0.124) * (0.82 * (1 - (1 - t) ** 2.1) + 0.18 * t ** 2)
+    R = R * (1 - 0.045 * sstep(0.575, SK_HEM, y))      # v3: hem corners roll in (front: ±0.193 @ 0.58 → 0.184 @ 0.56)
     f = (th / TAU * SK_N + 0.5) % 1.0
     u = np.clip(1 - np.abs(f - 0.5) / 0.07, 0, 1)
     pf = ((f + 0.5) % 1.0 - 0.5)
     R = R * (1 + 0.006 * np.cos(np.clip(pf / 0.43, -1, 1) * np.pi / 2)) - (0.002 + 0.009 * t) * u * u * sstep(0.0, 0.25, t)
-    kz = 0.92 - 0.24 * t                  # v2: side view front +0.12 at the fall (the sheet's skort is wider than deep)
+    kz = 0.90 - 0.08 * t                  # v3: depth grows with the flare (sheet side: front 0.139 → 0.175, back −0.095 → −0.135)
     zc = 0.025 - 0.0 * t
     return R, kz, zc, t
 
 
 def skort():
     us = np.array([(k + f) / SK_N for k in range(SK_N) for f in CC.PLEAT_F])
-    ys = [0.75, 0.735, 0.722, 0.70, 0.675, 0.65, 0.625, 0.60, 0.58, 0.56, 0.545, 0.535]
+    ys = [0.75, 0.742, 0.735, 0.722, 0.70, 0.68, 0.66, 0.64, 0.62, 0.60, 0.585, 0.572, 0.56, 0.55, 0.542, 0.535]
     rows = []
+    th = (us * SK_N - 0.5) * TAU / SK_N
+    pf = ((th / TAU * SK_N + 0.5) % 1.0 + 0.5) % 1.0 - 0.5       # −0.5 … 0.5 across a pleat panel, 0 at its middle
     for y in ys:
-        th = (us * SK_N - 0.5) * TAU / SK_N
-        yy = y - 0.01 * np.abs(np.cos(th)) ** 1.5 * np.clip((0.70 - y) / (0.70 - SK_HEM), 0, 1)    # soft rounded hem
+        tt = np.clip((0.70 - y) / (0.70 - SK_HEM), 0, 1)
+        # soft rounded hem (1.2 cm lower at the front / back centres) + v3 scallops: each panel's hem bows down 4.5 mm
+        yy = y - (0.012 * np.abs(np.cos(th)) ** 1.5 + 0.0045 * np.cos(np.clip(pf / 0.5, -1, 1) * np.pi / 2) ** 2) * tt ** 2
         R, kz, zc, _ = skort_R(yy, th)
         rows.append(np.stack([np.sin(th) * R, yy, zc + np.cos(th) * R * kz], -1))
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
 
-def sock(s, nu=16):
+def sock(s, nu=24):
     pts = C.LEG[s]
-    ys = [SOCK_TOP, SOCK_TOP - 0.005, 0.30, 0.288, 0.272, 0.25, 0.22, 0.19, 0.16, 0.135, 0.115, 0.1, 0.085]
+    ys = [SOCK_TOP, SOCK_TOP - 0.005, 0.31, 0.30, 0.288, 0.28, 0.272, 0.26, 0.245, 0.23, 0.215, 0.2, 0.185, 0.17, 0.155,
+          0.14, 0.125, 0.112, 0.1, 0.085]
     rows = []
     for y in ys:
         t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
@@ -258,7 +312,7 @@ def shoes():
     for s in (1, -1):
         for pc in (CC.shoe(s), CC.shoe_strap(s), CC.shoe_button(s), CC.sole(s)):
             o = V(0.086 * s, 0.0, 0.02)
-            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE
+            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.005 * s, 0, 0)      # v3: under the ankle (x 0.091)
             out.append(pc)
     return out
 
@@ -303,7 +357,7 @@ def straps():
     return out
 
 
-TANK_C = V(0.0, 0.862, -0.152); TANK_H = 0.125; TANK_R = 0.062
+TANK_C = V(0.0, 0.862, -0.148); TANK_H = 0.125; TANK_R = 0.062
 
 
 def tank(nu=16):
@@ -447,7 +501,7 @@ def apply():
     CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
     C.ARM = {1: list(ARM_PTS), -1: [p * V(-1, 1, 1) for p in ARM_PTS]}; CM.ARM_REF_PTS = list(ARM_REF_PTS); CM.ARM_PATH = list(ARM_PATH)
     CM.TAIL_COLS = (14, 18); CM.TAIL_STEP = 0.016        # v2: 12 round the tail tube (was 8) and denser rings: a round ball
-    CS.LEG_RS = LEG_RS
+    CS.LEG_RS = LEG_RS; C.LEG = LEG; CS.LEG_PTS = LEG_PTS; C.leg_sdf = leg_sdf      # v3 elliptical tapered legs
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = [V(0.0, 0.665, -0.098), V(0.0, 0.645, -0.122)]
