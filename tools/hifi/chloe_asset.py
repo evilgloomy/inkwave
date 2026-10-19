@@ -722,6 +722,21 @@ def preview(objs, tag, wire=True, size=900, frame='full', color='object'):
 SHADE_TINT = (0.56, 0.55, 0.66)      # cel shadow: darker, a touch cool (round-2 sheet)
 
 
+TOON_DISPLAY = None    # None: the v4 review curve (0.88 · lin^1.33); 'neutral': the engine's tone map (per-hero hook)
+
+
+def _neutral_inv(t):
+    """Linear grey in → the grey Khronos PBR Neutral maps onto t (bisection; greys only)."""
+    def f(v):
+        v = v - (v - 6.25 * v * v if v < 0.08 else 0.04)
+        if v < 0.76: return v
+        n = 1 - 0.0576 / (v + 0.24 - 0.76); g = 1 - 1 / (0.15 * (v - n) + 1); return n
+    lo, hi = 0.0, 4.0
+    for _ in range(60):
+        mid = (lo + hi) / 2; lo, hi = (mid, hi) if f(mid) < t else (lo, mid)
+    return lo
+
+
 def toon_material(src, mask_img):
     """Review-render twin of a glTF material: 2-tone cel (N·L ramp) + forced shadow from the mask's G channel."""
     nm = src.name + '_toon'
@@ -740,10 +755,14 @@ def toon_material(src, mask_img):
         return m
     # the engine's display of a base colour (sampled on its renders: lin_out ≈ 0.88 · lin_in^1.33 — near-black fur,
     # sheet cream / pink), so the review renders read like the game and the art instead of the raw map
-    gm = nt.nodes.new('ShaderNodeGamma'); gm.inputs['Gamma'].default_value = 1.33
+    # TOON_DISPLAY 'neutral': the engine's own chain instead (light gain 0.98, then the view transform does the
+    # Khronos PBR Neutral tone map exactly as three's NeutralToneMapping), so warm mid-tones read as in the game
+    neutral = TOON_DISPLAY == 'neutral'
+    gm = nt.nodes.new('ShaderNodeGamma'); gm.inputs['Gamma'].default_value = 1.0 if neutral else 1.33
     nt.links.new(tx.outputs['Color'], gm.inputs['Color'])
     dsp = nt.nodes.new('ShaderNodeMix'); dsp.data_type = 'RGBA'; dsp.blend_type = 'MULTIPLY'; dsp.inputs['Factor'].default_value = 1.0
-    nt.links.new(gm.outputs['Color'], dsp.inputs['A']); dsp.inputs['B'].default_value = (0.88, 0.88, 0.88, 1.0)
+    kd = 0.98 if neutral else 0.88
+    nt.links.new(gm.outputs['Color'], dsp.inputs['A']); dsp.inputs['B'].default_value = (kd, kd, kd, 1.0)
     col_out = dsp.outputs['Result']
     df = nt.nodes.new('ShaderNodeBsdfDiffuse'); s2r = nt.nodes.new('ShaderNodeShaderToRGB')
     nt.links.new(df.outputs[0], s2r.inputs[0])
@@ -771,9 +790,11 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
     sc = bpy.context.scene
     sc.render.engine = 'BLENDER_EEVEE_NEXT'
     sc.render.resolution_x = sc.render.resolution_y = size
-    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.view_transform = 'Khronos PBR Neutral' if TOON_DISPLAY == 'neutral' else 'Standard'
     sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.use_nodes = True
-    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = tuple(C.lin('#%02x%02x%02x' % tuple(int(c * 255) for c in bg))) + (1,)
+    bgl = tuple(C.lin('#%02x%02x%02x' % tuple(int(c * 255) for c in bg)))
+    if TOON_DISPLAY == 'neutral': bgl = tuple(_neutral_inv(v) for v in bgl)    # the backdrop still lands on its grey
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = bgl + (1,)
     sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.0
     mask_img = image(mask_path, 'Non-Color')
     saved = {}
