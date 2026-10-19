@@ -28,7 +28,7 @@ import {
 import * as MATS from './character-mats.js';
 import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLampMaterial, makeCoilMaterial, animateWeapon } from './character-weapons.js';
 import { heroOf, heroOutfitOf } from './heroines.js';
-import { getHeroineGeo, heroRest, HERO_LOOK } from './heroine-geo.js';
+import { getHeroineGeo, heroRest, heroGripSlide, HERO_LOOK } from './heroine-geo.js';
 import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMaterial, makeHifiLineMaterial, makeHifiFaceMaterial } from './heroine-mats.js';
 import { HIFI, getHifiGeo, tankOffset, hifiMaps } from './heroine-hifi.js';
 import { getFaceAtlas } from './heroine-face.js';
@@ -120,6 +120,8 @@ const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vect
 const _cP = new THREE.Vector3(), _cQ = new THREE.Quaternion(), _aP = new THREE.Vector3(), _aQ = new THREE.Quaternion();
 const _gO = new THREE.Vector3(), _gHit = { hit: false, dist: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(), block: -1, face: -1, u: 0, v: 0 };
 const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), XAX = new THREE.Vector3(1, 0, 0), YAX = new THREE.Vector3(0, 1, 0);
+// short-armed heroines' support-grip slide (_gripSlide)
+const _gsP = new THREE.Vector3(), _gsA = new THREE.Vector3(), _gsD = new THREE.Vector3(), _gsR = new THREE.Vector3(), _gsQ = new THREE.Quaternion();
 const _sEnd = new THREE.Quaternion(), _sQp = new THREE.Quaternion(), _sQa = new THREE.Quaternion(), _sQb = new THREE.Quaternion(), _sP = new THREE.Vector3(), _sT = new THREE.Vector3(), _sPole = new THREE.Vector3();
 const IDENT = new THREE.Matrix4();
 const _cW = new THREE.Color(1, 1, 1);
@@ -528,6 +530,7 @@ export class Character {
     // the heroine roster (heroines.js) replaces the procedural squidkid look; style.hero = 'squidkid' keeps the old one
     // (labs / A-B comparisons). Appearance only: rig, hitbox, height and every gameplay number are shared.
     this.hero = st.hero === 'squidkid' ? null : heroOf(this.style, seed);
+    this.gripSlide = this.hero ? heroGripSlide(this.hero) : 0;   // short arms: the support paw may grip up to this much nearer the body
     this.heroOutfit = this.hero ? heroOutfitOf(this.style, this.hero) : 0;
     this.rng = mulberry(seed);
     this.color = new THREE.Color();
@@ -3561,6 +3564,7 @@ export class Character {
         this._solveLimb(this.limbs.armL, _pT, _pN, P[IKL] > P[LTW] ? _q2 : null, wgt, 0);
       } else {
         _pN.set(P[POLEL], P[POLEL + 1], P[POLEL + 2]);
+        if (this.gripSlide > 0) this._gripSlide(this.limbs.armL, _pT, _v5, this.gripSlide);
         this._solveLimb(this.limbs.armL, _pT, _pN, _q2, P[IKL], 0);
         // still short of the foregrip (steep aim, fast pitch changes): protract the shoulder toward the grip and
         // re-solve in the same frame, so the support hand never visibly leaves the gun
@@ -3849,6 +3853,21 @@ export class Character {
   }
 
   /** Analytic two-bone IK in kid space. target = end-bone origin, pole = bend direction, endQuat = kid-space end orientation. */
+  /** Short-armed heroines (heroine spec gripSlide): when the foregrip is out of the support arm's reach, slide the
+   *  target along the gun toward the weapon hand by just the shortfall (at most maxS m), so the paw grips the gun nearer
+   *  the body instead of floating off it. No-op within reach; heroes without gripSlide never call it. */
+  _gripSlide(L, target, toward, maxS) {
+    this._kidXform(L.up.parent, _gsP, _gsQ);
+    _gsA.copy(L.up.position).applyQuaternion(_gsQ).add(_gsP);
+    const dmax = (L.a + L.b) * 0.995;
+    _gsR.subVectors(target, _gsA);
+    if (_gsR.lengthSq() <= dmax * dmax) return;
+    _gsD.subVectors(toward, target); const len = _gsD.length(); if (len < 1e-6) return; _gsD.divideScalar(len);
+    const b = _gsR.dot(_gsD), disc = b * b - (_gsR.lengthSq() - dmax * dmax);
+    const sl = disc >= 0 ? -b - Math.sqrt(disc) : -b;      // first point back in reach (else the closest approach)
+    target.addScaledVector(_gsD, clamp(sl, 0, Math.min(maxS, len)));
+  }
+
   _solveLimb(L, target, pole, endQuat, weight, errSlot) {
     if (endQuat) _sEnd.copy(endQuat);
     _sT.copy(target); _sPole.copy(pole);

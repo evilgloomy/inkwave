@@ -677,6 +677,7 @@ const MOMO = {
   // her own arm rest (r2 sheet: short chibi arms hanging at mid-depth, paw beside the skort, bottom at 0.57): uArm, fArm,
   // hand of her left side (mirrored); the hand's finger bones move with the hand. Same bones, order and parents.
   armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0155), hand: new V3(0.2, 0.655, 0.034) },   // v3: forearm / paw hang a little forward (sheet side)
+  gripSlide: 0.08,   // v3: her short arms (0.30 m vs Chloe 0.41) grip long guns up to 8 cm nearer the body (character._gripSlide)
   tail: [new V3(0, 0.66, -0.095), new V3(0.012, 0.62, -0.165), new V3(0.05, 0.6, -0.215), new V3(0.1, 0.625, -0.235), new V3(0.125, 0.68, -0.215), new V3(0.11, 0.72, -0.18), new V3(0.075, 0.725, -0.155)],
 };
 function buildMomo(B) {
@@ -1218,6 +1219,9 @@ export function heroTankGeo(hero, outfit = 0, tier = 'game') {
   return g;
 }
 /** Rest-pose overrides for a heroine (ear roots, tail chain). Map name → Vector3 (kid space). */
+/** Max support-grip slide (m) for a short-armed heroine (0 = none: the foregrip as authored). */
+export function heroGripSlide(hero) { return SPECS[hero]?.gripSlide || 0; }
+
 export function heroRest(hero) {
   const S = SPECS[hero] || CHLOE, HD = makeHead(S.head), out = {};
   out.earL = earRoot(HD, S.ear, 'L'); out.earR = earRoot(HD, S.ear, 'R');
