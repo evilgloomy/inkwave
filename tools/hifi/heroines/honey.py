@@ -34,7 +34,8 @@ TAU = 2 * np.pi
 # base colours ≈ sheet colour + ~10 (the engine's Neutral tone map shows them as the sheet's flat colours, cf. Momo)
 ORANGE = '#f9c46c'     # golden fur (sheet 242,187,94); the name ORANGE is what quickview reads as the fur colour
 CREAM = '#ffecbf'      # muzzle / chin / chest ruff (sheet 254,228,179)
-TEAM_GREY = '#b9ada1'  # ribbon, rib collar / cuffs / hem, tank window, tail tip (sheet 178,164,151)
+TEAM_GREY = '#b9ada1'  # ribbon, rib collar / cuffs / hem stripes, tank window, tail tip (sheet 178,164,151)
+RIB = '#bdb4aa'; RIB_K = '#a1988d'; RIB_S = '#8c8378'   # v2 heather knit rib, its knit lines, team stripes (default)
 JACKET = '#3c5a41'; JACKET_D = '#30493a'     # forest green (sheet 52,77,56)
 SLEEVE = '#fbeed4'; SLEEVE_D = '#e6d6b6'     # cream sleeves (sheet 244,229,198)
 TARTAN = '#7c3628'; TARTAN_D = '#5c241b'; TARTAN_C = '#e9d6bb'; TARTAN_T = '#b0806a'   # red-brown / dark / cream / tan
@@ -178,28 +179,46 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail
-TAIL = [V(0.0, 0.55, -0.12), V(0.02, 0.49, -0.18), V(0.05, 0.46, -0.245), V(0.08, 0.47, -0.30), V(0.10, 0.545, -0.34), V(0.11, 0.615, -0.36)]
-TAIL_R = [0.04, 0.06, 0.08, 0.085, 0.08, 0.06]
-TAIL_REST = TAIL + [V(0.112, 0.635, -0.37)]     # = heroine-geo HONEY.tail (rig tail bones)
+# v2: a full plume that sweeps out to her left, down and up to the tip (sheet side: tip z −0.42 @ 0.67, underside 0.42;
+# 3/4: the plume shows right of the skirt up to the tip), round in section (volume from every angle), with pointed
+# feather locks along the outer edge of the curl and a flame tip
+TAIL = [V(0.0, 0.55, -0.12), V(0.03, 0.50, -0.18), V(0.08, 0.47, -0.25), V(0.13, 0.495, -0.32), V(0.17, 0.55, -0.38), V(0.19, 0.625, -0.41)]
+TAIL_R = [0.04, 0.056, 0.074, 0.08, 0.074, 0.054]
+TAIL_REST = TAIL + [V(0.198, 0.67, -0.425)]     # = heroine-geo HONEY.tail (rig tail bones)
+TAIL_CURL = (0.62, -0.28)                       # (y, z) centre the plume curls round (feather side = away from it)
+
+
+def _tail_polar(P):
+    y, z = P[..., 1], P[..., 2]
+    dist = np.hypot(y - TAIL_CURL[0], z - TAIL_CURL[1])
+    phi = np.arctan2(y - TAIL_CURL[0], z - TAIL_CURL[1])
+    phi = np.where(phi > 0.6, phi - TAU, phi)   # unwrap: root ≈ −0.9 rad … tip ≈ −3.2 rad
+    return dist, phi
 
 
 def tail_sdf(P):
     d = chain(P, TAIL, TAIL_R, 0.03)
-    # feathering: soft ripples along the underside of the plume
-    return d - 0.004 * np.sin(P[..., 2] * 60 + P[..., 1] * 30) * sstep(0.5, 0.42, P[..., 1])
+    d = smin(d, round_cone(P, TAIL[5], V(0.20, 0.705, -0.432), 0.05, 0.006), 0.02)              # flame tip
+    d = smin(d, round_cone(P, V(0.15, 0.555, -0.335), V(0.162, 0.618, -0.318), 0.03, 0.005), 0.015)   # inner lock
+    dist, phi = _tail_polar(P)
+    f = (phi / TAU * 30) % 1.0
+    tooth = 1 - np.abs(2 * f - 1)
+    w = sstep(0.15, 0.20, dist) * sstep(-1.15, -1.45, phi)
+    return d - 0.014 * tooth ** 1.6 * w
 
 
 # ------------------------------------------------------------------------------------------------ jacket (open bomber)
 # rows (y, half-width x, front z, back z): sloped shoulders from the collar into the sleeve caps, a round body that
 # eases out to the rib hem (front ±0.19, side +0.135 / −0.15)
-JK_ROWS = [(0.535, 0.178, 0.122, -0.138), (0.548, 0.187, 0.130, -0.145), (0.57, 0.191, 0.135, -0.150),
+JK_ROWS = [(0.535, 0.178, 0.122, -0.138), (0.548, 0.183, 0.127, -0.142), (0.566, 0.184, 0.128, -0.143),
+           (0.58, 0.192, 0.136, -0.151),    # v2: the body puffs out over the rib hem (a step at 0.575)
            (0.62, 0.188, 0.140, -0.153), (0.68, 0.183, 0.144, -0.153), (0.74, 0.179, 0.146, -0.150),
            (0.80, 0.176, 0.144, -0.144), (0.85, 0.171, 0.138, -0.136), (0.885, 0.163, 0.130, -0.128),
            (0.91, 0.150, 0.122, -0.120), (0.935, 0.130, 0.111, -0.110), (0.955, 0.110, 0.098, -0.099),
            (0.97, 0.090, 0.085, -0.088), (0.98, 0.076, 0.075, -0.078), (0.99, 0.066, 0.066, -0.07)]   # rounder side-on
 _JY = np.array([r[0] for r in JK_ROWS])
 JK_K = 2.2
-HEM_RIB = (0.535, 0.57); CUFF_RIB = 0.036; COLLAR_RIB = 0.958
+HEM_RIB = (0.535, 0.573); CUFF_RIB = 0.036; COLLAR_RIB = 0.958
 
 
 def jk_axes(y): return [np.interp(y, _JY, [r[k] for r in JK_ROWS]) for k in (1, 2, 3)]
@@ -248,6 +267,72 @@ def chest(nu=36, nrow=12):
         R = np.stack([ex * (ax - 0.012), np.full(nu, y), zc + ez * (az - 0.012) + np.clip(c, 0, 1) ** 4 * ruff], -1)
         rows.append(R)
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
+
+
+def _jk_point(y, th, inset=0.0):
+    """Point on the jacket's super-ellipse at height y, angle th (0 = front), and its outward xz normal."""
+    ax, zf, zb = jk_axes(y); zc = (zf + zb) / 2; az = (zf - zb) / 2
+    ax, az = ax - inset, az - inset
+    c, s_ = np.cos(th), np.sin(th)
+    ex = np.sign(s_) * np.abs(s_) ** (2 / JK_K); ez = np.sign(c) * np.abs(c) ** (2 / JK_K)
+    p = np.stack([ex * ax, np.broadcast_to(y, np.shape(th)), zc + ez * az], -1)
+    n = np.stack([ex / ax, np.zeros(np.shape(th)), ez / az], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return p, n, az
+
+
+RIB_W = 0.03            # lapel rib width (sheet: ~3 cm grey band down each front edge to 0.86)
+RIB_LAPEL_Y = (0.855, 0.985)
+
+
+def rib_collar(nu=40):
+    """v2 knit rib collar: a stand-up band round the back of the neck plus a raised rib strip down each lapel edge
+    (sheet: grey heather rib on the V)."""
+    out = []
+    g = float(gap_half(0.975))
+    ys = np.linspace(0.952, 1.004, 7); th = np.linspace(g - 0.03, TAU - g + 0.03, nu)
+    rows = []
+    for k, y in enumerate(ys):
+        t = k / (len(ys) - 1)
+        p, n, _ = _jk_point(min(y, 0.99), th)
+        sh = 1 - 1.6 * max(y - 0.99, 0)                  # hugs the neck above the jacket top
+        p = p * V(sh, 1, 1); p[..., 1] = y
+        rows.append(p + n * (0.003 + 0.006 * np.sin(np.pi * t)))
+    out.append(CC.piece('ribneck', np.array(rows), thick=0.003, mat='cbtn'))
+    for s_ in (1, -1):
+        rows = []
+        for y in np.linspace(*RIB_LAPEL_Y, 12):
+            gy = float(gap_half(y)); _, _, az = _jk_point(y, 0.0)
+            w = RIB_W * np.sqrt(sstep(RIB_LAPEL_Y[0] - 0.002, RIB_LAPEL_Y[0] + 0.02, y)) + 0.004
+            t = np.linspace(0, 1, 5)
+            th_ = s_ * (gy - 0.012 + t * w / az)
+            p, n, _ = _jk_point(y, th_)
+            rows.append(p + n * (0.003 + 0.006 * np.sin(np.pi * t)[:, None]))
+        out.append(CC.piece('riblapel' + ('L' if s_ > 0 else 'R'), np.array(rows), thick=0.003, mat='cbtn'))
+    return out
+
+
+def _ruff(y): return 0.022 * sstep(0.80, 0.90, y) * sstep(0.99, 0.95, y)
+
+
+def chest_tuft(nu=21, nv=8):
+    """v2 cream fur tuft at the V-neck: five pointed locks over the chest ruff, the middle one lowest (sheet: tips
+    0.80 … 0.84 over x ±0.06, standing ~1.2 cm proud; side: a jagged front at z +0.15)."""
+    us = np.linspace(-1, 1, nu)
+    fl = (us + 1) / 2 * 5; f = fl % 1.0; f[-1] = 1.0
+    tooth = 1 - np.abs(2 * f - 1)
+    yb = 0.812 + 0.06 * np.abs(us) ** 1.3 - 0.024 * tooth
+    rows = []
+    for v in np.linspace(0, 1, nv):
+        y = 0.975 + (yb - 0.975) * v
+        th = us * 0.30
+        P = []
+        for k in range(nu):
+            pk, nk, _ = _jk_point(y[k], th[k], inset=0.012)
+            pk = pk + V(0, 0, 1) * (np.cos(th[k]) ** 4 * _ruff(y[k]))
+            off = 0.003 + 0.012 * (1 - v) ** 0.8 * (0.55 + 0.45 * np.sin(np.pi * f[k])) * sstep(0.99, 0.955, y[k])
+            P.append(pk + nk * off + V(0, 0, 0.004 * v))
+        rows.append(P)
+    return CC.piece('tuft', np.array(rows), thick=0.003, mat='blouse')
 
 
 SLEEVE_R = [0.05, 0.057, 0.058, 0.051]          # puffy cream sleeve
@@ -392,7 +477,7 @@ def tank(nu=20, nv=12):
 
 
 def all_pieces():
-    P = [jacket(), sleeve(1), sleeve(-1), chest(), skirt(), wrap_flap(), sock(1), sock(-1)] + shoes()
+    P = [jacket(), sleeve(1), sleeve(-1), chest(), chest_tuft(), skirt(), wrap_flap(), sock(1), sock(-1)] + shoes() + rib_collar()
     P += CC.bow('hbow', C.HBOW_O, C.HBOW_F, HBOW_SCALE) + [tank()]
     return P
 
@@ -431,12 +516,16 @@ def paint(R, team_default=True):
         e = _ear(Pk, s)
         on = b & (e < 0.004) & (head_sdf(Pk) > -0.004)
         put(on, '#f2b85e', 0.5)
-    # ---- tail: cream feathered underside, TEAM tip at the upper end
+    # ---- tail (v2): cream outer edge of the curl (underside), lighter toward the tip, fur strokes, small TEAM tip
     tl = b & (reg == RG.index('tail'))
-    under = (TAIL[3][1] - y) * 6 + (z - TAIL[3][2]) * -2
-    put(tl, CREAM, soft((under - 0.25) * 0.02, 0.003))
-    tipm = tl & (y > 0.55) & (z < -0.32)
-    put(tipm, TEAM_GREY, soft((y - 0.55) * 0.05, 0.002)); team[tipm & (y > 0.555)] = 1.0
+    dist, phi = _tail_polar(Pk)
+    put(tl, CREAM, soft((dist - 0.165) * 0.02, 0.0025))
+    put(tl, CREAM, soft((-2.75 - phi) * 0.02, 0.004))
+    put(tl, '#fff6dd', soft((-2.95 - phi) * 0.02, 0.004) * 0.8)
+    stroke = (np.abs(((dist / 0.016) % 1.0) - 0.5) < 0.06) & sstep(-1.0, -1.3, phi)
+    put(tl & stroke, '#e2a957', 0.55 * (dist < 0.165)); put(tl & stroke, '#ead3a2', 0.6 * (dist >= 0.165))
+    tipm = tl & (y > 0.668) & (z < -0.40)
+    put(tipm, TEAM_GREY, soft((y - 0.668) * 0.05, 0.002)); team[tipm & (y > 0.672)] = 1.0
     # ---- jacket: green body, cream sleeves, TEAM rib collar / cuffs / hem (stripes)
     jk = is_('cardigan')
     off = jacket_sdf(Pk)
@@ -444,20 +533,39 @@ def paint(R, team_default=True):
     put(jk, JACKET)
     put(slv, SLEEVE)
     put(slv, SLEEVE_D, CP._line(y - 0.73, 0.0008) * 0.6)
-    def rib(m, y0, y1):
+    def knit(m, along, period=0.0055):
+        """heather knit rib: fine ridges across the band (`along` runs the band's length, metres)."""
+        put(m, RIB_K, (np.abs((along / period) % 1.0 - 0.5) < 0.16) * 0.45)
+    def stripes(m, a):
+        """two TEAM stripes along the band (a: 0 … 1 across it)."""
+        st = m & ((np.abs(a - 0.36) < 0.09) | (np.abs(a - 0.64) < 0.09))
+        put(st, RIB_S); team[st] = 1.0
+    arc_body = np.arctan2(x, z + 0.005) * 0.16
+    def rib(m, y0, y1, along):
         a = soft(np.minimum(y - y0, y1 - y), 0.0008) * m
-        put(m, TEAM_GREY, a)
-        st = (np.abs(((y - y0) / (y1 - y0) * 3) % 1 - 0.5) < 0.12) & m & (y > y0) & (y < y1)
-        put(st, '#8c8378', 0.6)
-        team[m & (a > 0.5)] = 1.0
-    rib(jk & ~slv, HEM_RIB[0] - 0.01, HEM_RIB[1])
-    rib(jk & ~slv, COLLAR_RIB, 1.01)
-    rib(slv, SLEEVE_END - 0.01, SLEEVE_END + CUFF_RIB)
+        put(m, RIB, a); knit(m & (a > 0.5), along)
+        stripes(m & (y > y0) & (y < y1), (y - y0) / (y1 - y0))
+    rib(jk & ~slv, HEM_RIB[0] - 0.01, HEM_RIB[1], arc_body)
+    rib(jk & ~slv, COLLAR_RIB, 1.01, arc_body)
+    sx = np.sign(x)
+    arc_cuff = np.arctan2(z + 0.008, x - 0.268 * sx) * 0.04
+    rib(slv, SLEEVE_END - 0.01, SLEEVE_END + CUFF_RIB, arc_cuff)
+    # v2 raised rib collar (stand-up neck band + lapel strips)
+    rb = is_('cbtn'); put(rb, RIB)
+    nk = rb & (y > 0.952 + 0.004) & (np.abs(np.arctan2(x, z)) > 0.5)
+    lap = rb & ~nk
+    knit(nk, arc_body); stripes(nk, (y - 0.952) / 0.052)
+    gy = gap_half(y); _ax, _zf, _zb = jk_axes(np.clip(y, 0.535, 0.99)); _az = (_zf - _zb) / 2
+    across = ((np.abs(np.arctan2(x / _ax, (z - (_zf + _zb) / 2) / _az)) - (gy - 0.012)) * _az) / (RIB_W + 0.004)
+    knit(lap, y); stripes(lap, np.clip(across, 0, 1))
+    shade[rb & inner] = 1.0
     # open-front edge piping
     put(jk & ~slv, JACKET_D, CP._line(np.abs(np.arctan2(x, z + 0.005)) - (gap_half(y) + 0.03), 0.004) * 0.7)
     shade[jk & inner] = 1.0
     # ---- chest ruff (cream fur)
     put(is_('blouse'), CREAM)
+    tf = is_('blouse') & (y < 0.975) & (z > 0.10) & (ax_ < 0.06)       # v2 tuft: soft fur strokes
+    put(tf, '#efd5a0', (np.abs(((x + 0.3 * (0.975 - y)) / 0.011) % 1.0 - 0.5) < 0.07) * 0.6 * sstep(0.95, 0.90, y))
     # ---- tartan skirt: red-brown, cream + dark bands per pleat panel and height, tan crossing lines
     sk = is_('skirt'); put(sk, TARTAN)
     th = np.arctan2(x, (z - 0.008) / 0.86)
@@ -522,12 +630,12 @@ def game_inset(P, N, keys):
 
 
 def asset(G):
-    G['GROUPS'] = [('cardigan', ('cardigan', 'sleeve')), ('blouse', ('blouse',)), ('skirt', ('skirt',)), ('socks', ('sock',)),
+    G['GROUPS'] = [('cardigan', ('cardigan', 'sleeve', 'rib')), ('blouse', ('blouse', 'tuft')), ('skirt', ('skirt',)), ('socks', ('sock',)),
                    ('shoes', ('shoe', 'sole')), ('hbow', ('hbow',)), ('tank', ('tank',))]
     G['TOPS'] = ('cardigan',)
     G['SKIRT_W'] = (SK_TOP, SK_HEM)
     G['MAT_COL'].update(body=ORANGE, cardigan=JACKET, blouse=CREAM, skirt=TARTAN, sock=SOCK_C, shoe=SHOE_C, sole=SOLE_C,
-                        hbow=TEAM_GREY, tank=TANK_BODY)
+                        hbow=TEAM_GREY, tank=TANK_BODY, cbtn=RIB)
     G['DENSITY_PART'].update(cardigan=1.0, blouse=0.6, hbow=0.9)
     G['VIEWS'] = dict(front=0, q34=20, side=-80, back=180)      # v2: her sheet's 3/4 turns the other way (sweep ±15…45: +20 body 0.84 vs −20 0.72)
     G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)

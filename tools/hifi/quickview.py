@@ -19,7 +19,7 @@ FUR = getattr(HM, 'ORANGE', '#e9a64a') if HM else '#3a3530'
 COL = dict(body=FUR, blouse='#f0e3cd', skirt='#46464a', sock='#f0e3cd', shoe='#3a393b', sole='#2a2a2a', strap='#3a393b',
            tank='#a2a6ab', hbow='#4a4a4e')
 if HERO == 'honey':     # green bomber (cream sleeves read as green here), cream ruff, tartan skirt, brown loafers
-    COL.update(cardigan='#3c5a41', blouse='#ffecbf', skirt='#7c3628', sock='#fdf0d4', shoe='#7a573a', sole='#f0dcba', hbow='#b9ada1', tank='#7a756c')
+    COL.update(cardigan='#3c5a41', blouse='#ffecbf', skirt='#7c3628', sock='#fdf0d4', shoe='#7a573a', sole='#f0dcba', hbow='#b9ada1', tank='#7a756c', cbtn='#bdb4aa')
 if HERO == 'chloe':     # cream cardigan, white blouse / socks, pink skirt, blue straps / bows, black shoes
     COL.update(cardigan='#f1dfb7', cbtn='#c9a46a', blouse='#f4f4f0', bbtn='#e0e0e0', skirt='#ce6f79', sock='#f1f1ec',
                shoe='#1e1e20', sole='#2a2a2a', strap='#2f55c8', hbow='#2f55c8', tbow='#2f55c8', tank='#c9d4e6', whisk='#3a3530')
