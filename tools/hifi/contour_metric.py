@@ -27,9 +27,12 @@ REGIONS_BY = dict(
     momo=dict(tee=('cream', 0.70, 0.995), skort=('char', 0.45, 0.80), legs=('legsock', 0.10, 0.55), arms=('orange', 0.58, 0.88)),
     # Chloe: black fur legs + white knee socks, pink skirt (+ blue stripe), cream cardigan (its sleeves = the arms). The
     # black tail hangs at leg height: legs are kept within 0.15 m of the body centre
-    chloe=dict(cardigan=('card', 0.60, 0.995), skirt=('skirt', 0.44, 0.74), legs=('legsock', 0.10, 0.55, 0.15)))
+    chloe=dict(cardigan=('card', 0.60, 0.995), skirt=('skirt', 0.44, 0.74), legs=('legsock', 0.10, 0.55, 0.15)),
+    # Honey: green bomber + cream sleeves, red-brown tartan skirt, golden fur legs + cream crew socks (the plume tail
+    # hangs at hem height behind her: legs kept within 0.18 m of the body centre)
+    honey=dict(jacket=('jacket', 0.53, 0.99), skirt=('skirt', 0.38, 0.72), legs=('legsock', 0.08, 0.42, 0.18)))
 REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
-CENTRE_CLASS = dict(chloe='skirt').get(HERO, 'char')
+CENTRE_CLASS = dict(chloe='skirt', honey='skirt').get(HERO, 'char')
 
 
 def classes(im):
@@ -46,6 +49,13 @@ def classes(im):
         skirt = ((R > 150) & (R - G > 60) & (R - B > 45)) | ((B > R + 40) & (B > 120))
         card = (R > 200) & (G > 170) & (R - B >= 30) & (R - B < 100)
         return dict(dark=dark, sock=sock, skirt=skirt, card=card, legsock=dark | sock, char=skirt)
+    if HERO == 'honey':
+        green = (G > R + 8) & (G > B + 4) & (mx < 140)
+        sleeve = (R > 225) & (G > 205) & (R - B >= 28) & (R - B < 62) & (mx - mn > 20)
+        skirt = ((R > 80) & (R - G > 35) & (R - B > 45) & (mx < 215) & (G < 150)) | ((R > 200) & (R - B > 25) & (R - B < 75) & (G > 185) & (G < 225) & (mn < 200) & False)
+        fur = (R > 200) & (R - B > 95) & (G > 140) & (G < 215)
+        sock = (R > 225) & (G > 210) & (R - B >= 30) & (R - B < 70)
+        return dict(jacket=green | sleeve, skirt=skirt, legsock=fur | sock, char=skirt)
     orange = (R > 150) & (R - B > 80) & (G > 70) & (G < R - 30)
     char = (mx < 125) & (mx - mn < 30)
     cream = (mn > 135) & (R - B >= 9) & (R - B < 80) & ~orange
