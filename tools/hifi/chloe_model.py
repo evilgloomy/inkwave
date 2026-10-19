@@ -173,6 +173,10 @@ def body_ref(P):
 
 # v4c: the arm root tucks 1.4 cm lower into the torso (it poked above the cardigan shoulder). A heroine with bare fur
 # arms (heroines/<hero>.py) sets fuller ARM_REF_R.
+# arm tube path of the cage (her left; mirrored), shoulder hole → into the paw (a heroine module may replace it)
+ARM_PATH = [V(0.145, 0.885, -0.014), V(0.158, 0.84, -0.016), V(0.165, 0.785, -0.019), V(0.17, 0.736, -0.022),
+            V(0.174, 0.69, -0.02), V(0.178, 0.64, -0.016), V(0.182, 0.592, -0.011), V(0.184, 0.56, -0.007),
+            V(0.186, 0.53, -0.002), V(0.188, 0.5, 0.0), V(0.188, 0.474, 0.0)]
 ARM_REF_PTS = [V(0.118, 0.876, -0.012), V(0.15, 0.85, -0.016), V(0.17, 0.736, -0.022), V(0.178, 0.64, -0.016), V(0.183, 0.572, -0.01)]
 ARM_REF_R = [0.03, 0.027, 0.025, 0.024, 0.024]
 
@@ -298,6 +302,7 @@ ARM_ROWS = (5, 9)                            # torso rings bounding the arm hole
 ARM_COLS = (6, 10)                           # around θ = 90° (j 6 … 10): a 16-vertex arm loop
 TAIL_ROWS = (0, 2)                           # 0.63 … 0.71 at the back (j 15 … 17)
 TAIL_COLS = (15, 17)
+TAIL_STEP = 0.028                            # tail tube ring spacing (a heroine module may densify it)
 HEAD_C = np.array([0.0, 1.17, 0.012])
 TAIL_LEAD = [V(0.0, 0.655, -0.095), V(0.0, 0.615, -0.098)]    # tail tube: out of the root hole before C.TAIL
 H_LAT = [-60, -50, -40, -31, -22, -14, -6, 2, 10, 18, 26, 35, 44, 53, 62]     # head latitude rings (deg) from HEAD_C
@@ -364,9 +369,7 @@ def build_body():
     for s in (1, -1):
         c0, c1 = (ARM_COLS[0], ARM_COLS[1]) if s > 0 else (NT - ARM_COLS[1], NT - ARM_COLS[0])
         loop = hole_loop(R, ARM_ROWS[0], ARM_ROWS[1], c0, c1)
-        path = [V(0.145 * s, 0.885, -0.014), V(0.158 * s, 0.84, -0.016), V(0.165 * s, 0.785, -0.019), V(0.17 * s, 0.736, -0.022),
-                V(0.174 * s, 0.69, -0.02), V(0.178 * s, 0.64, -0.016), V(0.182 * s, 0.592, -0.011), V(0.184 * s, 0.56, -0.007),
-                V(0.186 * s, 0.53, -0.002), V(0.188 * s, 0.5, 0.0), V(0.188 * s, 0.474, 0.0)]
+        path = [p * V(s, 1, 1) for p in ARM_PATH]
         rr = []
         tube(B, loop, path, arm_ref(s), 'arm', blend=1, cap='grid8', twist_ref=(0, 1.0, 0), rings_out=rr)
         Pn = np.array(B.v)
@@ -377,7 +380,7 @@ def build_body():
     path = list(TAIL_LEAD) + [tp[1] * 0.5 + tp[0] * 0.5] + tp[1:]
     # resample the curl evenly (~2.5 cm)
     pts = np.array(path); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); s_ = np.concatenate([[0], np.cumsum(seg)])
-    ss = np.linspace(0, s_[-1], int(s_[-1] / 0.028) + 1)
+    ss = np.linspace(0, s_[-1], int(s_[-1] / TAIL_STEP) + 1)
     path = [np.array([np.interp(x, s_, pts[:, k]) for k in range(3)]) for x in ss[1:]]
     rr = []
     tube(B, loop, path, C.tail_sdf, 'tail', blend=1, cap='grid8', twist_ref=(1.0, 0, 0), rings_out=rr)
