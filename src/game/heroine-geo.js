@@ -1064,7 +1064,10 @@ const HONEY = {
     fluff: { base: 0.0, amp: 0.012, n: 9, face: 0.95 } },
   ear: { az: 1.22, el: 0.56, sink: 0.004, tipX: 0.5, tipY: -1, tipZ: 0.02, yaw: 0.55, len: 0.22, w: 0.078, t: 0.022, pw: 0.28, cup: -0.016, fur: '#d8994a', inner: '#cf9447' },
   fur: '#e2a957', cream: '#f3d8a4',
-  tail: [new V3(0, 0.64, -0.09), new V3(-0.02, 0.56, -0.16), new V3(-0.07, 0.5, -0.22), new V3(-0.13, 0.48, -0.26), new V3(-0.19, 0.5, -0.28), new V3(-0.24, 0.54, -0.28), new V3(-0.27, 0.58, -0.27)],
+  // hi-fi v1 (tools/hifi/heroines/honey.py, r2 sheet): long arms hanging out at the bomber's sides (paw bottom 0.45) and
+  // the feathered plume from under the jacket hem, down and back to her left, tip up (side / 3/4 views) — rig rests
+  armRest: { uArm: new V3(0.17, 0.925, -0.03), fArm: new V3(0.235, 0.745, -0.035), hand: new V3(0.265, 0.56, -0.01) },
+  tail: [new V3(0, 0.55, -0.12), new V3(0.02, 0.49, -0.18), new V3(0.05, 0.46, -0.245), new V3(0.08, 0.47, -0.3), new V3(0.1, 0.545, -0.34), new V3(0.11, 0.615, -0.36), new V3(0.112, 0.645, -0.355)],
 };
 function buildHoney(B) {
   const S = HONEY, F = S.fur, C = S.cream, HD = makeHead(S.head);
@@ -1206,6 +1209,7 @@ export function getHeroineGeo(hero, outfit = 0, tier = 'game') {
 const HIFI_TANK = {
   chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
   momo: [{ body: '#a2a6ab', trim: '#5d6066' }],     // r2 sheet: grey capsule, charcoal-grey caps
+  honey: [{ body: '#7a756c', trim: '#5a564f' }],    // r2 sheet: warm grey pack on the jacket back
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {
