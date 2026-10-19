@@ -65,7 +65,7 @@ def head_sdf(P):
     d = smin(d, ellipsoid(P, (0.0, 1.10, 0.06), (0.12, 0.05, 0.12)), 0.03)    # under-jaw (chin 1.05)
     d = smin(d, ellipsoid(P, (0.0, 1.09, 0.03), (0.165, 0.05, 0.12)), 0.03)   # low cheek fur: ±0.158 @ 1.07, ±0.12 @ 1.05
     d = smin(d, _snout(P), 0.035)                                             # snout: nose tip +0.26 @ 1.15, short top
-    d = smin(d, ellipsoid(P, (0.0, 1.03, 0.055), (0.075, 0.035, 0.055)), 0.03)   # throat fluff (side: front +0.11 @ 1.02)
+    d = smin(d, ellipsoid(P, (0.0, 1.03, 0.055), (0.075, 0.035, 0.055)), 0.05)   # throat fluff (side: front +0.11 @ 1.02)
     d = smin(d, ellipsoid(P, (0.0, 1.078, 0.158), (0.064, 0.038, 0.074)), 0.025)  # lower jaw under the smile (+0.2 @ 1.06)
     return d
 
@@ -332,8 +332,10 @@ def all_pieces():
 # ------------------------------------------------------------------------------------------------ paint
 CREAM_TOP = ([0.0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.19, 0.21],
              [1.178, 1.175, 1.164, 1.152, 1.152, 1.165, 1.169, 1.172, 1.167, 1.15, 1.135, 1.13])
+# side view (az −80: h = 0.985 z + 0.174 x, the near cheek at x ≈ −0.17): the cream's back edge sits at z ≈ +0.03
+# behind the cheek (1.08…1.13), forward again under the jaw and down the throat
 CREAM_BACK = ([0.96, 0.98, 1.0, 1.02, 1.04, 1.06, 1.08, 1.10, 1.13, 1.15, 1.17],
-              [0.08, 0.07, 0.055, 0.03, 0.027, 0.0, -0.018, -0.027, -0.026, -0.005, 0.02])
+              [0.11, 0.10, 0.095, 0.07, 0.072, 0.057, 0.038, 0.03, 0.033, 0.052, 0.08])
 
 
 def paint(R, team_default=True):

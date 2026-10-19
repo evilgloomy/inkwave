@@ -11,7 +11,9 @@ REFS = {
                   panels=dict(front=(40, 362), q34=(362, 662), side=(662, 962), back=(962, 1262)), ppm=594 / 1.45, ground=655, bg=233),
     # Momo (Shiba): r2 2D turnaround, 604 px = 1.45 m; her side / 3/4 views face right (renders: az −80 / −25)
     'momo': dict(art='skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround.png',
-                 panels=dict(front=(99, 325), q34=(325, 604), side=(604, 913), back=(913, 1160)), ppm=604 / 1.45, ground=655, bg=245),
+                 panels=dict(front=(99, 325), q34=(325, 604), side=(604, 913), back=(913, 1160)), ppm=604 / 1.45, ground=655, bg=245,
+                 # the same sheet on its 4096 px guide (face close-ups): px/m, ground row, front-view centre column
+                 hires=dict(art='skins/shiba/concepts/r2_2d/A008_momo_2d_turnaround_on_guide_4096x1760.png', ppm=996.6, ground=1595, cx=1002)),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
@@ -111,6 +113,26 @@ def head_iou(art_im, model_im, bg_art, bg_model=(232, 232, 232)):
     return max(((A & np.roll(E, k, 1)).sum() / max((A | np.roll(E, k, 1)).sum(), 1)) for k in range(-sh, sh + 1))
 
 
+FACE_WIN = (-0.15, 0.15, 1.04, 1.30)     # face close-up window (x0, x1, y0, y1 m), front view
+FACE_TILE = (520, 450)
+
+
+def face_crop(path, kind):
+    """Front face close-up at a common metric window: kind 'art' (the hi-res guide sheet), 'toon' (Blender head frame,
+    0.56 m centred on y 1.2) or 'engine' (apose.mjs FRAME=head: x ±0.3, y 0.95…1.55)."""
+    if kind == 'art':
+        R = REFS[HERO]['hires']; im = Image.open(R['art']).convert('RGB'); ppm, gy, cx, bg = R['ppm'], R['ground'], R['cx'], (ART_BG,) * 3
+    else:
+        im = Image.open(path).convert('RGB'); bg = (232, 232, 232)
+        if kind == 'toon': ppm = im.width / 0.56; gy = im.height / 2 + 1.2 * ppm
+        elif kind == 'engine_full': ppm = im.width / 1.0; gy = 1.55 * ppm      # apose.mjs full frame (x ±0.5, y −0.05…1.55)
+        else: ppm = im.width / 0.6; gy = 1.55 * ppm
+        cx = im.width / 2
+    x0, x1, y0, y1 = FACE_WIN
+    box = (round(cx + x0 * ppm), round(gy - y1 * ppm), round(cx + x1 * ppm), round(gy - y0 * ppm))
+    return crop_pad(im, box, bg).resize(FACE_TILE, Image.LANCZOS)
+
+
 def label(im, text, xy=(8, 6), sz=18, col=(30, 30, 30)):
     ImageDraw.Draw(im).text(xy, text, fill=col, font=font(sz)); return im
 
@@ -184,11 +206,24 @@ def review_sheet(cols, out, title, views=('front', 'q34', 'side'), sil=True):
                     k = np.ones((9, 9), bool); Ab, Eb = ndi.binary_opening(A, k), ndi.binary_opening(m, k)
                     txt += f'  IoU {ST.iou(Ab, Eb):.3f}'
                 c = Image.new('RGB', (320, 640), (255, 255, 255)); c.paste(im, (0, 36)); srow.paste(label(c, txt, sz=16), (x, 0))
-    H = 40 + 720 + 15 + hs + 10 + (20 + 640 if sil else 0) + 10
+    # face close-up row (hi-res guide art | each Blender column | engine head renders from REVIEW_ENG
+    # "name:<prefix>[:full],…", <prefix>_front.png rendered with FRAME=head, or a full-frame render with :full)
+    frow = None
+    if 'hires' in REFS[HERO]:
+        tiles = [('art (4096 px guide)', face_crop(None, 'art'))]
+        tiles += [(f'{n} Blender', face_crop(os.path.join(d, 'toonhead_front.png'), 'toon')) for n, d in cols if d]
+        for ent in filter(None, os.environ.get('REVIEW_ENG', '').split(',')):
+            n, pre, *fl = ent.split(':'); tiles.append((f'{n} engine', face_crop(pre + '_front.png', 'engine_full' if fl else 'engine')))
+        FW, FH = FACE_TILE
+        frow = Image.new('RGB', (max(width, len(tiles) * (FW + 10)), FH + 10), (233, 233, 233))
+        for k, (n, t) in enumerate(tiles): frow.paste(label(t, n + '  face', sz=17), (k * (FW + 10), 5))
+        width = max(width, frow.width)
+    H = 40 + 720 + 15 + hs + 10 + (20 + 640 if sil else 0) + 10 + (FACE_TILE[1] + 40 if frow else 0)
     sheet = Image.new('RGB', (width, H), (245, 245, 245))
     label(sheet, title, (10, 8), 20)
     sheet.paste(top, (0, 40)); sheet.paste(heads, (0, 40 + 720 + 15))
     if sil: sheet.paste(srow, (0, 40 + 720 + 15 + hs + 10 + 20))
+    if frow: sheet.paste(frow, (0, 40 + 720 + 15 + hs + 10 + (20 + 640 if sil else 0) + 30))
     sheet.save(out); print('wrote', out, sheet.size)
     for k, val in HIOU.items(): print('head IoU', k, f'{val:.3f}')
 
