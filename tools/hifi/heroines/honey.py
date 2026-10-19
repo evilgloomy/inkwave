@@ -104,8 +104,8 @@ def paw_ref(P, s):
 
 # ------------------------------------------------------------------------------------------------ legs (Momo v3 / Chloe v4d tube)
 LEG_Y = [0.07, 0.10, 0.13, 0.16, 0.20, 0.24, 0.28, 0.32, 0.36, 0.40, 0.45, 0.50, 0.57, 0.67]
-LEG_R = [0.03, 0.032, 0.036, 0.043, 0.052, 0.0575, 0.061, 0.0625, 0.064, 0.066, 0.069, 0.07, 0.071, 0.07]
-LEG_X = ([0.07, 0.20, 0.30, 0.40, 0.50, 0.67], [0.098, 0.10, 0.10, 0.097, 0.092, 0.08])
+LEG_R = [0.03, 0.032, 0.036, 0.043, 0.052, 0.0575, 0.06, 0.062, 0.066, 0.07, 0.072, 0.072, 0.071, 0.07]
+LEG_X = ([0.07, 0.20, 0.28, 0.34, 0.40, 0.50, 0.67], [0.105, 0.104, 0.099, 0.092, 0.083, 0.078, 0.075])   # sheet: the gap closes upward (curved inner edges)
 LEG_Z = ([0.07, 0.24, 0.30, 0.40, 0.67], [0.0, 0.004, -0.018, -0.014, 0.0])
 LEG_KZ = ([0.07, 0.16, 0.24, 0.30, 0.40, 0.67], [0.72, 0.78, 0.85, 0.92, 0.92, 0.88])
 SOCK_OFF = 0.006; SOCK_TOP = 0.215
@@ -159,11 +159,11 @@ def tail_sdf(P):
 # ------------------------------------------------------------------------------------------------ jacket (open bomber)
 # rows (y, half-width x, front z, back z): sloped shoulders from the collar into the sleeve caps, a round body that
 # eases out to the rib hem (front ±0.19, side +0.135 / −0.15)
-JK_ROWS = [(0.535, 0.186, 0.130, -0.146), (0.548, 0.192, 0.136, -0.151), (0.57, 0.192, 0.138, -0.152),
-           (0.60, 0.188, 0.139, -0.152), (0.66, 0.182, 0.141, -0.151), (0.72, 0.178, 0.142, -0.149),
-           (0.78, 0.176, 0.142, -0.145), (0.84, 0.172, 0.138, -0.138), (0.88, 0.165, 0.132, -0.130),
-           (0.91, 0.150, 0.124, -0.122), (0.935, 0.130, 0.112, -0.112), (0.955, 0.110, 0.098, -0.100),
-           (0.97, 0.090, 0.085, -0.088), (0.98, 0.076, 0.075, -0.078), (0.99, 0.066, 0.066, -0.07)]
+JK_ROWS = [(0.535, 0.178, 0.122, -0.138), (0.548, 0.187, 0.130, -0.145), (0.57, 0.191, 0.135, -0.150),
+           (0.62, 0.188, 0.140, -0.153), (0.68, 0.183, 0.144, -0.153), (0.74, 0.179, 0.146, -0.150),
+           (0.80, 0.176, 0.144, -0.144), (0.85, 0.171, 0.138, -0.136), (0.885, 0.163, 0.130, -0.128),
+           (0.91, 0.150, 0.122, -0.120), (0.935, 0.130, 0.111, -0.110), (0.955, 0.110, 0.098, -0.099),
+           (0.97, 0.090, 0.085, -0.088), (0.98, 0.076, 0.075, -0.078), (0.99, 0.066, 0.066, -0.07)]   # rounder side-on
 _JY = np.array([r[0] for r in JK_ROWS])
 JK_K = 2.2
 HEM_RIB = (0.535, 0.57); CUFF_RIB = 0.036; COLLAR_RIB = 0.958
@@ -185,7 +185,7 @@ def gap_half(y):
     return np.interp(y, [0.535, 0.70, 0.85, 0.95, 0.99], [0.62, 0.58, 0.42, 0.40, 0.55])
 
 
-def jacket(nu=72, nrow=34):
+def jacket(nu=56, nrow=26):
     from scipy.interpolate import PchipInterpolator
     T = np.array(JK_ROWS); f = PchipInterpolator(T[:, 0], T[:, 1:], axis=0)
     ys = T[0, 0] + (T[-1, 0] - T[0, 0]) * (1 - np.cos(np.linspace(0, np.pi, nrow))) / 2
@@ -201,7 +201,7 @@ def jacket(nu=72, nrow=34):
     return CC.piece('cardigan', np.array(rows), close_u=False, thick=0.004, mat='cardigan')
 
 
-def chest(nu=48, nrow=18):
+def chest(nu=36, nrow=12):
     """Cream chest ruff under the open jacket (sheet: fluffy cream chest + front, down to the skirt waist at 0.70)."""
     th = np.linspace(0, TAU, nu, endpoint=False)
     ys = np.linspace(0.68, 0.985, nrow)
@@ -221,13 +221,13 @@ SLEEVE_R = [0.05, 0.057, 0.058, 0.051]          # puffy cream sleeve
 SLEEVE_END = 0.565                              # cuff bottom (the rib cuff 0.565 … 0.60 is narrower)
 
 
-def sleeve(s, nu=32):
+def sleeve(s, nu=24):
     A = [C.ARM[s][0] + (C.ARM[s][0] - C.ARM[s][1]) * 0.35] + list(C.ARM[s])
     path = CC.resample(A, 60)
     seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     iend = np.searchsorted(-path[:, 1], -SLEEVE_END)
     L = seg[min(iend, len(seg) - 1)]
-    stations = list(np.linspace(0, L - 0.04, 22)) + [L - 0.036, L - 0.03, L - 0.02, L - 0.01, L - 0.003, L]
+    stations = list(np.linspace(0, L - 0.04, 17)) + [L - 0.036, L - 0.028, L - 0.016, L - 0.006, L]
     rows = []
     for st in stations:
         c = np.array([np.interp(st, seg, path[:, k]) for k in range(3)])
@@ -246,7 +246,7 @@ def sleeve(s, nu=32):
 
 # ------------------------------------------------------------------------------------------------ tartan wrap skirt
 SK_TOP, SK_HEM = 0.71, 0.40
-SK_N = 16
+SK_N = 14
 
 
 def skirt_R(y, th):
@@ -263,8 +263,7 @@ def skirt_R(y, th):
 
 def skirt():
     us = np.array([(k + f) / SK_N for k in range(SK_N) for f in CC.PLEAT_F])
-    ys = [0.71, 0.70, 0.685, 0.67, 0.65, 0.63, 0.61, 0.59, 0.57, 0.55, 0.53, 0.51, 0.49, 0.47, 0.455, 0.44, 0.428,
-          0.418, 0.41, 0.405, 0.40]
+    ys = [0.71, 0.695, 0.675, 0.65, 0.62, 0.59, 0.56, 0.53, 0.50, 0.475, 0.455, 0.438, 0.424, 0.413, 0.405, 0.40]
     th = (us * SK_N - 0.5) * TAU / SK_N
     rows = []
     for y in ys:
@@ -393,7 +392,7 @@ def paint(R, team_default=True):
     for s in (1, -1):        # thin arched brows (±0.08, 1.25)
         u = (x - 0.08 * s) / 0.03
         arc = 1.25 + 0.008 * (1 - u ** 2)
-        line = (0.0024 - np.abs(y - arc)) * (np.abs(u) < 1)
+        line = np.where(np.abs(u) < 1, 0.0024 - np.abs(y - arc), -1.0)     # (outside the arc: not painted)
         put(head & (z > 0.1), BROW, soft(line, 0.0008))
     for s in (1, -1):        # ear leaf: a darker fold line along its front edge, slightly deeper gold
         e = _ear(Pk, s)
