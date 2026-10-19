@@ -158,7 +158,9 @@ function chainW(p, chain, bw = 0.03) {
   add(chain[best][0], w0);
   return [...out.entries()];
 }
-const R = (n) => REST[n].clone();
+// _RH: a heroine's own rest (heroRest) while her builder runs, so a per-hero arm rest moves the procedural arms too
+let _RH = null;
+const R = (n) => (_RH?.[n] ?? REST[n]).clone();
 
 // ------------------------------------------------------------------------------------------------
 // Primitives
@@ -670,8 +672,11 @@ function buildChloe(B, outfit) {
 // ---------------------------------------------------------------- Momo (Shiba Inu)
 const MOMO = {
   head: { c: HEAD_C.clone().add(new V3(0, 0.004, 0)), rx: 0.184, ry: 0.172, rz: 0.165, ryLo: 0.205, cheek: 0.1, crown: 0.03, muzzle: { el: -0.25, len: 0.06, w: 0.34, top: 0.6 } },
-  ear: { az: 1.45, el: 0.8, sink: 0.02, tipX: 0.3, tipY: 1, tipZ: 0.02, yaw: 0.18, len: 0.1, w: 0.058, t: 0.02, pw: 0.9, cup: 0.006, fur: '#d9853b', inner: TEAM },
-  fur: '#d9853b', cream: '#f6ead6',
+  ear: { az: 1.45, el: 0.8, sink: 0.02, tipX: 0.3, tipY: 1, tipZ: 0.02, yaw: 0.18, len: 0.1, w: 0.058, t: 0.02, pw: 0.9, cup: 0.006, fur: '#f6a55c', inner: TEAM },
+  fur: '#f6a55c', cream: '#fff3dc',   // = the hi-fi base colours (tools/hifi/heroines/momo.py ORANGE / CREAM)
+  // her own arm rest (r2 sheet: short chibi arms hanging at mid-depth, paw beside the skort, bottom at 0.57): uArm, fArm,
+  // hand of her left side (mirrored); the hand's finger bones move with the hand. Same bones, order and parents.
+  armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0), hand: new V3(0.2, 0.655, 0.014) },
   tail: [new V3(0, 0.66, -0.095), new V3(0.012, 0.62, -0.165), new V3(0.05, 0.6, -0.215), new V3(0.1, 0.625, -0.235), new V3(0.125, 0.68, -0.215), new V3(0.11, 0.72, -0.18), new V3(0.075, 0.725, -0.155)],
 };
 function buildMomo(B) {
@@ -1189,7 +1194,8 @@ export function getHeroineGeo(hero, outfit = 0, tier = 'game') {
   let g = _cache.get(k);
   if (!g) {
     const B = new MeshB(TIER_Q[tier] ?? 0.72);
-    (BUILDERS[hero] || buildChloe)(B, outfit);
+    _RH = SPECS[hero]?.armRest ? Object.fromEntries(Object.entries(heroRest(hero)).filter(([n]) => /^(uArm|fArm|hand)/.test(n))) : null;
+    try { (BUILDERS[hero] || buildChloe)(B, outfit); } finally { _RH = null; }
     g = B.build();
     _cache.set(k, g);
   }
@@ -1216,12 +1222,18 @@ export function heroRest(hero) {
   const S = SPECS[hero] || CHLOE, HD = makeHead(S.head), out = {};
   out.earL = earRoot(HD, S.ear, 'L'); out.earR = earRoot(HD, S.ear, 'R');
   for (let i = 0; i < TAIL_N; i++) out['tail' + i] = S.tail[i].clone();
+  if (S.armRest) for (const [sd, sx] of [['L', 1], ['R', -1]]) {
+    const m = (v) => new V3(v.x * sx, v.y, v.z);
+    for (const k of ['uArm', 'fArm', 'hand']) out[k + sd] = m(S.armRest[k]);
+    const dh = out['hand' + sd].clone().sub(REST['hand' + sd]);
+    for (const n of Object.keys(REST)) if (n.startsWith('hand' + sd + '_')) out[n] = REST[n].clone().add(dh);
+  }
   return out;
 }
 /** Per-heroine shading params for heroine-mats.js. */
 export const HERO_LOOK = {
   chloe: { iris: ['#f4c24a', '#d98f1c'], pupil: 0.5, ink: '#0e0c09', rim: ['#fff3d8', 0.55], line: '#0e0c09', eyeGlow: 0.35 },
-  momo: { iris: ['#4a2c1e', '#24130c'], pupil: 0.62, ink: '#2a1a12', rim: ['#fff3e0', 0.35], line: '#3a2416', eyeGlow: 0 },
+  momo: { iris: ['#6e4d33', '#2c1f15'], pupil: 0.62, ink: '#2a1a12', rim: ['#fff3e0', 0.35], line: '#3a2416', eyeGlow: 0 },
   bluebell: { iris: ['#6aa2dc', '#3a6aa8'], pupil: 0.46, ink: '#2a1f1a', rim: ['#fff8ec', 0.4], line: '#3b2c24', eyeGlow: 0.2 },
   dumpling: { iris: ['#d98a3e', '#a95a1e'], pupil: 0.5, ink: '#2a2220', rim: ['#fbf6ee', 0.35], line: '#3a3534', eyeGlow: 0.15 },
   patch: { iris: ['#79c46f', '#3f8c3c'], pupil: 0.46, ink: '#1f1d1f', rim: ['#fffaf0', 0.4], line: '#2c2a2c', eyeGlow: 0.2 },
