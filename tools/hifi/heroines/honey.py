@@ -48,36 +48,69 @@ C.CARD = JACKET; C.BLOUSE = CREAM; C.SKIRT = TARTAN; C.SOCK = SOCK_C; C.SHOE = S
 
 # ------------------------------------------------------------------------------------------------ head
 HEAD_C = V(0.0, 1.2, 0.0)
-EAR_C = V(0.24, 1.19, -0.105); EAR_R = V(0.085, 0.19, 0.13)
+# v2 ear: a thick hanging lock that hugs the skull (top tucked in under the crown), widest at the eye line, ending in
+# soft fur clumps along the bottom and back edge (sheet front: outer edge ±0.25 @ 1.32 → ±0.33 @ 1.15 → ±0.26 @ 1.02;
+# side: back edge −0.18 … −0.23, bottom 0.98 … 1.0)
+EAR_PTS = [V(0.185, 1.33, -0.09), V(0.218, 1.24, -0.088), V(0.252, 1.155, -0.085), V(0.24, 1.07, -0.072), V(0.22, 1.025, -0.062)]
+EAR_RS = [0.05, 0.072, 0.075, 0.056, 0.036]
+EAR_K = 1.35                    # ear cross-section: width (z) / thickness (x)
+EAR_C = EAR_PTS[2]              # (paint / docs)
+EAR_ZC = -0.086
+
+
+def _ear_axes(y):
+    ys = [p[1] for p in EAR_PTS][::-1]
+    return (np.interp(y, ys, [p[0] for p in EAR_PTS][::-1]), np.interp(y, ys, EAR_RS[::-1]),
+            np.interp(y, ys, [p[2] for p in EAR_PTS][::-1]))
 
 
 def _ear(P, s):
-    """Floppy feathered ear leaf beside the skull: an egg (narrower at the bottom), its top leaning in a little, with a
-    soft wavy feather along the lower edge."""
+    """Floppy feathered ear: an elliptic-section lock (thick, not a card) plus fur clumps that scallop its bottom
+    and back edge and wave its outer edge."""
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
-    cx = EAR_C[0] - 0.15 * (y - EAR_C[1])
-    rx = EAR_R[0] * (0.74 + 0.26 * sstep(0.98, 1.2, y))
-    q = np.stack([(x - cx) / rx, (y - EAR_C[1]) / EAR_R[1], (z - EAR_C[2]) / EAR_R[2]], -1)
-    k0 = np.linalg.norm(q, axis=-1)
-    d = (k0 - 1) * np.minimum(rx, EAR_R[2])
-    feather = 0.004 * np.sin(z * 70 + 1.0) * sstep(1.08, 1.0, y)
-    return d - feather
+    Q = np.stack([x, y, EAR_ZC + (z - EAR_ZC) / EAR_K], -1)
+    pts = [V(p[0], p[1], EAR_ZC + (p[2] - EAR_ZC) / EAR_K) for p in EAR_PTS]
+    d = chain(Q, pts, EAR_RS, 0.02) * np.sqrt(EAR_K) ** 0.5
+    Pm = np.stack([x, y, z], -1)
+    # bottom scallops: four drooping clumps (the sheet's wavy lower edge)
+    for zz, xx, yb in ((-0.122, 0.228, 0.994), (-0.09, 0.232, 0.984), (-0.056, 0.23, 0.987), (-0.024, 0.222, 0.997)):
+        d = smin(d, round_cone(Pm, V(xx, yb + 0.045, zz), V(xx, yb + 0.017, zz - 0.006), 0.022, 0.017), 0.008)
+    # back edge clumps (side view: feathered back edge)
+    for yy, zz, r in ((1.21, -0.174, 0.022), (1.135, -0.18, 0.025), (1.075, -0.165, 0.023), (1.035, -0.135, 0.02)):
+        xx = _ear_axes(yy)[0]
+        d = smin(d, round_cone(Pm, V(xx, yy + 0.03, zz + 0.012), V(xx, yy - 0.012, zz - 0.004), r * 0.7, r), 0.008)
+    # outer-edge waves (front view)
+    for yy in (1.235, 1.165, 1.10):
+        xx, rr, zz = _ear_axes(yy)
+        d = smin(d, ellipsoid(Pm, (xx + rr - 0.014, yy, -0.09), (0.022, 0.032, 0.06)), 0.008)
+    # lock grooves: soft vertical strands across the lower half
+    d = d + 0.0018 * np.sin(z * 95 + x * 30) * sstep(1.2, 1.08, y)
+    return d
 
 
 def head_sdf(P):
     d = ellipsoid(P, (0.0, 1.235, 0.015), (0.195, 0.185, 0.205))            # skull: crown 1.42, forehead +0.22
     d = smin(d, ellipsoid(P, (0.0, 1.30, 0.05), (0.17, 0.12, 0.17)), 0.04)     # full domed crown (front +0.20 @ 1.35)
-    d = smin(d, ellipsoid(P, (0.0, 1.25, -0.06), (0.17, 0.15, 0.165)), 0.04)   # round back of the head (−0.22 @ 1.25)
+    d = smin(d, ellipsoid(P, (0.0, 1.24, -0.045), (0.16, 0.14, 0.15)), 0.04)   # back of the head (v2: −0.195, no mushroom)
     d = smin(d, ellipsoid(P, (0.0, 1.10, 0.035), (0.175, 0.11, 0.16)), 0.05)  # full lower face / jowls under the ears
     d = smin(d, ellipsoid(P, (0.0, 1.077, 0.19), (0.088, 0.055, 0.097)), 0.04)   # muzzle: nose tip +0.285 @ 1.10
     d = smin(d, ellipsoid(P, (0.0, 1.005, 0.11), (0.085, 0.04, 0.075)), 0.035)   # chin (0.965)
-    # forelock: three soft points at the crown front (1.40 … 1.445)
-    for dx, h in ((-0.028, 0.03), (0.0, 0.038), (0.026, 0.026)):
-        d = smin(d, round_cone(P, V(dx * 0.6, 1.39, 0.06), V(dx, 1.39 + h, 0.075), 0.018, 0.004), 0.012)
-    # ears: a tight blend keeps the crease (Freestyle draws the ear's inner edge like the sheet)
+    # crown tufts + forelock: spiky points at the crown (1.40 … 1.45) and a hooked lock falling onto the forehead
+    for a, b, r0, r1 in ((V(-0.012, 1.41, 0.07), V(-0.04, 1.452, 0.062), 0.02, 0.004),
+                         (V(0.03, 1.405, 0.06), V(0.05, 1.44, 0.07), 0.018, 0.004),
+                         (V(0.06, 1.395, 0.12), V(0.11, 1.43, 0.12), 0.016, 0.004),
+                         (V(0.0, 1.415, 0.12), V(0.012, 1.37, 0.195), 0.017, 0.012),
+                         (V(0.012, 1.37, 0.195), V(0.0, 1.315, 0.222), 0.012, 0.005)):
+        d = smin(d, round_cone(P, a, b, r0, r1), 0.012)
+    d = smin(d, round_cone(P, V(0.0, 1.39, -0.10), V(-0.02, 1.405, -0.16), 0.02, 0.004), 0.012)    # back-of-crown tuft
     for s in (1, -1):
+        # temple tufts (sheet front: points at ±0.18 … 0.20, 1.37 … 1.39)
+        d = smin(d, round_cone(P, V(0.12 * s, 1.355, 0.04), V(0.19 * s, 1.392, 0.03), 0.026, 0.005), 0.014)
+        # cheek tufts under the ear's inner edge (sheet: little spikes at ±0.17, 1.02 … 1.06)
+        for dz, dy in ((0.07, 0.0), (0.035, 0.01)):
+            d = smin(d, round_cone(P, V(0.15 * s, 1.06 + dy, dz), V(0.192 * s, 1.018 + dy, dz + 0.01), 0.022, 0.004), 0.01)
         # the leaf lies against the face (sheet: no gap): a bridge mass fills skull → ear, so the head stays star-shaped
-        d = smin(d, ellipsoid(P, (0.17 * s, 1.17, -0.07), (0.07, 0.17, 0.11)), 0.03)
+        d = smin(d, ellipsoid(P, (0.165 * s, 1.18, -0.075), (0.07, 0.16, 0.095)), 0.03)
         d = smin(d, _ear(P, s), 0.012)
     return d
 
@@ -496,7 +529,7 @@ def asset(G):
     G['MAT_COL'].update(body=ORANGE, cardigan=JACKET, blouse=CREAM, skirt=TARTAN, sock=SOCK_C, shoe=SHOE_C, sole=SOLE_C,
                         hbow=TEAM_GREY, tank=TANK_BODY)
     G['DENSITY_PART'].update(cardigan=1.0, blouse=0.6, hbow=0.9)
-    G['VIEWS'] = dict(front=0, q34=-20, side=-80, back=180)     # q34 sweep −15…−45: −20 fits her sheet best
+    G['VIEWS'] = dict(front=0, q34=20, side=-80, back=180)      # v2: her sheet's 3/4 turns the other way (sweep ±15…45: +20 body 0.84 vs −20 0.72)
     G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)
     G['GAME_INSET'] = game_inset
     G['TOON_DISPLAY'] = 'neutral'

@@ -12,7 +12,7 @@ import chloe as C, chloe_model as CM, chloe_clothes as CC  # noqa: E402
 HM = importlib.import_module('heroines.' + HERO) if HERO != 'chloe' else None
 
 VIEWS = dict(front=0, q34=-25, side=-80) if HERO in ('momo', 'honey') else dict(front=0, q34=25, side=80)
-if HERO == 'honey': VIEWS['q34'] = -20
+if HERO == 'honey': VIEWS['q34'] = 20       # her sheet's 3/4 turns the other way from the side view
 if os.environ.get('Q34'): VIEWS['q34'] = float(os.environ['Q34'])      # angle sweeps
 SIZE, ORTHO, CY = 900, 1.55, 0.74
 FUR = getattr(HM, 'ORANGE', '#e9a64a') if HM else '#3a3530'
