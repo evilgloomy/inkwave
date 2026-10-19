@@ -1,6 +1,6 @@
 """Silhouette contour roundness: how much of the body outline is near-straight, art vs toon renders.
 
-usage: HERO=momo python3 tools/hifi/contour_metric.py <render dir> [<render dir> …] [--png out.png]
+usage: HERO=momo python3 tools/hifi/contour_metric.py <render dir> [<render dir> …] [--png out.png] [--regions out.png]
 Masks come from silhouette_toon (sheet scale, ground + leg aligned; art = the r2 turnaround panel). The outer contour
 is traced sub-pixel on a lightly blurred mask, resampled every 2.5 mm, and its tangent angle smoothed along the arc
 (σ = 1 cm). Curvature κ is the turn over a 3 cm window / 3 cm. Reported for the body band y 0.05…1.0 m (no head):
@@ -9,7 +9,8 @@ is traced sub-pixel on a lightly blurred mask, resampled every 2.5 mm, and its t
   mean|κ|    mean absolute curvature (rad/m)
   box%       share that is near-straight AND within 6° of vertical / horizontal — parallel columns, flat shoulders, flat
              hems: what reads as "boxes" (the sheet's straight edges are slanted: tapers, sloped shoulders, A-line)
-The same numbers per garment region (tee / skort / legs+socks / arms, by flat colour). Lower = rounder. The --png overlay paints straight stretches red on each contour."""
+The same numbers per garment region (tee / skort / legs+socks / arms, by flat colour). Lower = rounder. The --png overlay paints straight stretches red on each contour; --regions draws the garment-region contours over each
+image (red = box, orange = straight but slanted, green = curved)."""
 import sys, os, numpy as np
 from scipy import ndimage as ndi
 from skimage import measure
@@ -108,6 +109,27 @@ def stats(m):
     return dict(straight=st.sum() / max(band.sum(), 1), box=box, run=best * STEP, kmean=np.abs(k[band]).mean(), P=P, st=st & ax, band=band)
 
 
+def region_png(dirs, out):
+    """Garment-region contours over the (faded) art and renders, per view: where the box / straight stretches are."""
+    tiles = []
+    for v in ST.VIEWS:
+        for name in ['art'] + list(dirs):
+            im = CV.art_panel(v) if name == 'art' else CV.to_art_scale(Image.open(os.path.join(name, f'toon_{v}.png')).convert('RGB'))
+            bg = Image.blend(im.convert('RGB'), Image.new('RGB', im.size, 'white'), 0.6); g = ImageDraw.Draw(bg)
+            for reg, cs in region_contours(im, v).items():
+                for P, keep in cs:
+                    k, ax = curvature(P, True); st = np.abs(k) < K0
+                    X = P[:, 0] * CV.ART_PPM; Yp = CV.ART_GROUND - P[:, 1] * CV.ART_PPM
+                    for i in range(len(P) - 1):
+                        if not keep[i]: continue
+                        col = (220, 30, 30) if st[i] and ax[i] else ((240, 150, 0) if st[i] else (30, 160, 60))
+                        g.line([(X[i], Yp[i]), (X[i + 1], Yp[i + 1])], fill=col, width=2)
+            g.text((6, 6), f"{os.path.basename(name.rstrip('/'))} {v}", fill=(0, 0, 0)); tiles.append(bg.crop((40, 0, bg.size[0] - 40, bg.size[1])))
+    W, H = tiles[0].size; sheet = Image.new('RGB', (W * len(tiles), H), 'white')
+    for i, t in enumerate(tiles): sheet.paste(t, (i * W, 0))
+    sheet.save(out)
+
+
 def report(dirs, png=None):
     rows = []; tiles = []
     first = True
@@ -143,4 +165,5 @@ def report(dirs, png=None):
 if __name__ == '__main__':
     a = sys.argv[1:]; png = None
     if '--png' in a: i = a.index('--png'); png = a[i + 1]; a = a[:i] + a[i + 2:]
+    if '--regions' in a: i = a.index('--regions'); rp = a[i + 1]; a = a[:i] + a[i + 2:]; region_png(a, rp)
     report(a, png)
