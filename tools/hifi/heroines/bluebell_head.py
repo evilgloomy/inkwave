@@ -83,7 +83,7 @@ def build():
 
 
 ENV_N = 2.3            # superellipse exponent of the smooth head rows
-ENV_SIG = 0.012        # smoothing of the row extents over height (m): the envelope does not follow the tufts
+ENV_SIG = 0.007        # smoothing of the row extents over height (m): the envelope does not follow the tufts
 FIN_IN = 0.014         # tufts: the hull is kept this far inside the envelope's edge, as fins …
 CHEEK_Z = (-0.07, 0.06)   # … sideways at the cheeks (front-view spikes) within this depth band
 RUFF_X = 0.095            # … and backwards (side-view ruff spikes) within |x| < this

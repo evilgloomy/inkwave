@@ -51,7 +51,7 @@ HEAD_C = V(0.0, 1.22, 0.0)
 EAR_LIFT = 0.015          # the ear solid reaches this far below its base line into the skull (add_ear finds the faces)
 
 
-EAR_TH = ([1.28, 1.36, 1.42, 1.46], [0.10, 0.085, 0.07, 0.06])    # ear depth (front face → back), thinning to the tip
+EAR_TH = ([1.28, 1.36, 1.41, 1.44, 1.46], [0.10, 0.082, 0.06, 0.038, 0.016])    # ear depth (front face → back), thinning to the tip
 
 
 def _zone(P, s=None):
@@ -68,7 +68,7 @@ def _slab(P):
 
 def head_sdf(P):
     d = smax(BH.hull_sdf(P), _zone(P), 0.004)                 # the sheet's head silhouettes, ears split off
-    d = smin(d, ellipsoid(P, (0.0, 1.062, 0.02), (0.085, 0.036, 0.07)), 0.025)     # throat / chin fluff over the neck
+    d = smin(d, ellipsoid(P, (0.0, 1.055, 0.015), (0.094, 0.04, 0.07)), 0.025)     # throat / chin fluff over the neck
     d = smin(d, round_cone(P, V(0.0, 1.36, 0.03), V(0.004, 1.392, 0.05), 0.02, 0.004), 0.012)   # crown tuft
     for s in (1, -1):        # cream ear furnishings: soft tufts rising out of the inner-ear base, in front of the cup
         for a, b, r0 in (((0.095, 1.36, 0.045), (0.118, 1.405, 0.05), 0.016), ((0.13, 1.345, 0.05), (0.15, 1.39, 0.052), 0.014)):
@@ -81,7 +81,7 @@ C.EAR_A = (0.062, 1.372)    # inner base (sheet front)
 C.EAR_B = (0.218, 1.286)    # outer base (the outer edge runs up near-vertical at x ≈ 0.207)
 C.EAR_T = (0.185, 1.448)    # tip
 C.EAR_R = 0.012
-_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.062, 0.05, 0.035, 0.02, 0.005])   # ear front face (hull)
+_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.062, 0.05, 0.035, 0.018, 0.0])   # ear front face (hull)
 
 
 def ear_zfront(y): return np.interp(y, *_ZF)
@@ -415,7 +415,7 @@ _a = math.radians(18)
 _bw = nrm(_w0 * math.cos(_a) + np.cross(_bn, _w0) * math.sin(_a))
 HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
 HBOW_O = None   # set in apply(): on the skull side under her left ear (sheet front: knot (0.165, 1.25))
-HBOW_SCALE = 0.68
+HBOW_SCALE = 0.8
 
 
 def straps():
@@ -502,8 +502,8 @@ def paint(R, team_default=True):
         e = b & (np.sign(x) == s) & (reg != RG.index('torso'))
         (ax0, ay0), (bx0, by0) = C.EAR_A, C.EAR_B
         yb = ay0 + (x * s - ax0) * (by0 - ay0) / (bx0 - ax0)
-        onear = soft(-ear_solid(Pk, s) + 0.006, 0.006)
-        put(e, POINT, soft(y - yb + 0.004, 0.018) * onear)
+        onear = soft(-ear_solid(Pk, s) - 0.001, 0.003)
+        put(e, POINT, soft(y - yb - 0.002, 0.012) * onear)
         m = C.ear_mark(Pk, s)
         m = np.minimum(m, (nrm_[..., 2] - 0.2) * 0.02)
         m = np.minimum(m, y - yb - 0.03)
@@ -582,7 +582,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = [V(0.0, 0.67, -0.07), V(0.0, 0.65, -0.085)]
     C.HBOW_F = HBOW_F
-    o = _surface(_head_and_ears, V(0.02, 1.238, 0.0), V(1.0, 0.0, 0.3))
+    o = _surface(_head_and_ears, V(0.02, 1.226, 0.0), V(1.0, 0.0, 0.3))
     HBOW_O = o + _bn * 0.012
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.06 … 1.26 (= src/game/heroine-face.js FACE_SPEC.bluebell win.y0)
