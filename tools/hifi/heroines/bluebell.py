@@ -50,12 +50,12 @@ HEAD_C = V(0.0, 1.22, 0.0)
 
 
 def head_sdf(P):
-    d = ellipsoid(P, (0.0, 1.235, -0.02), (0.168, 0.15, 0.152))          # skull: crown 1.385, forehead +0.135
+    d = ellipsoid(P, (0.0, 1.235, -0.02), (0.185, 0.15, 0.155))          # skull: crown 1.385, forehead +0.135
     d = smin(d, ellipsoid(P, (0.0, 1.18, -0.05), (0.15, 0.11, 0.14)), 0.04)  # round back of the head (−0.19)
     for s in (1, -1):
-        d = smin(d, ellipsoid(P, (0.115 * s, 1.15, 0.015), (0.105, 0.08, 0.105)), 0.035)    # full cheeks
+        d = smin(d, ellipsoid(P, (0.11 * s, 1.15, 0.02), (0.10, 0.075, 0.105)), 0.035)    # full cheeks
         # spiky cheek fur (sheet front: points at ±0.21 @ 1.215 / 1.165, ±0.20 @ 1.12, ±0.19 @ 1.085)
-        for y_, xt, r0 in ((1.215, 0.212, 0.03), (1.168, 0.226, 0.033), (1.122, 0.216, 0.031), (1.082, 0.198, 0.027)):
+        for y_, xt, r0 in ((1.215, 0.205, 0.03), (1.165, 0.216, 0.032), (1.12, 0.206, 0.03), (1.083, 0.19, 0.026)):
             d = smin(d, round_cone(P, V(0.155 * s, y_ + 0.008, 0.0), V(xt * s, y_ - 0.01, -0.012), r0, 0.005), 0.012)
         # ear furnishings: soft cream tufts rising from the inner ear base (real volume in front of the ear cup)
         d = smin(d, round_cone(P, V(0.125 * s, 1.315, 0.02), V(0.112 * s, 1.372, 0.034), 0.022, 0.004), 0.012)
@@ -63,22 +63,22 @@ def head_sdf(P):
         # neck ruff spikes behind the cheeks (side: −0.20 @ 1.12, −0.16 @ 1.075)
         d = smin(d, round_cone(P, V(0.06 * s, 1.135, -0.13), V(0.075 * s, 1.11, -0.198), 0.03, 0.005), 0.014)
         d = smin(d, round_cone(P, V(0.12 * s, 1.10, -0.07), V(0.15 * s, 1.07, -0.135), 0.028, 0.005), 0.014)
-    d = smin(d, ellipsoid(P, (0.0, 1.09, 0.03), (0.13, 0.055, 0.11)), 0.03)      # lower jaw / chin fluff (1.05)
+    d = smin(d, ellipsoid(P, (0.0, 1.10, 0.03), (0.13, 0.05, 0.11)), 0.03)      # lower jaw / chin fluff (1.05)
     d = smin(d, ellipsoid(P, (0.0, 1.127, 0.10), (0.064, 0.044, 0.07)), 0.03)   # short muzzle: nose +0.17 @ 1.13
     d = smin(d, round_cone(P, V(0.0, 1.13, -0.12), V(0.0, 1.10, -0.19), 0.035, 0.006), 0.014)     # centre back ruff
     d = smin(d, round_cone(P, V(0.0, 1.372, 0.03), V(0.006, 1.398, 0.045), 0.022, 0.004), 0.012)  # crown tuft
     for dx in (-0.045, 0.045):                                                    # chin / throat tufts
-        d = smin(d, round_cone(P, V(dx, 1.055, 0.07), V(dx * 1.2, 1.022, 0.085), 0.02, 0.004), 0.01)
+        d = smin(d, round_cone(P, V(dx, 1.065, 0.07), V(dx * 1.2, 1.035, 0.08), 0.02, 0.004), 0.01)
     return d
 
 
 # ------------------------------------------------------------------------------------------------ ears (upright)
 C.EAR_A = (0.07, 1.36)      # inner base (runs into the crown)
-C.EAR_B = (0.208, 1.28)     # outer base (the cheek side carries up into the near-vertical outer edge)
-C.EAR_T = (0.188, 1.462)    # tip
+C.EAR_B = (0.215, 1.28)     # outer base (the cheek side carries up into the near-vertical outer edge)
+C.EAR_T = (0.2, 1.452)    # tip
 C.EAR_R = 0.02
-_ZF = ([1.25, 1.33, 1.40, 1.46], [0.035, 0.028, 0.012, -0.005])                 # ear front edge (side)
-_ZB = ([1.25, 1.33, 1.40, 1.44, 1.47], [-0.085, -0.065, -0.04, -0.02, -0.005])  # back edge → tip
+_ZF = ([1.25, 1.33, 1.40, 1.45], [0.05, 0.04, 0.02, 0.0])                 # ear front edge (side)
+_ZB = ([1.25, 1.33, 1.40, 1.43, 1.455], [-0.11, -0.085, -0.045, -0.02, 0.0])  # back edge → tip
 
 
 def ear_zfront(y): return np.interp(y, *_ZF)
@@ -368,7 +368,7 @@ _a = math.radians(18)
 _bw = nrm(_w0 * math.cos(_a) + np.cross(_bn, _w0) * math.sin(_a))
 HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
 HBOW_O = None   # set in apply(): on the skull side under her left ear (sheet front: knot (0.165, 1.25))
-HBOW_SCALE = 0.9
+HBOW_SCALE = 0.68
 
 
 def straps():
