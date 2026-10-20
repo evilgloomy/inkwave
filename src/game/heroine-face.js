@@ -56,7 +56,23 @@ export const FACE_SPEC = {
     nose: { y: 1.08, w: 0.042, h: 0.028, c: '#1a120e', lite: '#4a3a30', round: true },
     mouth: { y: 1.03, w: 0.072, dip: 0.008, open: 0.0, cheer: 1.1, c: '#2a1a10', lw: 0.003, rest: 'smile' },
     blush: { x: 0.16, y: 1.09, rx: 0.028, ry: 0.016, c: '#f2a07e', hatch: '#e09070' },
+  },  bluebell: {
+    // Bluebell (Ragdoll), measured off concepts/roster/r2/bluebell_ragdoll/bluebell_ragdoll_turnaround.png (front,
+    // 409 px/m, ground 646, centre 193.5): big sapphire eyes (±0.083, 1.19) on the cream between the seal mask's edges,
+    // small dark nose at 1.14 and an ω mouth at 1.106 on the mask, pink blush (±0.122, 1.135)
+    win: { y0: 1.06 },
+    eye: { x: 0.083, y: 1.19, rx: 0.045, ry: 0.043 },
+    happy: { x: 0.08, y: 1.193, rx: 0.042, ry: 0.042 },
+    sclera: '#fffaf2', iris: ['#1f3f78', '#4f86c6'], irisLite: '#8fc0ef', irisR: [0.68, 0.84], irisDx: -0.008, irisRing: '#16284a', pupilGlow: false,
+    pupil: { dx: -0.008, dy: 0.0, rx: 0.014, ry: 0.019, c: '#141826' },
+    hl: [{ dx: -0.006, dy: 0.016, r: 0.009 }], hlMirror: true,
+    rim: '#2e2420', rimW: 0.0026, lidW: 0.0046, lashes: 0,
+    closed: '#2e2420', closedW: 0.0042,
+    nose: { y: 1.14, w: 0.04, h: 0.02, c: '#241a16', lite: '#4a3a32', round: true },
+    mouth: { y: 1.106, w: 0.066, dip: 0.007, open: 0.0, cheer: 1.0, c: '#241a16', lw: 0.003, rest: 'smile' },
+    blush: { x: 0.122, y: 1.135, rx: 0.023, ry: 0.015, c: '#f2a3a8', hatch: '#e08e94' },
   },
+
 };
 
 const _atlas = new Map();
