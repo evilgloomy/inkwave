@@ -681,6 +681,7 @@ def assign(ob, mat):
 # ------------------------------------------------------------------------------------------------ preview
 VIEWS = dict(front=0, q34=25, side=80, back=180)
 POSE_VIEWS = dict(front=0, q34=35, side=80)
+SKIRT_FOLLOW = None        # heroine hook: (P, t) of the skirt → (thigh weight, left share) per vertex
 GAME_INSET = None          # heroine hook: (P, N, region keys) of the game LOD body → inward offset (m) per vertex
 
 
@@ -1023,6 +1024,7 @@ def weight_clothes(clothes, body, bodyW, keys, extra):
             # own thigh (narrower centre blend), so raised thighs no longer pass through the front of the skirt
             (y0, y1) = SKIRT_W; t = np.clip((y0 - P[:, 1]) / (y0 - y1), 0, 1); side = C.sstep(-0.035, 0.035, P[:, 0])
             front = C.sstep(-0.02, 0.09, P[:, 2]); a = np.minimum((0.72 + 0.24 * front) * t ** 1.1, 0.96)
+            if SKIRT_FOLLOW: a, side = SKIRT_FOLLOW(P, t)      # heroine hook (e.g. culottes: each leg follows its thigh)
             W = np.zeros((len(P), len(DEFORM)))
             W[:, DEFORM.index('hips')] = 1 - a; W[:, DEFORM.index('thighL')] = a * side; W[:, DEFORM.index('thighR')] = a * (1 - side)
         elif ob.name == 'socks':

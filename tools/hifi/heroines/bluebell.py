@@ -167,11 +167,11 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (long plush)
-TAIL = [V(0.0, 0.63, -0.10), V(0.012, 0.575, -0.15), V(0.035, 0.515, -0.2), V(0.07, 0.465, -0.25), V(0.11, 0.432, -0.29),
-        V(0.145, 0.42, -0.315)]
+TAIL = [V(0.0, 0.63, -0.10), V(0.005, 0.575, -0.15), V(0.015, 0.515, -0.2), V(0.035, 0.465, -0.25), V(0.065, 0.43, -0.29),
+        V(0.095, 0.415, -0.315)]
 TAIL_R = [0.036, 0.046, 0.052, 0.052, 0.048, 0.036]
-TAIL_TIP = V(0.168, 0.428, -0.33)
-TAIL_REST = TAIL + [V(0.16, 0.425, -0.325)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
+TAIL_TIP = V(0.115, 0.42, -0.33)
+TAIL_REST = TAIL + [V(0.108, 0.418, -0.325)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
 
 
 def tail_sdf(P):
@@ -545,6 +545,13 @@ def game_inset(P, N, keys):
     return np.where(face, 0.003, 0.0) + np.where(sock, 0.004, 0.0)
 
 
+def skirt_follow(P, t):
+    """Culottes are split trousers: below the seat each leg tube follows its own thigh almost fully (the shared skirt
+    blend let raised thighs pass through the front panel in hold / aim stances)."""
+    a = np.minimum(0.98 * sstep(0.0, 0.35, t) ** 0.8, 0.98)
+    return a, sstep(-0.02, 0.02, P[:, 0])
+
+
 def asset(G):
     G['GROUPS'] = [('blouse', ('blouse', 'collar', 'sleeve')), ('skirt', ('skirt',)), ('socks', ('sock',)),
                    ('shoes', ('shoe', 'strap_shoe', 'sbtn', 'sole')), ('hbow', ('hbow',)), ('straps', ('strapL', 'strapR')),
@@ -557,6 +564,7 @@ def asset(G):
     G['VIEWS'] = dict(front=0, q34=float(__import__('os').environ.get('Q34', 25)), side=-80, back=180)   # q34 sign: swept (Q34 env override)
     G['POSE_VIEWS'] = dict(front=0, q34=35, side=-80)
     G['GAME_INSET'] = game_inset
+    G['SKIRT_FOLLOW'] = skirt_follow
     G['TOON_DISPLAY'] = 'neutral'
 
 
