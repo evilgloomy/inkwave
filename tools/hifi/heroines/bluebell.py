@@ -34,7 +34,7 @@ POINT = '#5a4a42'      # seal-brown points (spec #5a4436; sheet lit 93,80,72)
 POINT_L = '#6e5d54'
 CREAM = '#fffaf2'      # ear furnishings / chest fluff highlights
 TEAM_GREY = '#8e9098'  # bow, piping, tank window, inner ears: the sheet's neutral team slot
-BLOUSE = '#fbf4e9'; LACE = '#e3d7c3'; BTN = '#8f939b'
+BLOUSE = '#fbf4e9'; LACE = '#cdbb9f'; BTN = '#8f939b'
 CUL = '#6783a6'; CUL_D = '#55709a'; PIPE = '#c3cad6'
 SOCK_C = '#fdf7ee'; SOCK_D = '#e8dfd0'
 SHOE_C = '#f4ede2'; SOLE_C = '#6a5c52'
@@ -157,19 +157,17 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (long plush)
-TAIL = [V(0.0, 0.63, -0.10), V(0.005, 0.575, -0.15), V(0.015, 0.515, -0.2), V(0.035, 0.465, -0.25), V(0.065, 0.43, -0.29),
-        V(0.095, 0.415, -0.315)]
-TAIL_R = [0.036, 0.046, 0.052, 0.052, 0.048, 0.036]
-TAIL_TIP = V(0.115, 0.42, -0.33)
-TAIL_REST = TAIL + [V(0.108, 0.418, -0.325)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
+TAIL = [V(0.0, 0.63, -0.10), V(0.005, 0.57, -0.155), V(0.015, 0.51, -0.215), V(0.035, 0.46, -0.275), V(0.06, 0.425, -0.33),
+        V(0.085, 0.41, -0.375)]
+TAIL_R = [0.032, 0.045, 0.053, 0.055, 0.049, 0.036]
+TAIL_TIP = V(0.10, 0.418, -0.412)
+TAIL_REST = TAIL + [V(0.095, 0.415, -0.398)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
 
 
 def tail_sdf(P):
-    d = chain(P, TAIL, TAIL_R, 0.03)
-    d = smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.036, 0.012), 0.02)
-    # plush: soft clumps along the tail (lobes along its length, all round — fur, not feathers)
-    ph = P[..., 2] * 70 - P[..., 1] * 40 + P[..., 0] * 30
-    return d - 0.005 * (0.5 + 0.5 * np.sin(ph)) * sstep(0.61, 0.56, P[..., 1])
+    """Long plush tail: full through the middle, a smooth taper to a soft point (v2: no surface lobes)."""
+    d = chain(P, TAIL, TAIL_R, 0.035)
+    return smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.036, 0.011), 0.025)
 
 
 # ------------------------------------------------------------------------------------------------ blouse
@@ -219,14 +217,14 @@ def tee(nu=56, nrow=26):
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-def ruffle_collar(nu=48):
+def ruffle_collar(nu=72):
     """Peter-Pan ruffle collar lying on the shoulders (sheet front: ±0.13 @ 1.0 → scalloped edge 0.965), split at the
     front centre."""
     th = np.linspace(0.11, TAU - 0.11, nu)
     rows = []
     for k, t in enumerate(np.linspace(0, 1, 5)):
         y = 1.007 - 0.04 * t ** 0.8
-        sc = 0.007 * np.abs(np.cos(th * 9)) * t ** 2                  # scalloped / ruffled outer edge
+        sc = 0.012 * np.abs(np.cos(th * 9)) * t ** 2                  # scalloped / ruffled outer edge
         p = _tee_point(y, th, 0.004 + 0.008 * t)
         p[..., 1] = y - sc
         rows.append(p)
@@ -281,15 +279,53 @@ def cul_R(y, th):
     return R, kz, zc, t
 
 
-def culottes(nu=72):
+CROTCH = 0.635               # yoke → legs (the inseam opens below)
+
+
+def cul_out(y):
+    """Outer half-width (front view) and depth of the culottes at y (sheet front ±0.10 waist → ±0.22 hem; side
+    +0.10 … +0.14 with a soft hip / seat round, v2)."""
+    t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
+    R = 0.102 + 0.135 * t - 0.012 * sstep(0.8, 1.0, t) - 0.004 * sstep(0.97, 1.0, t)
+    az = 0.101 + 0.037 * t + 0.011 * np.sin(np.pi * np.clip(t * 1.25, 0, 1)) - 0.004 * sstep(0.97, 1.0, t)
+    return R, az
+
+
+def culottes(nu=64):
+    """Waist yoke (0.815 → the crotch), its bottom tucked in under the two legs."""
     th = np.linspace(0, TAU, nu, endpoint=False)
-    ys = [0.815, 0.805, 0.795, 0.78, 0.76, 0.73, 0.70, 0.66, 0.62, 0.58, 0.54, 0.50, 0.46, 0.42, 0.38, 0.35, 0.325,
-          0.31, 0.30, 0.294, 0.29]
+    rows = []
+    for y in (0.815, 0.805, 0.795, 0.78, 0.755, 0.725, 0.695, 0.665, CROTCH + 0.008, CROTCH - 0.006, CROTCH - 0.02):
+        R, az = cul_out(y); k = 1 - 0.14 * sstep(CROTCH + 0.008, CROTCH - 0.02, y)
+        rows.append(np.stack([np.sin(th) * R * k, np.full(nu, y), np.cos(th) * az * k], -1))
+    return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
+
+
+CUL_K = 2.25
+
+
+def cul_leg(s, nu=32):
+    """One wide trouser leg: from inside the yoke (0.70) to the hem; inner edge at the inseam (gap 0.6 → 2.6 cm),
+    outer edge = the culottes' outline; superelliptic section (rounder side-on than v1's skirt)."""
+    th = np.linspace(0, TAU, nu, endpoint=False)
+    c_, s_ = np.cos(th), np.sin(th)
+    ex = np.sign(s_) * np.abs(s_) ** (2 / CUL_K); ez = np.sign(c_) * np.abs(c_) ** (2 / CUL_K)
+    ys = [0.70, 0.672, CROTCH + 0.012, CROTCH - 0.005, 0.60, 0.565, 0.53, 0.495, 0.46, 0.425, 0.39, 0.36, 0.335, 0.315,
+          0.303, 0.296, 0.291, SK_HEM]
     rows = []
     for y in ys:
-        R, kz, zc, _ = cul_R(y, th)
-        rows.append(np.stack([np.sin(th) * R, np.full(nu, y), zc + np.cos(th) * R * kz], -1))
-    return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
+        R, az = cul_out(y)
+        t = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
+        inner = 0.003 + 0.010 * t ** 1.1
+        out_ = R + 0.002 * sstep(CROTCH + 0.012, CROTCH - 0.005, y) - 0.007 * sstep(CROTCH + 0.012, 0.70, y)
+        cx = (out_ + inner) / 2; rx = (out_ - inner) / 2
+        rz = az * (0.98 - 0.06 * sstep(CROTCH + 0.012, 0.70, y))
+        rows.append(np.stack([s * (cx + ex * rx), np.full(nu, y), ez * rz], -1))
+    return CC.piece('cul' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.0045, mat='skirt')
+
+
+def cul_R(y, th):
+    R, az = cul_out(y); return R, az / R, 0.0, np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
 
 
 def _cul_field(P):
@@ -313,19 +349,21 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-def sock_frill(s, y0, nu=32, drop=0.024, flare=0.016):
-    """Lace frill ring round the sock (sheet: frilled tops at 0.245 and a second tier ~0.15): a short flared skirt."""
+def sock_frill(s, y0, nu=48, drop=0.03, flare=0.024, waves=11):
+    """Soft lace ruffle round the sock (sheet: frilled tops at 0.245 and a second tier ~0.155): a gathered, fluted
+    skirt — pleat waves that deepen toward the scalloped rim, the rim lifting a little between the flutes."""
     pts = C.LEG[s]
     th = np.linspace(0, TAU, nu, endpoint=False)
     rows = []
-    for k, t in enumerate(np.linspace(0, 1, 4)):
-        y = y0 - drop * t
-        cc = pts[1] + (pts[2] - pts[1]) * ((y - pts[1][1]) / (pts[2][1] - pts[1][1]))
+    for t in np.linspace(0, 1, 7):
+        y = y0 - drop * t ** 0.9 + 0.004 * t ** 2 * (0.5 + 0.5 * np.cos(th * waves))
+        cc = pts[1] + (pts[2] - pts[1]) * ((y0 - drop * t - pts[1][1]) / (pts[2][1] - pts[1][1]))
         R0 = CC.ring_cast(sock_sdf, cc, nu, tmax=0.12) - cc
         rr = np.linalg.norm(R0[:, [0, 2]], axis=1)
-        f = 1 + (0.004 + flare * t + 0.003 * t * np.cos(th * 12)) / np.maximum(rr, 1e-6)
+        f = 1 + (0.003 + flare * t ** 1.3 + 0.007 * t ** 1.2 * np.cos(th * waves)) / np.maximum(rr, 1e-6)
         R0[:, 0] *= f; R0[:, 2] *= f
-        rows.append(cc + R0)
+        q = cc + R0; q[:, 1] = y
+        rows.append(q)
     return CC.piece('sockfrill' + ('L' if s > 0 else 'R') + str(int(y0 * 1000)), np.array(rows), close_u=True, thick=0.002, mat='sock')
 
 
@@ -409,8 +447,8 @@ def tank(nu=20):
 
 
 def all_pieces():
-    P = [tee(), ruffle_collar(), sleeve(1), sleeve(-1), culottes(), sock(1), sock(-1)]
-    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.002), sock_frill(s, 0.155, drop=0.018, flare=0.012)]
+    P = [tee(), ruffle_collar(), sleeve(1), sleeve(-1), culottes(), cul_leg(1), cul_leg(-1), sock(1), sock(-1)]
+    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.004), sock_frill(s, 0.165, drop=0.024, flare=0.018, waves=10)]
     P += shoes() + CC.bow('hbow', C.HBOW_O, C.HBOW_F, HBOW_SCALE) + straps() + [tank()]
     return P
 
@@ -465,25 +503,31 @@ def paint(R, team_default=True):
     # tail: seal-brown, lighter plush strokes
     tl = b & (reg == RG.index('tail'))
     put(tl, POINT)
-    st = np.abs(np.sin(z * 90 - y * 50 + x * 40)) > 0.94
-    put(tl & st, POINT_L, 0.6)
+    put(tl, POINT_L, 0.35 * soft(np.abs(np.sin(z * 60 - y * 30)) - 0.97, 0.01))     # faint plush sheen strokes
     # ---- blouse: cream, lace placket lines, grey buttons; collar lace edge; cuff frill lace line
     te = is_('blouse'); put(te, BLOUSE)
     fr = te & (z > 0.04) & (y < 0.985) & (y > 0.80)
     for xl in (-0.042, -0.024, 0.024, 0.042):
-        put(fr, LACE, CP._line(x - xl, 0.0012) * 0.8)
+        put(fr, LACE, CP._line(x - xl, 0.0018))
+        put(fr & (np.abs(np.sin((y - 0.8) * 260)) > 0.82), LACE, CP._line(x - xl * 1.25, 0.0022) * 0.9)   # eyelet lace dots
     for yb_ in (0.955, 0.918, 0.881, 0.844):
         dot = 1 - ((x / 0.0075) ** 2 + ((y - yb_) / 0.0075) ** 2)
         put(fr, BTN, soft(dot * 0.004, 0.0008))
-    col_m = te & (y > 0.955) & (y < 0.975) & (tee_sdf(Pk) > 0.002)
-    put(col_m, LACE, 0.5)
+    col_m = te & (y > 0.948) & (y < 1.0) & (tee_sdf(Pk) > 0.003)          # the collar (lies over the blouse)
+    thc = np.arctan2(x, z)
+    edge = 0.967 - 0.012 * np.abs(np.cos(thc * 9))                           # its scalloped lace edge (= the geometry)
+    put(col_m, LACE, CP._line(y - edge - 0.004, 0.0016))
+    put(col_m & (np.abs(np.cos(thc * 18)) > 0.9), LACE, CP._line(y - edge - 0.011, 0.0022) * 0.9)          # eyelets
     sl = te & (tee_sdf(Pk) > 0.003) & (ax_ > 0.12) & (y < SLEEVE_END + 0.04)
     put(sl, LACE, CP._line(y - (SLEEVE_END + 0.026), 0.0012))
     shade[te & inner] = 1.0
     # ---- culottes: dusty blue; centre creases; waist seam; TEAM piping at the hem and the pocket openings
     sk = is_('skirt'); put(sk, CUL)
     th = np.arctan2(x, z)
-    put(sk & (y < SK_TOP - 0.03), CUL_D, CP._line(np.sin(th) * 0.2, 0.0012) * 0.8)
+    Rk, _ = cul_out(np.clip(y, SK_HEM, SK_TOP)); tk = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
+    cxk = (Rk + 0.003 + 0.010 * tk) / 2
+    put(sk & (y < CROTCH) & (z > 0.03), CUL_D, CP._line(ax_ - cxk, 0.0012) * 0.7)          # pressed front creases
+    put(sk & (y < CROTCH + 0.004) & (y > CROTCH - 0.03) & (ax_ < 0.03), CUL_D, 0.5)         # crotch shadow
     put(sk, CUL_D, CP._line(y - 0.785, 0.001) * 0.7)
     pipe = sk & (y > SK_HEM + 0.012) & (y < SK_HEM + 0.022)
     for s in (1, -1):
@@ -493,7 +537,7 @@ def paint(R, team_default=True):
     shade[sk & inner] = 1.0
     # ---- socks: cream with lace frill lines
     so = is_('sock'); put(so, SOCK_C)
-    put(so, SOCK_D, (np.abs(np.sin(np.arctan2(x - np.sign(x) * 0.09, z) * 12)) > 0.9) * 0.5 * (y > 0.13))
+    put(so & inner, SOCK_D)
     shade[so & inner] = 1.0
     # ---- shoes: cream ballet flats, dark sole edge
     sh = is_('shoe'); put(sh, SHOE_C); put(sh & inner, '#b8ad9e')
@@ -549,7 +593,7 @@ def skirt_follow(P, t):
 
 
 def asset(G):
-    G['GROUPS'] = [('blouse', ('blouse', 'collar', 'sleeve')), ('skirt', ('skirt',)), ('socks', ('sock',)),
+    G['GROUPS'] = [('blouse', ('blouse', 'collar', 'sleeve')), ('skirt', ('skirt', 'cul')), ('socks', ('sock',)),
                    ('shoes', ('shoe', 'strap_shoe', 'sbtn', 'sole')), ('hbow', ('hbow',)), ('straps', ('strapL', 'strapR')),
                    ('tank', ('tank',))]
     G['TOPS'] = ('blouse',)
@@ -561,6 +605,8 @@ def asset(G):
     G['POSE_VIEWS'] = dict(front=0, q34=35, side=-80)
     G['GAME_INSET'] = game_inset
     G['SKIRT_FOLLOW'] = skirt_follow
+    G['RING_PIECES'] = tuple(G['RING_PIECES']) + ('culL', 'culR')     # leg tubes: oriented out from their own axis
+    G['TUBES'] = tuple(G['TUBES']) + ('cul',)
     G['TOON_DISPLAY'] = 'neutral'
 
 
