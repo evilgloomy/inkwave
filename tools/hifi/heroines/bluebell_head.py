@@ -79,16 +79,71 @@ def build():
     lab, n = ndi.label(occ); sz = ndi.sum(occ, lab, range(1, n + 1)); occ = lab == 1 + np.argmax(sz)
     d = (ndi.distance_transform_edt(~occ) - ndi.distance_transform_edt(occ)) * H
     d = ndi.gaussian_filter(d, SMOOTH)
-    return d.astype(np.float32)
+    return _round(d, X, Y, Z, ear).astype(np.float32)
 
 
-_CACHE = os.path.join('/tmp', 'bluebell_head_hull_%d_%s.npy' % (int(os.path.getmtime(__file__) + os.path.getmtime(ART)), SLACK['q34']))
-if os.path.exists(_CACHE): D = np.load(_CACHE)
+ENV_N = 2.3            # superellipse exponent of the smooth head rows
+ENV_SIG = 0.012        # smoothing of the row extents over height (m): the envelope does not follow the tufts
+FIN_IN = 0.014         # tufts: the hull is kept this far inside the envelope's edge, as fins …
+CHEEK_Z = (-0.07, 0.06)   # … sideways at the cheeks (front-view spikes) within this depth band
+RUFF_X = 0.095            # … and backwards (side-view ruff spikes) within |x| < this
+
+
+def _round(d, X, Y, Z, ear):
+    """The hull's rows are polygons (intersections of a few extrusions): flat facets. Intersect it with a smooth
+    superelliptic envelope per row that touches the hull's front / side extents (smoothed over y), then give back the
+    hull's spikes as thin tuft fins only at the cheeks (sideways) and the back ruff (backwards)."""
+    head = (d < 0) & ~ear
+    ys = Y[0, :, 0]; n = len(ys)
+    a = np.zeros(n); zf = np.zeros(n); zb = np.zeros(n); ok = np.zeros(n, bool)
+    for j in range(n):
+        m = head[:, j, :]
+        if m.sum() < 20: continue
+        xx = X[:, j, :][m]; zz = Z[:, j, :][m]
+        a[j], zf[j], zb[j], ok[j] = np.abs(xx).max(), zz.max(), zz.min(), True
+    js = np.nonzero(ok)[0]
+    k = ENV_SIG / H
+    def sm(v):   # smooth over the valid rows, edges held
+        w = ndi.gaussian_filter1d(ok.astype(float), k); return np.where(ok, ndi.gaussian_filter1d(v * ok, k) / np.maximum(w, 1e-6), 0)
+    a_s, zf_s, zb_s = sm(a), sm(zf), sm(zb)
+    for v in (a_s, zf_s, zb_s):
+        v[:js[0]] = v[js[0]]; v[js[-1] + 1:] = v[js[-1]]
+    A_ = a_s[None, :, None]; ZF = zf_s[None, :, None]; ZB = zb_s[None, :, None]
+    c = np.where(Z > 0, np.maximum(ZF, 1e-3), np.maximum(-ZB, 1e-3))
+    r = ((np.abs(X) / np.maximum(A_, 1e-3)) ** ENV_N + (np.abs(Z) / c) ** ENV_N) ** (1 / ENV_N)
+    env = (r - 1) * np.minimum(A_, c)
+    body = np.maximum(d, env)
+    cheek = np.maximum.reduce([d, A_ - FIN_IN - np.abs(X), CHEEK_Z[0] - Z, Z - CHEEK_Z[1]])
+    ruff = np.maximum.reduce([d, Z - (ZB + FIN_IN), np.abs(X) - RUFF_X])
+    out = np.minimum(body, np.minimum(cheek, ruff))
+    return np.where(ear, d, out)          # ears (split off by bluebell.py anyway) stay the hull's
+
+
+def build_ear2d(D):
+    """Front outline of the ears (2D signed distance in x, y): the hull's ear-zone voxels projected along z."""
+    xs, ys, zs = (np.arange(l, h + 1e-9, H) for l, h in zip(LO, HI))
+    X, Y = np.meshgrid(xs, ys, indexing='ij')
+    m = ((D < 0) & (ear_zone(X, Y) > 0)[..., None]).any(2)
+    m = ndi.binary_opening(m, iterations=1)
+    return ((ndi.distance_transform_edt(~m) - ndi.distance_transform_edt(m)) * H).astype(np.float32)
+
+
+_CACHE = os.path.join('/tmp', 'bluebell_head_hull_%d_%s.npz' % (int(os.path.getmtime(__file__) + os.path.getmtime(ART)), SLACK['q34']))
+if os.path.exists(_CACHE):
+    _z = np.load(_CACHE); D, E2 = _z['D'], _z['E2']
 else:
-    D = build()
-    try: np.save(_CACHE, D)
+    D = build(); E2 = build_ear2d(D)
+    try: np.savez(_CACHE, D=D, E2=E2)
     except OSError: pass
 SHAPE = np.array(D.shape)
+
+
+def ear2d(x, y):
+    """Ear front outline distance (m, − inside) at (x, y), as drawn on the sheet (both ears)."""
+    gx = (np.asarray(x, float) - LO[0]) / H; gy = (np.asarray(y, float) - LO[1]) / H
+    cx = np.clip(gx, 0, E2.shape[0] - 1); cy = np.clip(gy, 0, E2.shape[1] - 1)
+    v = ndi.map_coordinates(E2, [cx.ravel(), cy.ravel()], order=1, mode='nearest').reshape(np.shape(cx))
+    return v + np.hypot(gx - cx, gy - cy) * H
 
 
 def hull_sdf(P):

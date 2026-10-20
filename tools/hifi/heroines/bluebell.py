@@ -51,7 +51,7 @@ HEAD_C = V(0.0, 1.22, 0.0)
 EAR_LIFT = 0.015          # the ear solid reaches this far below its base line into the skull (add_ear finds the faces)
 
 
-EAR_TH = ([1.28, 1.36, 1.42, 1.46], [0.11, 0.095, 0.075, 0.055])    # ear depth (front face → back), thinning to the tip
+EAR_TH = ([1.28, 1.36, 1.42, 1.46], [0.10, 0.085, 0.07, 0.06])    # ear depth (front face → back), thinning to the tip
 
 
 def _zone(P, s=None):
@@ -81,14 +81,19 @@ C.EAR_A = (0.062, 1.372)    # inner base (sheet front)
 C.EAR_B = (0.218, 1.286)    # outer base (the outer edge runs up near-vertical at x ≈ 0.207)
 C.EAR_T = (0.185, 1.448)    # tip
 C.EAR_R = 0.012
-_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.066, 0.058, 0.052, 0.04, 0.02])   # ear front face (hull)
+_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.062, 0.05, 0.035, 0.02, 0.005])   # ear front face (hull)
 
 
 def ear_zfront(y): return np.interp(y, *_ZF)
 
 
 def ear_solid(P, s):
-    return smax(smax(BH.hull_sdf(P), -(_zone(P, s) + EAR_LIFT), 0.004), -_slab(P), 0.006)
+    """Analytic upright ear on the fitted outline (front triangle EAR_A/B/T measured off the sheet hull, depth slab
+    from its front face): the sweep in chloe_model.add_ear needs clean convex slices (the raw hull ear crumpled)."""
+    x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
+    zf = ear_zfront(y); zb = zf - np.interp(y, *EAR_TH)
+    f2 = np.maximum(BH.ear2d(P[..., 0], y), -x - 0.0) - 0.002
+    return smax(f2, np.maximum(z - zf, zb - z), 0.008)
 
 
 def ear_sdf_side(P, s):
@@ -226,7 +231,7 @@ def tee(nu=56, nrow=26):
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-def ruffle_collar(nu=63):
+def ruffle_collar(nu=54):
     """Peter-Pan ruffle collar lying on the shoulders (sheet front: ±0.13 @ 1.0 → scalloped edge 0.965), split at the
     front centre."""
     th = np.linspace(0.11, TAU - 0.11, nu)
@@ -357,7 +362,7 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-def sock_frill(s, y0, nu=33, drop=0.03, flare=0.018, waves=11):
+def sock_frill(s, y0, nu=27, drop=0.03, flare=0.018, waves=11):
     """Soft lace ruffle round the sock (sheet: frilled tops at 0.245 and a second tier ~0.155): a gathered, fluted
     skirt — pleat waves that deepen toward the scalloped rim, the rim lifting a little between the flutes."""
     pts = C.LEG[s]
