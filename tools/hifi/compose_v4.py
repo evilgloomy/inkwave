@@ -19,6 +19,10 @@ REFS = {
                  ppm=519 / 1.45, ground=607, bg=216,
                  hires=dict(art='concepts/roster/r2/honey_golden_retriever/honey_golden_retriever_turnaround_on_guide_4096x1760.png',
                             ppm=1015 / 1.45, ground=1595, cx=1002)),
+    # Bluebell (Ragdoll): r2 turnaround, 593 px = 1.45 m (ear tips → soles); side view faces right (mirrored in r2)
+    'bluebell': dict(art='concepts/roster/r2/bluebell_ragdoll/bluebell_ragdoll_turnaround.png',
+                     panels=dict(front=(0, 350), q34=(350, 664), side=(664, 936), back=(936, 1280)),
+                     ppm=593 / 1.45, ground=646, bg=237),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
