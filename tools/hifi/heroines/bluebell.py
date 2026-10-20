@@ -554,8 +554,8 @@ def asset(G):
     G['MAT_COL'].update(body=FUR, blouse=BLOUSE, skirt=CUL, sock=SOCK_C, shoe=SHOE_C, sole=SOLE_C, hbow=TEAM_GREY,
                         strap=STRAP_C, tank=TANK_BODY)
     G['DENSITY_PART'].update(blouse=1.0, hbow=0.8)
-    G['VIEWS'] = dict(front=0, q34=-25, side=-80, back=180)        # q34 sign: swept (see report)
-    G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)
+    G['VIEWS'] = dict(front=0, q34=float(__import__('os').environ.get('Q34', 25)), side=-80, back=180)   # q34 sign: swept (Q34 env override)
+    G['POSE_VIEWS'] = dict(front=0, q34=35, side=-80)
     G['GAME_INSET'] = game_inset
     G['TOON_DISPLAY'] = 'neutral'
 
