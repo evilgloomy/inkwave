@@ -33,6 +33,7 @@ FUR = ORANGE
 POINT = '#5a4a42'      # seal-brown points (spec #5a4436; sheet lit 93,80,72)
 POINT_L = '#6e5d54'
 CREAM = '#fffaf2'      # ear furnishings / chest fluff highlights
+INNER_EAR = '#9a9298'
 TEAM_GREY = '#8e9098'  # bow, piping, tank window, inner ears: the sheet's neutral team slot
 BLOUSE = '#fbf4e9'; LACE = '#cdbb9f'; BTN = '#8f939b'
 CUL = '#6783a6'; CUL_D = '#55709a'; PIPE = '#c3cad6'
@@ -45,61 +46,85 @@ BROW = '#4a3d36'
 C.FUR = FUR; C.INNER = TEAM_GREY
 C.BLOUSE = BLOUSE; C.SKIRT = CUL; C.SOCK = SOCK_C; C.SHOE = SHOE_C; C.SOLE = SOLE_C
 
-# ------------------------------------------------------------------------------------------------ head (v2: fitted to the sheet)
-import heroines.bluebell_head as BH
+# ------------------------------------------------------------------------------------------------ head (v3: analytic dome)
+# v3: a smooth rounded head built from the sheet's per-row profiles (front half-width, side front / back), not a visual
+# hull (v2's hull read as a flat-sided, flat-topped column). Rows are superellipses (near-ellipses) whose extents follow
+# monotone splines; the crown is a dome under the ears; the short muzzle, cheek-ruff spikes and the back-of-head ruff
+# are their own volumes. Ears are tall pyramids (front triangle × tapering side profile), cupped, with cream tufts.
+from scipy.interpolate import PchipInterpolator as _Pchip
 HEAD_C = V(0.0, 1.22, 0.0)
-EAR_LIFT = 0.015          # the ear solid reaches this far below its base line into the skull (add_ear finds the faces)
+HEAD_TOP, HEAD_BOT = 1.386, 1.045
+_HR = np.array([   # y, half-width (front), front z, back z  (sheet; cheek spikes / muzzle / ruff added separately)
+    (1.045, 0.060, 0.050, -0.045), (1.06, 0.088, 0.085, -0.07), (1.075, 0.118, 0.108, -0.10), (1.09, 0.148, 0.122, -0.128),
+    (1.105, 0.170, 0.132, -0.150), (1.12, 0.184, 0.138, -0.163), (1.15, 0.190, 0.142, -0.172), (1.18, 0.187, 0.145, -0.173),
+    (1.22, 0.189, 0.144, -0.171), (1.26, 0.195, 0.138, -0.164), (1.30, 0.192, 0.118, -0.146), (1.33, 0.172, 0.098, -0.123),
+    (1.355, 0.135, 0.075, -0.096), (1.371, 0.092, 0.052, -0.068), (1.381, 0.055, 0.032, -0.042), (HEAD_TOP, 0.012, 0.008, -0.01)])
+_HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
+HEAD_N = 2.15
 
 
-EAR_TH = ([1.28, 1.36, 1.41, 1.44, 1.46], [0.10, 0.082, 0.06, 0.038, 0.016])    # ear depth (front face → back), thinning to the tip
+def _head_rows(P):
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    yc = np.clip(y, HEAD_BOT, HEAD_TOP)
+    A = _HF(yc); a = np.maximum(A[..., 0], 0.006); zf = np.maximum(A[..., 1], 0.006); zb = np.minimum(A[..., 2], -0.006)
+    c = np.where(z > 0, zf, -zb)
+    r = ((np.abs(x) / a) ** HEAD_N + (np.abs(z) / c) ** HEAD_N) ** (1 / HEAD_N)
+    d = (r - 1) * np.minimum(a, c)
+    return np.maximum(d, np.maximum(y - HEAD_TOP, HEAD_BOT - y))
 
 
-def _zone(P, s=None):
-    x = P[..., 0] if s is None else P[..., 0] * s
-    z = BH.ear_zone(x, P[..., 1])
-    return z if s is None else np.where(x > 0, z, -1.0)
-
-
-def _slab(P):
-    """> 0 inside the ear's depth slab (v2: a cupped ear, not the hull's 15 cm wedge)."""
-    y, z = P[..., 1], P[..., 2]; zf = ear_zfront(y)
-    return z - (zf - np.interp(y, *EAR_TH))            # back bound only: the front is the sheet's (hull)
+CHEEK_SPIKES = [(1.208, 0.204, 0.028), (1.165, 0.214, 0.03), (1.125, 0.202, 0.028), (1.092, 0.18, 0.024)]   # y, tip |x|, base r
+RUFF_SPIKES = [(0.0, 1.15, -0.198, 0.032), (0.07, 1.145, -0.19, 0.03), (0.0, 1.10, -0.17, 0.028), (0.08, 1.095, -0.165, 0.026)]
 
 
 def head_sdf(P):
-    d = smax(BH.hull_sdf(P), _zone(P), 0.004)                 # the sheet's head silhouettes, ears split off
-    d = smin(d, ellipsoid(P, (0.0, 1.055, 0.015), (0.094, 0.04, 0.07)), 0.025)     # throat / chin fluff over the neck
-    d = smin(d, round_cone(P, V(0.0, 1.36, 0.03), V(0.004, 1.392, 0.05), 0.02, 0.004), 0.012)   # crown tuft
-    for s in (1, -1):        # cream ear furnishings: soft tufts rising out of the inner-ear base, in front of the cup
-        for a, b, r0 in (((0.095, 1.36, 0.045), (0.118, 1.405, 0.05), 0.016), ((0.13, 1.345, 0.05), (0.15, 1.39, 0.052), 0.014)):
-            d = smin(d, round_cone(P, V(a[0] * s, a[1], a[2]), V(b[0] * s, b[1], b[2]), r0, 0.003), 0.008)
+    d = _head_rows(P)
+    d = smin(d, ellipsoid(P, (0.0, 1.132, 0.112), (0.064, 0.046, 0.064)), 0.025)     # short rounded muzzle → +0.175
+    d = smin(d, ellipsoid(P, (0.0, 1.09, 0.085), (0.052, 0.03, 0.05)), 0.02)          # chin
+    d = smin(d, ellipsoid(P, (0.0, 1.055, 0.015), (0.094, 0.04, 0.07)), 0.025)        # throat fluff over the neck
+    for s in (1, -1):
+        for y_, xt, r0 in CHEEK_SPIKES:       # cheek ruff: spiky tufts flaring out at the bottom of the face
+            d = smin(d, round_cone(P, V(0.15 * s, y_ + 0.012, -0.005), V(xt * s, y_ - 0.012, -0.015), r0, 0.004), 0.01)
+        for x_, y_, zt, r0 in RUFF_SPIKES:    # back-of-head ruff spikes (side view)
+            if x_ == 0 and s < 0: continue
+            d = smin(d, round_cone(P, V(x_ * s, y_ + 0.012, zt + 0.06), V(x_ * 1.2 * s, y_ - 0.012, zt), r0, 0.004), 0.01)
+    d = smin(d, round_cone(P, V(-0.01, 1.372, 0.02), V(-0.028, 1.398, 0.03), 0.018, 0.004), 0.01)   # crown tuft
+    d = smin(d, ear_tufts(P), 0.006)
     return d
 
 
-# ------------------------------------------------------------------------------------------------ ears (upright, fitted)
-C.EAR_A = (0.062, 1.372)    # inner base (sheet front)
-C.EAR_B = (0.218, 1.286)    # outer base (the outer edge runs up near-vertical at x ≈ 0.207)
-C.EAR_T = (0.185, 1.448)    # tip
-C.EAR_R = 0.012
-_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.062, 0.05, 0.035, 0.018, 0.0])   # ear front face (hull)
+def ear_tufts(P):
+    """Cream ear furnishings: soft tufts rising from the inner-ear base up the cup."""
+    d = np.full(P.shape[:-1], 1.0)
+    for s in (1, -1):
+        for a, b, r0 in (((0.085, 1.355, 0.03), (0.118, 1.405, 0.032), 0.016), ((0.13, 1.33, 0.035), (0.155, 1.385, 0.03), 0.014),
+                         ((0.1, 1.35, 0.034), (0.1, 1.392, 0.036), 0.012)):
+            d = np.minimum(d, round_cone(P, V(a[0] * s, a[1], a[2]), V(b[0] * s, b[1], b[2]), r0, 0.003))
+    return d
 
 
-def ear_zfront(y): return np.interp(y, *_ZF)
+# ------------------------------------------------------------------------------------------------ ears (tall pyramids)
+C.EAR_A = (0.05, 1.352)     # inner base (sunk into the crown)
+C.EAR_B = (0.217, 1.262)    # outer base: the outer edge runs up near-vertical (x 0.207 … 0.20)
+C.EAR_T = (0.194, 1.458)    # sharp tip
+C.EAR_R = 0.006
+_EY = [1.26, 1.33, 1.40, 1.43, 1.458]
+_EZF = [0.085, 0.064, 0.04, 0.022, 0.003]       # ear front face (side profile: one tall ear, tip over z ≈ 0)
+_EZB = [-0.085, -0.06, -0.038, -0.02, -0.003]  # back face
+
+
+def ear_zfront(y): return np.interp(y, _EY, _EZF)
 
 
 def ear_solid(P, s):
-    """Analytic upright ear on the fitted outline (front triangle EAR_A/B/T measured off the sheet hull, depth slab
-    from its front face): the sweep in chloe_model.add_ear needs clean convex slices (the raw hull ear crumpled)."""
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
-    zf = ear_zfront(y); zb = zf - np.interp(y, *EAR_TH)
-    f2 = np.maximum(BH.ear2d(P[..., 0], y), -x - 0.0) - 0.002
-    return smax(f2, np.maximum(z - zf, zb - z), 0.008)
+    return smax(C.ear_front2d(x, y), np.maximum(z - ear_zfront(y), np.interp(y, _EY, _EZB) - z), 0.005)
 
 
 def ear_sdf_side(P, s):
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
-    cav = smax(C.ear_front2d(x, y, 0.02), ear_zfront(y) - 0.026 - z, 0.006)   # the inner-ear cup (smaller, deeper)
-    return smax(ear_solid(P, s), -cav, 0.005)
+    cav = smax(C.ear_front2d(x, y, 0.014), ear_zfront(y) - 0.02 - z, 0.005)     # the inner-ear cup
+    return smax(ear_solid(P, s), -cav, 0.004)
 
 
 # ------------------------------------------------------------------------------------------------ arms (Momo's short arms) / legs
@@ -171,17 +196,21 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (long plush)
-TAIL = [V(0.0, 0.63, -0.10), V(0.005, 0.57, -0.155), V(0.015, 0.51, -0.215), V(0.035, 0.46, -0.275), V(0.06, 0.425, -0.33),
-        V(0.085, 0.41, -0.375)]
-TAIL_R = [0.032, 0.045, 0.053, 0.055, 0.049, 0.036]
-TAIL_TIP = V(0.10, 0.418, -0.412)
-TAIL_REST = TAIL + [V(0.095, 0.415, -0.398)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
+TAIL = [V(0.0, 0.70, -0.10), V(0.0, 0.63, -0.135), V(-0.004, 0.55, -0.162), V(-0.012, 0.48, -0.19), V(-0.04, 0.425, -0.228),
+        V(-0.075, 0.385, -0.27)]
+TAIL_R = [0.024, 0.033, 0.04, 0.044, 0.044, 0.038]
+TAIL_TIP = V(-0.10, 0.398, -0.322)
+TAIL_REST = TAIL + [V(-0.092, 0.392, -0.305)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
 
 
 def tail_sdf(P):
-    """Long plush tail: full through the middle, a smooth taper to a soft point (v2: no surface lobes)."""
-    d = chain(P, TAIL, TAIL_R, 0.035)
-    return smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.036, 0.011), 0.025)
+    """v3 (sheet back + side): long plush tail hanging from under the pack (0.70) straight down, then curling back and
+    to her right to a fluffy tip (0.36 … 0.40); full through the middle, slim at the root, spiky fur at the tip."""
+    d = chain(P, TAIL, TAIL_R, 0.03)
+    d = smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.038, 0.012), 0.022)
+    for dv, r0 in ((V(-0.03, 0.022, -0.03), 0.014), (V(-0.012, -0.03, -0.035), 0.013), (V(-0.04, -0.004, -0.012), 0.012)):
+        d = smin(d, round_cone(P, TAIL_TIP + V(0.012, 0.0, 0.02), TAIL_TIP + dv, r0, 0.003), 0.01)    # tip fur spikes
+    return d
 
 
 # ------------------------------------------------------------------------------------------------ blouse
@@ -315,7 +344,7 @@ def culottes(nu=48):
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
 
-CUL_K = 2.25
+CUL_K = 2.0
 
 
 def cul_leg(s, nu=32):
@@ -329,11 +358,12 @@ def cul_leg(s, nu=32):
     for y in ys:
         R, az = cul_out(y)
         t = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
-        inner = -0.008 + 0.024 * sstep(0.2, 1.0, t)
+        inner = -0.008 + 0.032 * sstep(0.12, 1.0, t)
         out_ = R + 0.002 * sstep(CROTCH + 0.012, CROTCH - 0.005, y) - 0.007 * sstep(CROTCH + 0.012, 0.70, y)
         cx = (out_ + inner) / 2; rx = (out_ - inner) / 2
         rz = az * (0.98 - 0.06 * sstep(CROTCH + 0.012, 0.70, y))
-        rows.append(np.stack([s * (cx + ex * rx), np.full(nu, y), ez * rz], -1))
+        yy = y + 0.014 * ((1 - ex) / 2) ** 1.5 * sstep(0.36, SK_HEM, y)     # soft curved hem: rises toward the inseam
+        rows.append(np.stack([s * (cx + ex * rx), yy, ez * rz], -1))
     return CC.piece('cul' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
 
@@ -362,7 +392,7 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-def sock_frill(s, y0, nu=27, drop=0.03, flare=0.018, waves=11):
+def sock_frill(s, y0, nu=30, drop=0.03, flare=0.026, waves=12):
     """Soft lace ruffle round the sock (sheet: frilled tops at 0.245 and a second tier ~0.155): a gathered, fluted
     skirt — pleat waves that deepen toward the scalloped rim, the rim lifting a little between the flutes."""
     pts = C.LEG[s]
@@ -397,7 +427,7 @@ def shoes():
 def ear_mark(p, s):
     """Grey inner ear (+ inside): a smaller triangle in the cup (v1's read too big)."""
     x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
-    return np.where(z > ear_zfront(y) - 0.045, -C.ear_front2d(x, y, 0.019), -1.0)
+    return np.where(z > ear_zfront(y) - 0.03, -C.ear_front2d(x, y, 0.02), -1.0)
 
 
 def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(P, -1), 0.01), 0.015)
@@ -415,7 +445,7 @@ _a = math.radians(18)
 _bw = nrm(_w0 * math.cos(_a) + np.cross(_bn, _w0) * math.sin(_a))
 HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
 HBOW_O = None   # set in apply(): on the skull side under her left ear (sheet front: knot (0.165, 1.25))
-HBOW_SCALE = 0.8
+HBOW_SCALE = 0.62
 
 
 def straps():
@@ -461,7 +491,7 @@ def tank(nu=20):
 
 def all_pieces():
     P = [tee(), ruffle_collar(), sleeve(1), sleeve(-1), culottes(), cul_leg(1), cul_leg(-1), sock(1), sock(-1)]
-    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.004), sock_frill(s, 0.165, drop=0.024, flare=0.014, waves=10)]
+    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.006), sock_frill(s, SOCK_TOP - 0.024, drop=0.028, flare=0.022, waves=11)]
     P += shoes() + CC.bow('hbow', C.HBOW_O, C.HBOW_F, HBOW_SCALE) + straps() + [tank()]
     return P
 
@@ -508,15 +538,15 @@ def paint(R, team_default=True):
         m = np.minimum(m, (nrm_[..., 2] - 0.2) * 0.02)
         m = np.minimum(m, y - yb - 0.03)
         a = soft(m) * e
-        put(e, TEAM_GREY, a); team[e] = np.maximum(team[e], (a[e] > 0.5).astype(float))
-        tuft = 1 - (((x * s - 0.135) / 0.03) ** 2 + ((y - 1.34) / 0.04) ** 2)
-        put(e & (z > 0.0) & (y < 1.33), CREAM, soft(tuft * 0.008, 0.01) * 0.6)
+        put(e, INNER_EAR, a)        # v3: fixed grey, not team (per-vertex team in the engine bled over the whole ear)
+    put(b, FUR, soft(-ear_tufts(Pk) + 0.002, 0.003))          # cream ear furnishings
     # paws: seal below the cuff frill
     arm = b & ((reg == RG.index('armL')) | (reg == RG.index('armR')))
     put(arm, POINT, soft(0.64 - y, 0.012))
     # tail: seal-brown, lighter plush strokes
     tl = b & (reg == RG.index('tail'))
     put(tl, POINT)
+    put(tl, POINT_L, soft(y - 0.6, 0.05) * 0.8)                                       # lighter at the root
     put(tl, POINT_L, 0.35 * soft(np.abs(np.sin(z * 60 - y * 30)) - 0.97, 0.01))     # faint plush sheen strokes
     # ---- blouse: cream, lace placket lines, grey buttons; collar lace edge; cuff frill lace line
     te = is_('blouse'); put(te, BLOUSE)
@@ -539,7 +569,7 @@ def paint(R, team_default=True):
     sk = is_('skirt'); put(sk, CUL)
     th = np.arctan2(x, z)
     Rk, _ = cul_out(np.clip(y, SK_HEM, SK_TOP)); tk = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
-    cxk = (Rk - 0.008 + 0.024 * sstep(0.2, 1.0, tk)) / 2
+    cxk = (Rk - 0.008 + 0.032 * sstep(0.12, 1.0, tk)) / 2
     put(sk & (y < CROTCH) & (z > 0.03), CUL_D, CP._line(ax_ - cxk, 0.0012) * 0.7)          # pressed front creases
     put(sk & (y < CROTCH + 0.004) & (y > CROTCH - 0.03) & (ax_ < 0.03), CUL_D, 0.5)         # crotch shadow
     put(sk, CUL_D, CP._line(y - 0.785, 0.001) * 0.7)
@@ -580,9 +610,9 @@ def apply():
     CS.LEG_RS = LEG_RS; C.LEG = LEG; CS.LEG_PTS = LEG_PTS; C.leg_sdf = leg_sdf
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
-    CM.TAIL_LEAD = [V(0.0, 0.67, -0.07), V(0.0, 0.65, -0.085)]
+    CM.TAIL_LEAD = [V(0.0, 0.75, -0.06), V(0.0, 0.725, -0.08)]
     C.HBOW_F = HBOW_F
-    o = _surface(_head_and_ears, V(0.02, 1.226, 0.0), V(1.0, 0.0, 0.3))
+    o = _surface(_head_and_ears, V(0.02, 1.25, 0.0), V(1.0, 0.0, 0.4))
     HBOW_O = o + _bn * 0.012
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.06 … 1.26 (= src/game/heroine-face.js FACE_SPEC.bluebell win.y0)
