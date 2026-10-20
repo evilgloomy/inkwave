@@ -819,7 +819,11 @@ const BLUEBELL = {
   head: { c: HEAD_C.clone().add(new V3(0, 0.008, 0)), rx: 0.19, ry: 0.172, rz: 0.166, ryLo: 0.2, cheek: 0.11, crown: 0.03, muzzle: { el: -0.2, len: 0.018, w: 0.3, top: 0.5 } },
   ear: { az: 1.42, el: 0.78, sink: 0.018, tipX: 0.5, tipY: 1, tipZ: -0.05, yaw: 0.25, len: 0.105, w: 0.064, t: 0.016, pw: 1.0, cup: 0.004, fur: '#5a4436', inner: TEAM, inW: 0.46 },
   fur: '#f3e9da', point: '#5a4436',
-  tail: [new V3(0, 0.62, -0.09), new V3(0.02, 0.5, -0.15), new V3(0.06, 0.4, -0.19), new V3(0.11, 0.33, -0.21), new V3(0.16, 0.31, -0.2), new V3(0.2, 0.32, -0.18), new V3(0.23, 0.35, -0.16)],
+  // hi-fi v1 (tools/hifi/heroines/bluebell.py, r2 sheet): Momo-length chibi arms (paw bottom 0.55 under the frilled cuff)
+  // and the long plush tail from the culottes' back, down and back to her left (sheet side tip z −0.33 @ 0.42)
+  armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0155), hand: new V3(0.2, 0.655, 0.034) },   // = Momo's (same arm cage)
+  gripSlide: 0.08,
+  tail: [new V3(0, 0.63, -0.1), new V3(0.02, 0.58, -0.145), new V3(0.06, 0.52, -0.19), new V3(0.115, 0.465, -0.235), new V3(0.18, 0.43, -0.28), new V3(0.235, 0.42, -0.31), new V3(0.255, 0.423, -0.318)],
 };
 function buildBluebell(B) {
   const F = BLUEBELL.fur, PT = BLUEBELL.point, HD = makeHead(BLUEBELL.head);
@@ -1211,6 +1215,7 @@ const HIFI_TANK = {
   chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
   momo: [{ body: '#a2a6ab', trim: '#5d6066' }],     // r2 sheet: grey capsule, charcoal-grey caps
   honey: [{ body: '#7a756c', trim: '#5a564f' }],    // r2 sheet: warm grey pack on the jacket back
+  bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {
