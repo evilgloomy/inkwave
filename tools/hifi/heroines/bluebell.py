@@ -74,14 +74,14 @@ def _head_rows(P):
 
 
 CHEEK_SPIKES = [(1.208, 0.204, 0.028), (1.165, 0.214, 0.03), (1.125, 0.202, 0.028), (1.092, 0.18, 0.024)]   # y, tip |x|, base r
-RUFF_SPIKES = [(0.0, 1.15, -0.198, 0.032), (0.07, 1.145, -0.19, 0.03), (0.0, 1.10, -0.17, 0.028), (0.08, 1.095, -0.165, 0.026)]
+RUFF_SPIKES = [(0.0, 1.15, -0.212, 0.034), (0.07, 1.145, -0.205, 0.032), (0.0, 1.10, -0.185, 0.03), (0.08, 1.095, -0.18, 0.028), (0.13, 1.08, -0.13, 0.026)]
 
 
 def head_sdf(P):
     d = _head_rows(P)
     d = smin(d, ellipsoid(P, (0.0, 1.132, 0.112), (0.064, 0.046, 0.064)), 0.025)     # short rounded muzzle → +0.175
     d = smin(d, ellipsoid(P, (0.0, 1.09, 0.085), (0.052, 0.03, 0.05)), 0.02)          # chin
-    d = smin(d, ellipsoid(P, (0.0, 1.055, 0.015), (0.094, 0.04, 0.07)), 0.025)        # throat fluff over the neck
+    d = smin(d, ellipsoid(P, (0.0, 1.058, 0.015), (0.082, 0.038, 0.068)), 0.025)        # throat fluff over the neck
     for s in (1, -1):
         for y_, xt, r0 in CHEEK_SPIKES:       # cheek ruff: spiky tufts flaring out at the bottom of the face
             d = smin(d, round_cone(P, V(0.15 * s, y_ + 0.012, -0.005), V(xt * s, y_ - 0.012, -0.015), r0, 0.004), 0.01)
@@ -104,8 +104,8 @@ def ear_tufts(P):
 
 
 # ------------------------------------------------------------------------------------------------ ears (tall pyramids)
-C.EAR_A = (0.05, 1.352)     # inner base (sunk into the crown)
-C.EAR_B = (0.217, 1.262)    # outer base: the outer edge runs up near-vertical (x 0.207 … 0.20)
+C.EAR_A = (0.03, 1.36)     # inner base (sunk into the crown)
+C.EAR_B = (0.21, 1.262)    # outer base: the outer edge runs up near-vertical (x 0.207 … 0.20)
 C.EAR_T = (0.194, 1.458)    # sharp tip
 C.EAR_R = 0.006
 _EY = [1.26, 1.33, 1.40, 1.43, 1.458]
@@ -124,7 +124,8 @@ def ear_solid(P, s):
 def ear_sdf_side(P, s):
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
     cav = smax(C.ear_front2d(x, y, 0.014), ear_zfront(y) - 0.02 - z, 0.005)     # the inner-ear cup
-    return smax(ear_solid(P, s), -cav, 0.004)
+    d = smax(ear_solid(P, s), -cav, 0.004)
+    return smin(d, ear_tufts(P * V(s, 1, 1) * V(s, 1, 1)), 0.005)      # cream furnishings stand in the cup
 
 
 # ------------------------------------------------------------------------------------------------ arms (Momo's short arms) / legs
@@ -532,7 +533,7 @@ def paint(R, team_default=True):
         e = b & (np.sign(x) == s) & (reg != RG.index('torso'))
         (ax0, ay0), (bx0, by0) = C.EAR_A, C.EAR_B
         yb = ay0 + (x * s - ax0) * (by0 - ay0) / (bx0 - ax0)
-        onear = soft(-ear_solid(Pk, s) - 0.001, 0.003)
+        onear = soft(-ear_solid(Pk, s) + 0.005, 0.003)
         put(e, POINT, soft(y - yb - 0.002, 0.012) * onear)
         m = C.ear_mark(Pk, s)
         m = np.minimum(m, (nrm_[..., 2] - 0.2) * 0.02)
@@ -612,7 +613,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = [V(0.0, 0.75, -0.06), V(0.0, 0.725, -0.08)]
     C.HBOW_F = HBOW_F
-    o = _surface(_head_and_ears, V(0.02, 1.25, 0.0), V(1.0, 0.0, 0.4))
+    o = _surface(_head_and_ears, V(0.02, 1.232, 0.0), V(1.0, 0.0, 0.4))
     HBOW_O = o + _bn * 0.012
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.06 … 1.26 (= src/game/heroine-face.js FACE_SPEC.bluebell win.y0)
