@@ -823,7 +823,7 @@ const BLUEBELL = {
   // and the long plush tail from the culottes' back, down and back to her left (sheet side tip z −0.33 @ 0.42)
   armRest: { uArm: new V3(0.146, 0.946, -0.004), fArm: new V3(0.176, 0.79, 0.0155), hand: new V3(0.2, 0.655, 0.034) },   // = Momo's (same arm cage)
   gripSlide: 0.08,
-  tail: [new V3(0, 0.63, -0.1), new V3(0.02, 0.58, -0.145), new V3(0.06, 0.52, -0.19), new V3(0.115, 0.465, -0.235), new V3(0.18, 0.43, -0.28), new V3(0.235, 0.42, -0.31), new V3(0.255, 0.423, -0.318)],
+  tail: [new V3(0, 0.63, -0.1), new V3(0.012, 0.575, -0.15), new V3(0.035, 0.515, -0.2), new V3(0.07, 0.465, -0.25), new V3(0.11, 0.432, -0.29), new V3(0.145, 0.42, -0.315), new V3(0.16, 0.425, -0.325)],
 };
 function buildBluebell(B) {
   const F = BLUEBELL.fur, PT = BLUEBELL.point, HD = makeHead(BLUEBELL.head);

@@ -50,12 +50,12 @@ HEAD_C = V(0.0, 1.22, 0.0)
 
 
 def head_sdf(P):
-    d = ellipsoid(P, (0.0, 1.235, -0.02), (0.185, 0.15, 0.155))          # skull: crown 1.385, forehead +0.135
+    d = ellipsoid(P, (0.0, 1.235, -0.02), (0.168, 0.15, 0.152))          # skull: crown 1.385, forehead +0.135
     d = smin(d, ellipsoid(P, (0.0, 1.18, -0.05), (0.15, 0.11, 0.14)), 0.04)  # round back of the head (−0.19)
     for s in (1, -1):
-        d = smin(d, ellipsoid(P, (0.11 * s, 1.15, 0.02), (0.10, 0.075, 0.105)), 0.035)    # full cheeks
+        d = smin(d, ellipsoid(P, (0.115 * s, 1.15, 0.015), (0.105, 0.08, 0.105)), 0.035)    # full cheeks
         # spiky cheek fur (sheet front: points at ±0.21 @ 1.215 / 1.165, ±0.20 @ 1.12, ±0.19 @ 1.085)
-        for y_, xt, r0 in ((1.215, 0.205, 0.03), (1.165, 0.216, 0.032), (1.12, 0.206, 0.03), (1.083, 0.19, 0.026)):
+        for y_, xt, r0 in ((1.215, 0.212, 0.03), (1.168, 0.226, 0.033), (1.122, 0.216, 0.031), (1.082, 0.198, 0.027)):
             d = smin(d, round_cone(P, V(0.155 * s, y_ + 0.008, 0.0), V(xt * s, y_ - 0.01, -0.012), r0, 0.005), 0.012)
         # ear furnishings: soft cream tufts rising from the inner ear base (real volume in front of the ear cup)
         d = smin(d, round_cone(P, V(0.125 * s, 1.315, 0.02), V(0.112 * s, 1.372, 0.034), 0.022, 0.004), 0.012)
@@ -63,22 +63,22 @@ def head_sdf(P):
         # neck ruff spikes behind the cheeks (side: −0.20 @ 1.12, −0.16 @ 1.075)
         d = smin(d, round_cone(P, V(0.06 * s, 1.135, -0.13), V(0.075 * s, 1.11, -0.198), 0.03, 0.005), 0.014)
         d = smin(d, round_cone(P, V(0.12 * s, 1.10, -0.07), V(0.15 * s, 1.07, -0.135), 0.028, 0.005), 0.014)
-    d = smin(d, ellipsoid(P, (0.0, 1.10, 0.03), (0.13, 0.05, 0.11)), 0.03)      # lower jaw / chin fluff (1.05)
+    d = smin(d, ellipsoid(P, (0.0, 1.09, 0.03), (0.13, 0.055, 0.11)), 0.03)      # lower jaw / chin fluff (1.05)
     d = smin(d, ellipsoid(P, (0.0, 1.127, 0.10), (0.064, 0.044, 0.07)), 0.03)   # short muzzle: nose +0.17 @ 1.13
     d = smin(d, round_cone(P, V(0.0, 1.13, -0.12), V(0.0, 1.10, -0.19), 0.035, 0.006), 0.014)     # centre back ruff
     d = smin(d, round_cone(P, V(0.0, 1.372, 0.03), V(0.006, 1.398, 0.045), 0.022, 0.004), 0.012)  # crown tuft
     for dx in (-0.045, 0.045):                                                    # chin / throat tufts
-        d = smin(d, round_cone(P, V(dx, 1.065, 0.07), V(dx * 1.2, 1.035, 0.08), 0.02, 0.004), 0.01)
+        d = smin(d, round_cone(P, V(dx, 1.055, 0.07), V(dx * 1.2, 1.022, 0.085), 0.02, 0.004), 0.01)
     return d
 
 
 # ------------------------------------------------------------------------------------------------ ears (upright)
 C.EAR_A = (0.07, 1.36)      # inner base (runs into the crown)
-C.EAR_B = (0.215, 1.28)     # outer base (the cheek side carries up into the near-vertical outer edge)
-C.EAR_T = (0.198, 1.447)    # tip
+C.EAR_B = (0.208, 1.28)     # outer base (the cheek side carries up into the near-vertical outer edge)
+C.EAR_T = (0.188, 1.462)    # tip
 C.EAR_R = 0.02
-_ZF = ([1.25, 1.33, 1.40, 1.45], [0.05, 0.04, 0.02, 0.0])                 # ear front edge (side)
-_ZB = ([1.25, 1.33, 1.40, 1.43, 1.455], [-0.11, -0.085, -0.045, -0.02, 0.0])  # back edge → tip
+_ZF = ([1.25, 1.33, 1.40, 1.46], [0.035, 0.028, 0.012, -0.005])                 # ear front edge (side)
+_ZB = ([1.25, 1.33, 1.40, 1.44, 1.47], [-0.085, -0.065, -0.04, -0.02, -0.005])  # back edge → tip
 
 
 def ear_zfront(y): return np.interp(y, *_ZF)
@@ -167,11 +167,11 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (long plush)
-TAIL = [V(0.0, 0.63, -0.10), V(0.02, 0.58, -0.145), V(0.06, 0.52, -0.19), V(0.115, 0.465, -0.235), V(0.18, 0.43, -0.28),
-        V(0.235, 0.42, -0.31)]
+TAIL = [V(0.0, 0.63, -0.10), V(0.012, 0.575, -0.15), V(0.035, 0.515, -0.2), V(0.07, 0.465, -0.25), V(0.11, 0.432, -0.29),
+        V(0.145, 0.42, -0.315)]
 TAIL_R = [0.036, 0.046, 0.052, 0.052, 0.048, 0.036]
-TAIL_TIP = V(0.265, 0.425, -0.322)
-TAIL_REST = TAIL + [V(0.255, 0.423, -0.318)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
+TAIL_TIP = V(0.168, 0.428, -0.33)
+TAIL_REST = TAIL + [V(0.16, 0.425, -0.325)]     # = heroine-geo BLUEBELL.tail (rig tail bones)
 
 
 def tail_sdf(P):
@@ -243,7 +243,7 @@ def ruffle_collar(nu=48):
     return CC.piece('collar', np.array(rows), thick=0.0025, mat='blouse')
 
 
-SLEEVE_R = [0.046, 0.056, 0.061, 0.052]     # long puff sleeve: slim cap, full puff (±0.248 @ 0.70), gathered at the wrist
+SLEEVE_R = [0.05, 0.066, 0.072, 0.058]     # long puff sleeve: slim cap, full puff (±0.248 @ 0.70), gathered at the wrist
 SLEEVE_END = 0.612                          # frill end (sheet: cuff ruffle 0.60 … 0.64, seal paws below)
 
 
@@ -368,7 +368,7 @@ _a = math.radians(18)
 _bw = nrm(_w0 * math.cos(_a) + np.cross(_bn, _w0) * math.sin(_a))
 HBOW_F = (_bw, np.cross(_bn, _bw), _bn)
 HBOW_O = None   # set in apply(): on the skull side under her left ear (sheet front: knot (0.165, 1.25))
-HBOW_SCALE = 0.55
+HBOW_SCALE = 0.9
 
 
 def straps():
@@ -462,7 +462,7 @@ def paint(R, team_default=True):
         a = soft(m) * e
         put(e, TEAM_GREY, a); team[e] = np.maximum(team[e], (a[e] > 0.5).astype(float))
         tuft = 1 - (((x * s - 0.135) / 0.03) ** 2 + ((y - 1.34) / 0.04) ** 2)
-        put(e & (z > 0.0), CREAM, soft(tuft * 0.008, 0.002))
+        put(e & (z > 0.0) & (y < 1.33), CREAM, soft(tuft * 0.008, 0.01) * 0.6)
     # paws: seal below the cuff frill
     arm = b & ((reg == RG.index('armL')) | (reg == RG.index('armR')))
     put(arm, POINT, soft(0.64 - y, 0.012))
@@ -528,7 +528,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = [V(0.0, 0.67, -0.07), V(0.0, 0.65, -0.085)]
     C.HBOW_F = HBOW_F
-    o = _surface(_head_and_ears, V(0.02, 1.25, 0.0), V(1.0, 0.0, 0.25))
+    o = _surface(_head_and_ears, V(0.02, 1.272, 0.0), V(1.0, 0.0, 0.35))
     HBOW_O = o + _bn * 0.012
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.06 … 1.26 (= src/game/heroine-face.js FACE_SPEC.bluebell win.y0)
