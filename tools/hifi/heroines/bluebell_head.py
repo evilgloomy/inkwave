@@ -19,7 +19,7 @@ Y_LO = 1.05                       # hull bottom (the chin); the throat fluff bel
 H = 0.003
 LO = np.array([-0.27, 0.99, -0.27]); HI = np.array([0.27, 1.50, 0.27])
 SLACK = dict(front=0.0, q34=float(os.environ.get('BB_SLACK', 0.0)), side=float(os.environ.get('BB_SLACK', 0.0)))   # mask dilation (m): front carves exactly, the 3/4 + side (not exact rotations in the sheet) with slack
-SMOOTH = 1.2                      # Gaussian sigma (voxels) on the distance field: rounds facets, keeps the tufts
+SMOOTH = 0.7                      # Gaussian sigma (voxels) on the distance field: rounds facets, keeps the tufts
 
 
 EAR_Q34_SLACK = 0.02
@@ -66,7 +66,8 @@ def build():
         a = np.radians(-az)
         for sx in (1, -1):                                   # mirror: symmetric head
             u = sx * X * np.cos(a) + Z * np.sin(a)
-            if v == 'front': u = -np.abs(u)                  # her right half (no bow), mirrored
+            if v == 'front':                                  # her right half (no bow) mirrored; the ears as drawn
+                u = np.where(ear, X * np.cos(a) + Z * np.sin(a), -np.abs(u))
             ok = _sample(M, v, u, Y)
             # ears: the sheet's 3/4 is no exact rotation (its ears get 2 cm slack), and side-on (−80°) the near and far
             # ear project apart (each ear only has to fit its own projection, not the mirror's)

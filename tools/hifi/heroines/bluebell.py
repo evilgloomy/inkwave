@@ -51,15 +51,24 @@ HEAD_C = V(0.0, 1.22, 0.0)
 EAR_LIFT = 0.015          # the ear solid reaches this far below its base line into the skull (add_ear finds the faces)
 
 
+EAR_TH = ([1.28, 1.36, 1.42, 1.46], [0.11, 0.095, 0.075, 0.055])    # ear depth (front face → back), thinning to the tip
+
+
 def _zone(P, s=None):
     x = P[..., 0] if s is None else P[..., 0] * s
     z = BH.ear_zone(x, P[..., 1])
     return z if s is None else np.where(x > 0, z, -1.0)
 
 
+def _slab(P):
+    """> 0 inside the ear's depth slab (v2: a cupped ear, not the hull's 15 cm wedge)."""
+    y, z = P[..., 1], P[..., 2]; zf = ear_zfront(y)
+    return z - (zf - np.interp(y, *EAR_TH))            # back bound only: the front is the sheet's (hull)
+
+
 def head_sdf(P):
     d = smax(BH.hull_sdf(P), _zone(P), 0.004)                 # the sheet's head silhouettes, ears split off
-    d = smin(d, ellipsoid(P, (0.0, 1.062, 0.035), (0.088, 0.04, 0.085)), 0.025)     # throat / chin fluff over the neck
+    d = smin(d, ellipsoid(P, (0.0, 1.062, 0.02), (0.085, 0.036, 0.07)), 0.025)     # throat / chin fluff over the neck
     d = smin(d, round_cone(P, V(0.0, 1.36, 0.03), V(0.004, 1.392, 0.05), 0.02, 0.004), 0.012)   # crown tuft
     for s in (1, -1):        # cream ear furnishings: soft tufts rising out of the inner-ear base, in front of the cup
         for a, b, r0 in (((0.095, 1.36, 0.045), (0.118, 1.405, 0.05), 0.016), ((0.13, 1.345, 0.05), (0.15, 1.39, 0.052), 0.014)):
@@ -79,7 +88,7 @@ def ear_zfront(y): return np.interp(y, *_ZF)
 
 
 def ear_solid(P, s):
-    return smax(BH.hull_sdf(P), -(_zone(P, s) + EAR_LIFT), 0.004)
+    return smax(smax(BH.hull_sdf(P), -(_zone(P, s) + EAR_LIFT), 0.004), -_slab(P), 0.006)
 
 
 def ear_sdf_side(P, s):
@@ -217,7 +226,7 @@ def tee(nu=56, nrow=26):
     return CC.piece('blouse', np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-def ruffle_collar(nu=72):
+def ruffle_collar(nu=63):
     """Peter-Pan ruffle collar lying on the shoulders (sheet front: ±0.13 @ 1.0 → scalloped edge 0.965), split at the
     front centre."""
     th = np.linspace(0.11, TAU - 0.11, nu)
@@ -291,7 +300,7 @@ def cul_out(y):
     return R, az
 
 
-def culottes(nu=64):
+def culottes(nu=48):
     """Waist yoke (0.815 → the crotch), its bottom tucked in under the two legs."""
     th = np.linspace(0, TAU, nu, endpoint=False)
     rows = []
@@ -310,13 +319,12 @@ def cul_leg(s, nu=32):
     th = np.linspace(0, TAU, nu, endpoint=False)
     c_, s_ = np.cos(th), np.sin(th)
     ex = np.sign(s_) * np.abs(s_) ** (2 / CUL_K); ez = np.sign(c_) * np.abs(c_) ** (2 / CUL_K)
-    ys = [0.70, 0.672, CROTCH + 0.012, CROTCH - 0.005, 0.60, 0.565, 0.53, 0.495, 0.46, 0.425, 0.39, 0.36, 0.335, 0.315,
-          0.303, 0.296, 0.291, SK_HEM]
+    ys = [0.70, 0.672, CROTCH + 0.012, CROTCH - 0.005, 0.59, 0.54, 0.49, 0.44, 0.39, 0.35, 0.318, 0.303, 0.294, SK_HEM]
     rows = []
     for y in ys:
         R, az = cul_out(y)
         t = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
-        inner = 0.003 + 0.010 * t ** 1.1
+        inner = -0.008 + 0.024 * sstep(0.2, 1.0, t)
         out_ = R + 0.002 * sstep(CROTCH + 0.012, CROTCH - 0.005, y) - 0.007 * sstep(CROTCH + 0.012, 0.70, y)
         cx = (out_ + inner) / 2; rx = (out_ - inner) / 2
         rz = az * (0.98 - 0.06 * sstep(CROTCH + 0.012, 0.70, y))
@@ -349,13 +357,13 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-def sock_frill(s, y0, nu=48, drop=0.03, flare=0.024, waves=11):
+def sock_frill(s, y0, nu=33, drop=0.03, flare=0.018, waves=11):
     """Soft lace ruffle round the sock (sheet: frilled tops at 0.245 and a second tier ~0.155): a gathered, fluted
     skirt — pleat waves that deepen toward the scalloped rim, the rim lifting a little between the flutes."""
     pts = C.LEG[s]
     th = np.linspace(0, TAU, nu, endpoint=False)
     rows = []
-    for t in np.linspace(0, 1, 7):
+    for t in np.linspace(0, 1, 5):
         y = y0 - drop * t ** 0.9 + 0.004 * t ** 2 * (0.5 + 0.5 * np.cos(th * waves))
         cc = pts[1] + (pts[2] - pts[1]) * ((y0 - drop * t - pts[1][1]) / (pts[2][1] - pts[1][1]))
         R0 = CC.ring_cast(sock_sdf, cc, nu, tmax=0.12) - cc
@@ -384,7 +392,7 @@ def shoes():
 def ear_mark(p, s):
     """Grey inner ear (+ inside): a smaller triangle in the cup (v1's read too big)."""
     x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
-    return np.where(z > ear_zfront(y) - 0.045, -C.ear_front2d(x, y, 0.026), -1.0)
+    return np.where(z > ear_zfront(y) - 0.045, -C.ear_front2d(x, y, 0.019), -1.0)
 
 
 def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(P, -1), 0.01), 0.015)
@@ -448,13 +456,13 @@ def tank(nu=20):
 
 def all_pieces():
     P = [tee(), ruffle_collar(), sleeve(1), sleeve(-1), culottes(), cul_leg(1), cul_leg(-1), sock(1), sock(-1)]
-    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.004), sock_frill(s, 0.165, drop=0.024, flare=0.018, waves=10)]
+    for s in (1, -1): P += [sock_frill(s, SOCK_TOP + 0.004), sock_frill(s, 0.165, drop=0.024, flare=0.014, waves=10)]
     P += shoes() + CC.bow('hbow', C.HBOW_O, C.HBOW_F, HBOW_SCALE) + straps() + [tank()]
     return P
 
 
 # ------------------------------------------------------------------------------------------------ paint
-MASK_HW = ([1.085, 1.095, 1.11, 1.13, 1.16, 1.20, 1.235, 1.245], [0.0, 0.03, 0.05, 0.056, 0.05, 0.036, 0.01, 0.0])
+MASK_HW = ([1.085, 1.095, 1.11, 1.13, 1.16, 1.19, 1.215, 1.232], [0.0, 0.032, 0.052, 0.058, 0.052, 0.038, 0.016, 0.0])
 
 
 def paint(R, team_default=True):
@@ -479,7 +487,7 @@ def paint(R, team_default=True):
     head = b & ((reg == RG.index('head')) | (reg == RG.index('neck')))
     # mask: a soft point from between the eyes over the muzzle (front only)
     hw = np.interp(y, *MASK_HW)
-    mk = soft(hw - ax_, 0.012) * soft(z - 0.06, 0.02) * (y > 1.07) * (y < 1.25)
+    mk = soft(hw - ax_, 0.02) * soft(z - 0.06, 0.02) * (y > 1.07) * (y < 1.25)
     put(head, POINT, mk)
     for s in (1, -1):        # brow dots
         e = ((x - 0.065 * s) / 0.016) ** 2 + ((y - 1.262) / 0.0085) ** 2
@@ -489,7 +497,8 @@ def paint(R, team_default=True):
         e = b & (np.sign(x) == s) & (reg != RG.index('torso'))
         (ax0, ay0), (bx0, by0) = C.EAR_A, C.EAR_B
         yb = ay0 + (x * s - ax0) * (by0 - ay0) / (bx0 - ax0)
-        put(e, POINT, soft(y - yb - 0.005, 0.02) * (ax_ > 0.05))
+        onear = soft(-ear_solid(Pk, s) + 0.006, 0.006)
+        put(e, POINT, soft(y - yb + 0.004, 0.018) * onear)
         m = C.ear_mark(Pk, s)
         m = np.minimum(m, (nrm_[..., 2] - 0.2) * 0.02)
         m = np.minimum(m, y - yb - 0.03)
@@ -525,7 +534,7 @@ def paint(R, team_default=True):
     sk = is_('skirt'); put(sk, CUL)
     th = np.arctan2(x, z)
     Rk, _ = cul_out(np.clip(y, SK_HEM, SK_TOP)); tk = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
-    cxk = (Rk + 0.003 + 0.010 * tk) / 2
+    cxk = (Rk - 0.008 + 0.024 * sstep(0.2, 1.0, tk)) / 2
     put(sk & (y < CROTCH) & (z > 0.03), CUL_D, CP._line(ax_ - cxk, 0.0012) * 0.7)          # pressed front creases
     put(sk & (y < CROTCH + 0.004) & (y > CROTCH - 0.03) & (ax_ < 0.03), CUL_D, 0.5)         # crotch shadow
     put(sk, CUL_D, CP._line(y - 0.785, 0.001) * 0.7)
@@ -568,7 +577,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = [V(0.0, 0.67, -0.07), V(0.0, 0.65, -0.085)]
     C.HBOW_F = HBOW_F
-    o = _surface(_head_and_ears, V(0.02, 1.272, 0.0), V(1.0, 0.0, 0.35))
+    o = _surface(_head_and_ears, V(0.02, 1.238, 0.0), V(1.0, 0.0, 0.3))
     HBOW_O = o + _bn * 0.012
     C.HBOW_O = HBOW_O
     # face: atlas window y 1.06 … 1.26 (= src/game/heroine-face.js FACE_SPEC.bluebell win.y0)
