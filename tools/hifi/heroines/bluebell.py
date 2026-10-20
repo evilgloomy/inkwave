@@ -45,57 +45,47 @@ BROW = '#4a3d36'
 C.FUR = FUR; C.INNER = TEAM_GREY
 C.BLOUSE = BLOUSE; C.SKIRT = CUL; C.SOCK = SOCK_C; C.SHOE = SHOE_C; C.SOLE = SOLE_C
 
-# ------------------------------------------------------------------------------------------------ head
+# ------------------------------------------------------------------------------------------------ head (v2: fitted to the sheet)
+import heroines.bluebell_head as BH
 HEAD_C = V(0.0, 1.22, 0.0)
+EAR_LIFT = 0.015          # the ear solid reaches this far below its base line into the skull (add_ear finds the faces)
+
+
+def _zone(P, s=None):
+    x = P[..., 0] if s is None else P[..., 0] * s
+    z = BH.ear_zone(x, P[..., 1])
+    return z if s is None else np.where(x > 0, z, -1.0)
 
 
 def head_sdf(P):
-    d = ellipsoid(P, (0.0, 1.235, -0.02), (0.185, 0.15, 0.155))          # skull: crown 1.385, forehead +0.135
-    d = smin(d, ellipsoid(P, (0.0, 1.18, -0.05), (0.15, 0.11, 0.14)), 0.04)  # round back of the head (−0.19)
-    for s in (1, -1):
-        d = smin(d, ellipsoid(P, (0.11 * s, 1.15, 0.02), (0.10, 0.075, 0.105)), 0.035)    # full cheeks
-        # spiky cheek fur (sheet front: points at ±0.21 @ 1.215 / 1.165, ±0.20 @ 1.12, ±0.19 @ 1.085)
-        for y_, xt, r0 in ((1.215, 0.205, 0.03), (1.165, 0.216, 0.032), (1.12, 0.206, 0.03), (1.083, 0.19, 0.026)):
-            d = smin(d, round_cone(P, V(0.155 * s, y_ + 0.008, 0.0), V(xt * s, y_ - 0.01, -0.012), r0, 0.005), 0.012)
-        # ear furnishings: soft cream tufts rising from the inner ear base (real volume in front of the ear cup)
-        d = smin(d, round_cone(P, V(0.125 * s, 1.315, 0.02), V(0.112 * s, 1.372, 0.034), 0.022, 0.004), 0.012)
-        d = smin(d, round_cone(P, V(0.158 * s, 1.30, 0.012), V(0.168 * s, 1.352, 0.026), 0.02, 0.004), 0.012)
-        # neck ruff spikes behind the cheeks (side: −0.20 @ 1.12, −0.16 @ 1.075)
-        d = smin(d, round_cone(P, V(0.06 * s, 1.135, -0.13), V(0.075 * s, 1.11, -0.198), 0.03, 0.005), 0.014)
-        d = smin(d, round_cone(P, V(0.12 * s, 1.10, -0.07), V(0.15 * s, 1.07, -0.135), 0.028, 0.005), 0.014)
-    d = smin(d, ellipsoid(P, (0.0, 1.10, 0.03), (0.13, 0.05, 0.11)), 0.03)      # lower jaw / chin fluff (1.05)
-    d = smin(d, ellipsoid(P, (0.0, 1.127, 0.10), (0.064, 0.044, 0.07)), 0.03)   # short muzzle: nose +0.17 @ 1.13
-    d = smin(d, round_cone(P, V(0.0, 1.13, -0.12), V(0.0, 1.10, -0.19), 0.035, 0.006), 0.014)     # centre back ruff
-    d = smin(d, round_cone(P, V(0.0, 1.372, 0.03), V(0.006, 1.398, 0.045), 0.022, 0.004), 0.012)  # crown tuft
-    for dx in (-0.045, 0.045):                                                    # chin / throat tufts
-        d = smin(d, round_cone(P, V(dx, 1.065, 0.07), V(dx * 1.2, 1.035, 0.08), 0.02, 0.004), 0.01)
+    d = smax(BH.hull_sdf(P), _zone(P), 0.004)                 # the sheet's head silhouettes, ears split off
+    d = smin(d, ellipsoid(P, (0.0, 1.062, 0.035), (0.088, 0.04, 0.085)), 0.025)     # throat / chin fluff over the neck
+    d = smin(d, round_cone(P, V(0.0, 1.36, 0.03), V(0.004, 1.392, 0.05), 0.02, 0.004), 0.012)   # crown tuft
+    for s in (1, -1):        # cream ear furnishings: soft tufts rising out of the inner-ear base, in front of the cup
+        for a, b, r0 in (((0.095, 1.36, 0.045), (0.118, 1.405, 0.05), 0.016), ((0.13, 1.345, 0.05), (0.15, 1.39, 0.052), 0.014)):
+            d = smin(d, round_cone(P, V(a[0] * s, a[1], a[2]), V(b[0] * s, b[1], b[2]), r0, 0.003), 0.008)
     return d
 
 
-# ------------------------------------------------------------------------------------------------ ears (upright)
-C.EAR_A = (0.07, 1.36)      # inner base (runs into the crown)
-C.EAR_B = (0.215, 1.28)     # outer base (the cheek side carries up into the near-vertical outer edge)
-C.EAR_T = (0.2, 1.452)    # tip
-C.EAR_R = 0.02
-_ZF = ([1.25, 1.33, 1.40, 1.45], [0.05, 0.04, 0.02, 0.0])                 # ear front edge (side)
-_ZB = ([1.25, 1.33, 1.40, 1.43, 1.455], [-0.11, -0.085, -0.045, -0.02, 0.0])  # back edge → tip
+# ------------------------------------------------------------------------------------------------ ears (upright, fitted)
+C.EAR_A = (0.062, 1.372)    # inner base (sheet front)
+C.EAR_B = (0.218, 1.286)    # outer base (the outer edge runs up near-vertical at x ≈ 0.207)
+C.EAR_T = (0.185, 1.448)    # tip
+C.EAR_R = 0.012
+_ZF = ([1.28, 1.33, 1.37, 1.41, 1.435, 1.455], [0.075, 0.066, 0.058, 0.052, 0.04, 0.02])   # ear front face (hull)
 
 
 def ear_zfront(y): return np.interp(y, *_ZF)
-def ear_zback(y): return np.interp(y, *_ZB)
+
+
+def ear_solid(P, s):
+    return smax(BH.hull_sdf(P), -(_zone(P, s) + EAR_LIFT), 0.004)
 
 
 def ear_sdf_side(P, s):
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
-    zf, zb = ear_zfront(y), ear_zback(y)
-    d = smax(C.ear_front2d(x, y), np.maximum(z - zf, zb - z), 0.01)
-    cav = smax(C.ear_front2d(x, y, 0.016), zf - 0.016 - z, 0.006)          # inner-ear cup in the front face
-    return smax(d, -cav, 0.005)
-
-
-def ear_solid(P, s):
-    x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
-    return smax(C.ear_front2d(x, y), np.maximum(z - ear_zfront(y), ear_zback(y) - z), 0.01)
+    cav = smax(C.ear_front2d(x, y, 0.02), ear_zfront(y) - 0.026 - z, 0.006)   # the inner-ear cup (smaller, deeper)
+    return smax(ear_solid(P, s), -cav, 0.005)
 
 
 # ------------------------------------------------------------------------------------------------ arms (Momo's short arms) / legs
@@ -353,6 +343,12 @@ def shoes():
 
 
 # ------------------------------------------------------------------------------------------------ bow clip / straps / tank
+def ear_mark(p, s):
+    """Grey inner ear (+ inside): a smaller triangle in the cup (v1's read too big)."""
+    x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
+    return np.where(z > ear_zfront(y) - 0.045, -C.ear_front2d(x, y, 0.026), -1.0)
+
+
 def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(P, -1), 0.01), 0.015)
 
 
@@ -519,7 +515,7 @@ def apply():
     C.head_sdf = head_sdf
     C.HEAD_C = HEAD_C; CM.HEAD_C = HEAD_C
     CM.head_v4 = head_sdf
-    C.ear_zfront = ear_zfront; C.ear_sdf_side = ear_sdf_side; CM.ear_solid = ear_solid
+    C.ear_zfront = ear_zfront; C.ear_sdf_side = ear_sdf_side; CM.ear_solid = ear_solid; C.ear_mark = ear_mark
     CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
     C.ARM = {1: list(ARM_PTS), -1: [p * V(-1, 1, 1) for p in ARM_PTS]}; CM.ARM_REF_PTS = list(ARM_REF_PTS); CM.ARM_PATH = list(ARM_PATH)
     CM.TAIL_COLS = (14, 18); CM.TAIL_STEP = 0.018
