@@ -179,14 +179,14 @@ TAIL_REST = TAIL + [V(0.345, 0.303, -0.268)]     # = heroine-geo DUMPLING.tail (
 def tail_sdf(P):
     """Even, round striped tail (no lumps): root under the shorts' back, sweeping down, back and out to her left to a
     round light-grey tip (sheet front x 0.40 @ 0.30, side z −0.36)."""
-    d = chain(P, TAIL_ROOT + TAIL, [0.02, 0.021] + TAIL_R, 0.03)
+    d = chain(P, TAIL_ROOT + TAIL, [0.017, 0.019] + TAIL_R, 0.03)
     return smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.035, 0.03), 0.02)
 
 
 # the cage's tail tube leaves the torso hole (0.63 … 0.71, back) and runs down inside the shorts to TAIL[0]: the tube's
 # rings are ray-cast from path points, which must lie inside the tail field (v1a's started outside it: thin, lumpy
 # rings and a collapsed UV island, so the stripes never showed)
-TAIL_ROOT = [V(0.0, 0.64, -0.06), V(0.0, 0.585, -0.09)]
+TAIL_ROOT = [V(0.0, 0.645, -0.118), V(0.0, 0.6, -0.12)]     # back + down out of the hole (v1b's ran forward into it: inside-out tube)
 
 
 def tail_s(P):
