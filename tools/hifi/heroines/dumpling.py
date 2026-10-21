@@ -179,8 +179,14 @@ TAIL_REST = TAIL + [V(0.345, 0.303, -0.268)]     # = heroine-geo DUMPLING.tail (
 def tail_sdf(P):
     """Even, round striped tail (no lumps): root under the shorts' back, sweeping down, back and out to her left to a
     round light-grey tip (sheet front x 0.40 @ 0.30, side z −0.36)."""
-    d = chain(P, TAIL, TAIL_R, 0.03)
+    d = chain(P, TAIL_ROOT + TAIL, [0.02, 0.021] + TAIL_R, 0.03)
     return smin(d, round_cone(P, TAIL[5], TAIL_TIP, 0.035, 0.03), 0.02)
+
+
+# the cage's tail tube leaves the torso hole (0.63 … 0.71, back) and runs down inside the shorts to TAIL[0]: the tube's
+# rings are ray-cast from path points, which must lie inside the tail field (v1a's started outside it: thin, lumpy
+# rings and a collapsed UV island, so the stripes never showed)
+TAIL_ROOT = [V(0.0, 0.64, -0.06), V(0.0, 0.585, -0.09)]
 
 
 def tail_s(P):
@@ -445,7 +451,7 @@ def shoes():
 
 # ------------------------------------------------------------------------------------------------ bobble clips / tank
 BOBBLES = [V(0.1 * s, 1.424, -0.01) for s in (1, -1)]
-BOBBLE_R = 0.03
+BOBBLE_R = 0.032
 
 
 def bobbles():
@@ -530,10 +536,8 @@ def paint(R, team_default=True):
     for s in (1, -1):
         e = b & (np.sign(x) == s)
         Q = Pk * V(s, 1, 1) - V(*EAR_C); u = Q @ _eu
-        put(e, STRIPE, CP._line(u + 0.04, 0.002) * on_ear * 0.8)
-        fe = ear_flap(Pk, s)
-        put(e & (fe > -0.004), '#6e6e72', CP._line(fe + 0.0015, 0.0016) * sstep(-0.05, -0.01, u + 0.0 * fe) ** 0 * (Pk[..., 1] < EAR_C[1] + 0.03))    # flap outline (sheet: inked edge)
-        put(e, STRIPE, soft(0.006 - np.abs(Q @ _ew), 0.002) * sstep(-0.03, 0.0, u) * on_ear * 0.7)
+        fe = ear_flap(Pk, s); hr = np.minimum(_head_rows(Pk), ear_bridge(Pk, s))
+        put(e, '#6e6e72', CP._line(fe - hr, 0.0018) * (fe < 0.004) * (u > -0.045))    # flap edge where it meets the skull (sheet: inked)
     # arms: grey paws below the cuff
     # tail: grey with dark tabby rings, light-grey (TEAM) tip
     tl = b & (reg == RG.index('tail'))
@@ -600,7 +604,7 @@ def apply():
     CS.LEG_RS = LEG_RS; C.LEG = LEG; CS.LEG_PTS = LEG_PTS; C.leg_sdf = leg_sdf
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
-    CM.TAIL_LEAD = [V(0.0, 0.62, -0.07), V(0.0, 0.585, -0.09)]
+    CM.TAIL_LEAD = list(TAIL_ROOT)
     C.HBOW_O = BOBBLES[0]; C.HBOW_F = (V(1, 0, 0), V(0, 1, 0), V(0, 0, 1))
     # face: atlas window y 1.08 … 1.28 (= src/game/heroine-face.js FACE_SPEC.dumpling win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.08, y1=1.28, zmin_n=0.18)
