@@ -78,7 +78,7 @@ EAR_C = (0.195, 1.38, -0.005)
 _eu = nrm(V(0.55, -0.75, 0.3))                    # fold → tip (out, down, forward)
 _en = nrm(V(0.7, 0.68, 0.1)); _en = nrm(_en - _eu * (_en @ _eu))     # out of the skull
 _ew = np.cross(_en, _eu)
-EAR_RAD = (0.08, 0.07, 0.02)                   # along the tip, across, thickness
+EAR_RAD = (0.08, 0.07, 0.024)                   # along the tip, across, thickness
 
 
 def ear_flap(P, s):
@@ -537,7 +537,8 @@ def paint(R, team_default=True):
         e = b & (np.sign(x) == s)
         Q = Pk * V(s, 1, 1) - V(*EAR_C); u = Q @ _eu
         fe = ear_flap(Pk, s); hr = np.minimum(_head_rows(Pk), ear_bridge(Pk, s))
-        put(e, '#6e6e72', CP._line(fe - hr, 0.0018) * (fe < 0.004) * (u > -0.045))    # flap edge where it meets the skull (sheet: inked)
+        put(e, '#b8b6b5', on_ear * sstep(-0.01, 0.06, u) * 0.75)                      # the flap's drooping half in soft shadow
+        put(e, '#5e5e62', CP._line(fe - hr, 0.0024) * (fe < 0.005))                      # flap edge where it meets the skull (sheet: inked)
     # arms: grey paws below the cuff
     # tail: grey with dark tabby rings, light-grey (TEAM) tip
     tl = b & (reg == RG.index('tail'))
