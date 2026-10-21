@@ -298,8 +298,8 @@ def cul_out(y):
     """Outer half-width (front) and half-depth (side) of the shorts at y: ±0.158 waist → ±0.212 hem (sheet front),
     side ±0.128 → ±0.15 with a soft seat; the turned-up cuff stands out 6 mm."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
-    R = 0.158 + 0.05 * t ** 0.8
-    az = 0.13 + 0.02 * t + 0.008 * np.sin(np.pi * np.clip(t * 1.2, 0, 1))
+    R = 0.162 + 0.056 * t ** 0.8
+    az = 0.134 + 0.03 * t ** 1.3 + 0.014 * np.sin(np.pi * np.clip(t * 1.2, 0, 1))   # soft seat/tummy + flared hem (side view not boxy)
     cf = 0.006 * sstep(SK_HEM + CUFF + 0.003, SK_HEM + CUFF - 0.002, y)
     return R + cf, az + cf
 
@@ -332,7 +332,7 @@ def cul_leg(s, nu=32):
         out_ = R + 0.002 * sstep(CROTCH + 0.012, CROTCH - 0.005, y) - 0.007 * sstep(CROTCH + 0.012, 0.56, y)
         cx = (out_ + inner) / 2; rx = (out_ - inner) / 2
         rz = az * (0.98 - 0.06 * sstep(CROTCH + 0.012, 0.56, y))
-        yy = y + 0.008 * ((1 - ex) / 2) ** 1.5 * sstep(0.42, SK_HEM, y)       # hem rises a little toward the inseam
+        yy = y + (0.008 * ((1 - ex) / 2) ** 1.5 + 0.012 * ez ** 2) * sstep(0.42, SK_HEM, y)   # hem rises toward inseam and front/back: curved hem
         rows.append(np.stack([s * (cx + ex * rx), yy, ez * rz], -1))
     return CC.piece('cul' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
@@ -341,7 +341,7 @@ def cul_leg(s, nu=32):
 BIB_TOP = 0.935
 
 
-def bib_hw(y): return np.interp(y, [0.77, 0.80, 0.90, BIB_TOP], [0.15, 0.125, 0.105, 0.1])
+def bib_hw(y): return np.interp(y, [0.77, 0.80, 0.90, BIB_TOP], [0.158, 0.133, 0.112, 0.106])
 
 
 def _on_tee(p, off):
@@ -436,7 +436,7 @@ def sock(s, nu=26):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-SHOE_SCALE = V(1.4, 1.12, 1.3)        # chunky penny loafers (sheet front x 0.04 … 0.21, side z −0.10 … +0.21)
+SHOE_SCALE = V(1.3, 1.08, 1.24)        # chunky penny loafers (sheet front x 0.04 … 0.21, side z −0.10 … +0.21)
 
 
 def shoes():
@@ -546,7 +546,7 @@ def paint(R, team_default=True):
     ring = np.abs(np.sin(np.pi * sv / 0.055))
     put(tl, STRIPE, soft(ring - 0.62, 0.08) * (sv < L - 0.07))
     tip = tl & (sv > L - 0.055)
-    put(tip, TAIL_TIP_C); team[tip] = 1.0
+    put(tip, TAIL_TIP_C)   # grey-white tip as in the art, not team
     # ---- turtleneck: cream, vertical rib lines on the roll and cuffs
     te = is_('blouse'); put(te, TURTLE)
     roll = te & (y > 0.972) & (tee_sdf(Pk) > 0.004)
@@ -559,7 +559,7 @@ def paint(R, team_default=True):
     # ---- shortalls: mustard corduroy (fine wale lines), waistband, cuff seam, pocket fill, side pockets
     sk = is_('skirt'); put(sk, MUST)
     wale = np.abs(np.sin(np.arctan2(x, z) * 70 + 0.0))
-    put(sk & (y < SK_TOP - 0.02), MUST_D, soft(wale - 0.86, 0.06) * 0.45)
+    put(sk & (y < SK_TOP - 0.02), MUST_D, soft(wale - 0.8, 0.06) * 0.75)
     bibm = sk & (y > SK_TOP - 0.012) & (z > 0.05)
     put(bibm, MUST_D, soft(np.abs(np.sin(x * 300)) - 0.86, 0.06) * 0.45)
     put(sk, MUST_D, CP._line(y - SK_TOP + 0.004, 0.0012) * 0.8)         # waist seam
@@ -580,7 +580,7 @@ def paint(R, team_default=True):
     put(sh & (y > 0.05) & (z > 0.06), SHOE_D, CP._line(y - 0.085 - 0.15 * (z - 0.06), 0.002) * 0.8)
     put(is_('sole'), SOLE_C)
     # ---- clips / pocket trim (TEAM), brass buttons, pack (grey, TEAM window)
-    hb = is_('hbow'); put(hb, TEAM_GREY); team[hb] = 1.0
+    hb = is_('hbow'); put(hb, TEAM_GREY)   # grey clips as in the art, not team
     put(is_('cbtn'), BRASS)
     put(is_('strap'), MUST)
     tk = is_('tank'); put(tk, TANK_BODY)
