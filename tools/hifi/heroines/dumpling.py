@@ -299,7 +299,7 @@ def cul_out(y):
     side ±0.128 → ±0.15 with a soft seat; the turned-up cuff stands out 6 mm."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
     R = 0.162 + 0.056 * t ** 0.8
-    az = 0.132 + 0.01 * t + 0.02 * np.sin(np.pi * np.clip(t * 1.1, 0, 1))   # soft seat/tummy + flared hem (side view not boxy)
+    az = 0.132 + 0.036 * t ** 1.2 + 0.012 * np.sin(np.pi * np.clip(t * 1.2, 0, 1))   # soft seat + A-line flare (side outline slants, never vertical)   # soft seat/tummy + flared hem (side view not boxy)
     cf = 0.006 * sstep(SK_HEM + CUFF + 0.003, SK_HEM + CUFF - 0.002, y)
     return R + cf, az + cf
 
