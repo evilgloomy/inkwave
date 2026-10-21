@@ -299,7 +299,7 @@ def cul_out(y):
     side ±0.128 → ±0.15 with a soft seat; the turned-up cuff stands out 6 mm."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
     R = 0.162 + 0.056 * t ** 0.8
-    az = 0.134 + 0.03 * t ** 1.3 + 0.014 * np.sin(np.pi * np.clip(t * 1.2, 0, 1))   # soft seat/tummy + flared hem (side view not boxy)
+    az = 0.132 + 0.01 * t + 0.02 * np.sin(np.pi * np.clip(t * 1.1, 0, 1))   # soft seat/tummy + flared hem (side view not boxy)
     cf = 0.006 * sstep(SK_HEM + CUFF + 0.003, SK_HEM + CUFF - 0.002, y)
     return R + cf, az + cf
 
@@ -328,11 +328,11 @@ def cul_leg(s, nu=32):
     for y in ys:
         R, az = cul_out(y)
         t = np.clip((CROTCH - y) / (CROTCH - SK_HEM), 0, 1)
-        inner = -0.008 + 0.022 * sstep(0.1, 1.0, t)
+        inner = -0.006 + 0.036 * sstep(0.1, 1.0, t)
         out_ = R + 0.002 * sstep(CROTCH + 0.012, CROTCH - 0.005, y) - 0.007 * sstep(CROTCH + 0.012, 0.56, y)
         cx = (out_ + inner) / 2; rx = (out_ - inner) / 2
         rz = az * (0.98 - 0.06 * sstep(CROTCH + 0.012, 0.56, y))
-        yy = y + (0.008 * ((1 - ex) / 2) ** 1.5 + 0.012 * ez ** 2) * sstep(0.42, SK_HEM, y)   # hem rises toward inseam and front/back: curved hem
+        yy = y + (0.008 * ((1 - ex) / 2) ** 1.5 + 0.02 * ez ** 2) * sstep(0.42, SK_HEM, y)   # hem rises toward inseam and front/back: curved hem
         rows.append(np.stack([s * (cx + ex * rx), yy, ez * rz], -1))
     return CC.piece('cul' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.0045, mat='skirt')
 
