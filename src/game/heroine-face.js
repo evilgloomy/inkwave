@@ -72,6 +72,23 @@ export const FACE_SPEC = {
     mouth: { y: 1.106, w: 0.066, dip: 0.007, open: 0.0, cheer: 1.0, c: '#241a16', lw: 0.003, rest: 'smile' },
     blush: { x: 0.122, y: 1.135, rx: 0.023, ry: 0.015, c: '#f2a3a8', hatch: '#e08e94' },
   },
+  dumpling: {
+    // Dumpling (Scottish Fold), measured off concepts/roster/r2/dumpling_scottish_fold/dumpling_scottish_fold_turnaround.png
+    // (front, 379.3 px/m, ground 626, centre 168.5): big round copper eyes (±0.106, 1.219) with large dark pupils and a
+    // white highlight up on the outer side, a small grey-brown nose at 1.159, an ω mouth at 1.113 on the cream muzzle;
+    // the sheet shows no blush (a faint warm grey keeps the cell)
+    win: { y0: 1.08 },
+    eye: { x: 0.106, y: 1.219, rx: 0.046, ry: 0.047 },
+    happy: { x: 0.102, y: 1.222, rx: 0.044, ry: 0.044 },
+    sclera: '#fffaf2', iris: ['#a95a1e', '#d98a3e'], irisLite: '#f0b070', irisR: [0.7, 0.84], irisDx: -0.006, irisRing: '#6a3812', pupilGlow: false,
+    pupil: { dx: -0.006, dy: 0.0, rx: 0.017, ry: 0.024, c: '#141010' },
+    hl: [{ dx: 0.008, dy: 0.016, r: 0.009 }], hlMirror: true,
+    rim: '#2a2220', rimW: 0.0028, lidW: 0.006, lashes: 0,
+    closed: '#2a2220', closedW: 0.0042,
+    nose: { y: 1.159, w: 0.044, h: 0.022, c: '#5a4e4c', lite: '#8a7e7c', round: true },
+    mouth: { y: 1.113, w: 0.078, dip: 0.008, open: 0.0, cheer: 1.0, c: '#3a3534', lw: 0.0028, rest: 'smile' },
+    blush: { x: 0.15, y: 1.15, rx: 0.022, ry: 0.013, c: 'rgba(214,190,190,0.35)', hatch: 'rgba(200,176,176,0.3)' },
+  },
 
 };
 

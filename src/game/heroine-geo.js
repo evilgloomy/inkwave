@@ -891,7 +891,10 @@ const DUMPLING = {
   head: { c: HEAD_C.clone().add(new V3(0, 0.014, 0)), rx: 0.21, ry: 0.198, rz: 0.178, ryLo: 0.214, cheek: 0.1, crown: 0.0, muzzle: { el: -0.2, len: 0.016, w: 0.32, top: 0.5 } },
   ear: { az: 1.0, el: 0.86, sink: 0.012, tipX: 0.55, tipY: 0.35, tipZ: 0.75, yaw: 0.1, len: 0.06, w: 0.06, t: 0.02, pw: 0.6, cup: -0.012, fur: '#a7abb2', inner: '#c6c8cc' },
   fur: '#a7abb2', dark: '#7c8189', pale: '#eceae6',
-  tail: [new V3(0, 0.62, -0.09), new V3(0.03, 0.5, -0.15), new V3(0.08, 0.4, -0.2), new V3(0.15, 0.33, -0.22), new V3(0.22, 0.31, -0.2), new V3(0.27, 0.33, -0.17), new V3(0.29, 0.36, -0.15)],
+  // hi-fi v1 (tools/hifi/heroines/dumpling.py, r2 sheet): Honey's long arms (paw bottom 0.47) and the striped tail from
+  // the shorts' back, down, back and out to her left (sheet front x 0.40 @ 0.30, side z −0.36) — rig rests
+  armRest: { uArm: new V3(0.17, 0.925, -0.03), fArm: new V3(0.235, 0.745, -0.035), hand: new V3(0.265, 0.56, -0.01) },
+  tail: [new V3(0, 0.53, -0.12), new V3(0.02, 0.46, -0.18), new V3(0.06, 0.395, -0.235), new V3(0.125, 0.34, -0.28), new V3(0.205, 0.308, -0.3), new V3(0.285, 0.297, -0.29), new V3(0.345, 0.303, -0.268)],
 };
 function buildDumpling(B) {
   const D = DUMPLING, F = D.fur, HD = makeHead(D.head);
@@ -1215,7 +1218,7 @@ const HIFI_TANK = {
   chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
   momo: [{ body: '#a2a6ab', trim: '#5d6066' }],     // r2 sheet: grey capsule, charcoal-grey caps
   honey: [{ body: '#7a756c', trim: '#5a564f' }],    // r2 sheet: warm grey pack on the jacket back
-  bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window
+  bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window  dumpling: [{ body: '#cccbc7', trim: '#8d8c89' }],   // r2 sheet: grey pill pack, dark window
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {
