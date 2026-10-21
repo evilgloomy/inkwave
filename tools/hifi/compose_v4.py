@@ -23,6 +23,10 @@ REFS = {
     'bluebell': dict(art='concepts/roster/r2/bluebell_ragdoll/bluebell_ragdoll_turnaround.png',
                      panels=dict(front=(0, 350), q34=(350, 664), side=(664, 936), back=(936, 1280)),
                      ppm=593 / 1.45, ground=646, bg=237),
+    # Dumpling (Scottish Fold): r2 turnaround, 550 px = 1.45 m (bobble clips → soles); side view faces right
+    'dumpling': dict(art='concepts/roster/r2/dumpling_scottish_fold/dumpling_scottish_fold_turnaround.png',
+                     panels=dict(front=(30, 345), q34=(345, 633), side=(633, 940), back=(940, 1280)),
+                     ppm=550 / 1.45, ground=626, bg=238),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None

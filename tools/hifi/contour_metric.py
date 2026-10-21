@@ -33,9 +33,12 @@ REGIONS_BY = dict(
     honey=dict(jacket=('jacket', 0.53, 0.99), skirt=('skirt', 0.38, 0.72), legs=('legsock', 0.08, 0.42, 0.18)),
     # Bluebell: cream blouse (+ puff sleeves), dusty-blue culottes, cream frilly socks (seal tail hangs beside the hem:
     # legs kept within 0.15 m of the centre)
-    bluebell=dict(blouse=('cream', 0.82, 0.99), skirt=('skirt', 0.32, 0.80), legs=('legsock', 0.06, 0.28, 0.15)))
+    bluebell=dict(blouse=('cream', 0.82, 0.99), skirt=('skirt', 0.32, 0.80), legs=('legsock', 0.06, 0.28, 0.15)),
+    # Dumpling: cream turtleneck (+ sleeves), mustard shortalls, grey / cream striped knee socks (the tail sweeps out to
+    # her left at sock height: legs kept within 0.18 m of the centre)
+    dumpling=dict(top=('cream', 0.80, 0.99), skirt=('skirt', 0.39, 0.78), legs=('legsock', 0.10, 0.38, 0.18)))
 REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
-CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt').get(HERO, 'char')
+CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt').get(HERO, 'char')
 
 
 def classes(im):
@@ -59,6 +62,11 @@ def classes(im):
         fur = (R > 200) & (R - B > 95) & (G > 140) & (G < 215)
         sock = (R > 225) & (G > 210) & (R - B >= 30) & (R - B < 70)
         return dict(jacket=green | sleeve, skirt=skirt, legsock=fur | sock, char=skirt)
+    if HERO == 'dumpling':
+        skirt = (R > 150) & (R - B > 70) & (G > 100) & (G < R - 20)
+        cream = (mn > 190) & (R - B >= 5) & (R - B < 45)
+        grey = (mx - mn < 16) & (mx > 140) & (mx < 215)
+        return dict(skirt=skirt, cream=cream, legsock=cream | grey, char=skirt)
     if HERO == 'bluebell':
         skirt = (B > R + 25) & (B > 110)
         cream = (mn > 195) & (R - B >= 5) & (R - B < 45)
