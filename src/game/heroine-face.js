@@ -78,12 +78,12 @@ export const FACE_SPEC = {
     // white highlight up on the outer side, a small grey-brown nose at 1.159, an ω mouth at 1.113 on the cream muzzle;
     // the sheet shows no blush (a faint warm grey keeps the cell)
     win: { y0: 1.08 },
-    eye: { x: 0.106, y: 1.219, rx: 0.046, ry: 0.047 },
-    happy: { x: 0.102, y: 1.222, rx: 0.044, ry: 0.044 },
-    sclera: '#fffaf2', iris: ['#a95a1e', '#d98a3e'], irisLite: '#f0b070', irisR: [0.7, 0.84], irisDx: -0.006, irisRing: '#6a3812', pupilGlow: false,
-    pupil: { dx: -0.006, dy: 0.0, rx: 0.017, ry: 0.024, c: '#141010' },
+    eye: { x: 0.106, y: 1.219, rx: 0.05, ry: 0.05 },
+    happy: { x: 0.102, y: 1.222, rx: 0.047, ry: 0.046 },
+    sclera: '#fffaf2', iris: ['#a95a1e', '#d98a3e'], irisLite: '#f0b070', irisR: [0.76, 0.9], irisDx: -0.006, irisRing: '#6a3812', pupilGlow: false,
+    pupil: { dx: -0.006, dy: 0.0, rx: 0.021, ry: 0.029, c: '#141010' },
     hl: [{ dx: 0.008, dy: 0.016, r: 0.009 }], hlMirror: true,
-    rim: '#2a2220', rimW: 0.0028, lidW: 0.006, lashes: 0,
+    rim: '#2a2220', rimW: 0.003, lidW: 0.0075, lashes: 0,
     closed: '#2a2220', closedW: 0.0042,
     nose: { y: 1.159, w: 0.044, h: 0.022, c: '#5a4e4c', lite: '#8a7e7c', round: true },
     mouth: { y: 1.113, w: 0.078, dip: 0.008, open: 0.0, cheer: 1.0, c: '#3a3534', lw: 0.0028, rest: 'smile' },

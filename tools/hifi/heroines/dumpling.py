@@ -74,11 +74,11 @@ def _head_rows(P):
 
 # folded ear: a soft rounded-triangle flap lying on the crown corner, folded forward and down (sheet front: from the
 # crown (±0.14, 1.43) out to the folded tip (±0.235, 1.315); side: z −0.07 … +0.06, the fold edge at the back)
-EAR_C = (0.185, 1.39, -0.005)
+EAR_C = (0.195, 1.38, -0.005)
 _eu = nrm(V(0.55, -0.75, 0.3))                    # fold → tip (out, down, forward)
 _en = nrm(V(0.7, 0.68, 0.1)); _en = nrm(_en - _eu * (_en @ _eu))     # out of the skull
 _ew = np.cross(_en, _eu)
-EAR_RAD = (0.075, 0.07, 0.02)                   # along the tip, across, thickness
+EAR_RAD = (0.08, 0.07, 0.02)                   # along the tip, across, thickness
 
 
 def ear_flap(P, s):
@@ -86,7 +86,7 @@ def ear_flap(P, s):
     u, w, n = Q @ _eu, Q @ _ew, Q @ _en
     # rounded triangle: wide at the fold (u < 0), narrowing to a round tip (u > 0)
     wr = EAR_RAD[1] * (1 - 0.45 * sstep(-0.03, 0.05, u))
-    e = np.sqrt((u / EAR_RAD[0]) ** 2 + (w / wr) ** 2 + ((n - 0.01 * (1 - (u / EAR_RAD[0]) ** 2)) / EAR_RAD[2]) ** 2)
+    e = np.sqrt((u / EAR_RAD[0]) ** 2 + (w / wr) ** 2 + (n / EAR_RAD[2]) ** 2)
     return (e - 1) * EAR_RAD[2]
 
 
@@ -95,8 +95,20 @@ def head_sdf(P):
     d = smin(d, ellipsoid(P, (0.0, 1.142, 0.168), (0.085, 0.058, 0.07)), 0.03)       # short muzzle → +0.238 @ 1.15
     d = smin(d, ellipsoid(P, (0.0, 1.085, 0.13), (0.07, 0.035, 0.06)), 0.025)        # chin
     for s in (1, -1):
-        d = smin(d, ear_flap(P, s), 0.012)
+        d = smin(d, ear_bridge(P, s), 0.02)
+        d = smin(d, ear_flap(P, s), EAR_K)
     return d
+
+
+EAR_K = 0.012
+
+
+def ear_bridge(P, s):
+    """Fill under the flap (between it and the skull) so the head stays star-shaped from HEAD_C: the head cage casts
+    rays from the centre, and a flap that overhangs the skull would lose its outer half."""
+    Q = P * V(s, 1, 1) - (V(*EAR_C) - _en * 0.022)
+    u, w, n = Q @ _eu, Q @ _ew, Q @ _en
+    return (np.sqrt((u / (EAR_RAD[0] * 0.8)) ** 2 + (w / (EAR_RAD[1] * 0.75)) ** 2 + (n / 0.03) ** 2) - 1) * 0.03
 
 
 def _empty(P, s=1): return np.full(P.shape[:-1], 1.0)
@@ -242,7 +254,7 @@ def turtle_roll(nu=60):
     return CC.piece('collar', np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-SLEEVE_R = [0.052, 0.058, 0.058, 0.05]     # long knit sleeve: soft cap, slight fullness, ribbed cuff
+SLEEVE_R = [0.058, 0.07, 0.07, 0.056]     # long knit sleeve: soft cap, slight fullness, ribbed cuff
 SLEEVE_END = 0.555
 
 
@@ -432,8 +444,8 @@ def shoes():
 
 
 # ------------------------------------------------------------------------------------------------ bobble clips / tank
-BOBBLES = [V(0.097 * s, 1.418, -0.012) for s in (1, -1)]
-BOBBLE_R = 0.029
+BOBBLES = [V(0.1 * s, 1.424, -0.01) for s in (1, -1)]
+BOBBLE_R = 0.03
 
 
 def bobbles():
@@ -500,7 +512,7 @@ def paint(R, team_default=True):
     for xc in (0.065, -0.065):           # back-of-crown side stripes
         put(head & (z < -0.04), STRIPE, soft(0.008 - np.abs(x - xc), 0.003) * sstep(1.27, 1.34, y) * (1 - on_ear))
     # side / back bands (horizontal tabby rings round the cheeks and the back of the head)
-    side = sstep(0.16, 0.2, ax_) * (z < 0.13) + (z < -0.06) * sstep(0.06, 0.12, ax_)
+    side = sstep(0.19, 0.215, ax_) * (z < 0.12) + (z < -0.06) * sstep(0.06, 0.12, ax_)
     for yc, w0 in ((1.235, 0.009), (1.175, 0.008), (1.118, 0.007)):
         yy = yc - 0.03 * np.clip(-z / 0.19, 0, 1)
         put(head, STRIPE, soft(w0 - np.abs(y - yy), 0.003) * np.clip(side, 0, 1) * (1 - on_ear))
@@ -518,7 +530,9 @@ def paint(R, team_default=True):
     for s in (1, -1):
         e = b & (np.sign(x) == s)
         Q = Pk * V(s, 1, 1) - V(*EAR_C); u = Q @ _eu
-        put(e, STRIPE, CP._line(u + 0.034, 0.002) * on_ear * 0.8)
+        put(e, STRIPE, CP._line(u + 0.04, 0.002) * on_ear * 0.8)
+        fe = ear_flap(Pk, s)
+        put(e & (fe > -0.004), '#6e6e72', CP._line(fe + 0.0015, 0.0016) * sstep(-0.05, -0.01, u + 0.0 * fe) ** 0 * (Pk[..., 1] < EAR_C[1] + 0.03))    # flap outline (sheet: inked edge)
         put(e, STRIPE, soft(0.006 - np.abs(Q @ _ew), 0.002) * sstep(-0.03, 0.0, u) * on_ear * 0.7)
     # arms: grey paws below the cuff
     # tail: grey with dark tabby rings, light-grey (TEAM) tip
@@ -590,7 +604,7 @@ def apply():
     C.HBOW_O = BOBBLES[0]; C.HBOW_F = (V(1, 0, 0), V(0, 1, 0), V(0, 0, 1))
     # face: atlas window y 1.08 … 1.28 (= src/game/heroine-face.js FACE_SPEC.dumpling win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.08, y1=1.28, zmin_n=0.18)
-    C.FACE_EYE = dict(x=0.106, y=1.219, rx=0.047, ry=0.047)
+    C.FACE_EYE = dict(x=0.106, y=1.219, rx=0.05, ry=0.05)
     C.FACE_MOUTH = dict(x=0.0, y=1.118, rx=0.05, ry=0.022, half_w=0.045, cover=MUZZLE)
     CP.paint = paint
 
