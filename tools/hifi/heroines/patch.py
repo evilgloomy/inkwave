@@ -366,6 +366,10 @@ def sock(s, nu=24):
     for y in ys:
         t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
         rows.append(CC.ring_cast(sock_sdf, c, nu, tmax=0.12))
+    rows = np.array(rows)
+    for i in range(2):                     # v2: cuff dips at the front / sides (curved, not a flat ring line)
+        d = rows[i] - rows[i].mean(0); nz = d[:, 2] / np.maximum(np.linalg.norm(d[:, [0, 2]], axis=1), 1e-6)
+        rows[i, :, 1] -= 0.009 * (1 - nz ** 2) + 0.006 * np.clip(nz, 0, 1)
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
@@ -386,6 +390,8 @@ def hightop(s, nu=20):
         f = 1 + dr / np.maximum(rr, 1e-6)
         fwd = 1 + 0.25 * np.clip(R0[:, 2] / np.maximum(rr, 1e-6), 0, 1) * sstep(0.12, 0.05, y)   # toe-ward fill low down
         q = c + R0 * (f * fwd)[:, None]; q[:, 1] = y
+        if y > 0.19:                        # v2: padded collar lifts at the heel, dips over the tongue
+            nz = R0[:, 2] / np.maximum(rr, 1e-6); q[:, 1] += 0.012 * (-nz) - 0.004
         rows.append(q)
     return CC.piece('shoeTop' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='shoe')
 
@@ -571,7 +577,7 @@ def paint(R, team_default=True):
     shade[sk & inner] = 1.0
     # ---- socks: white, a folded top band
     so = is_('sock'); put(so, SOCK_C)
-    put(so, SOCK_D, CP._line(y - (SOCK_TOP - 0.018), 0.0012) * 0.8)
+    put(so, SOCK_D, CP._line(y - (SOCK_TOP - 0.018), 0.0012) * 0.35)
     put(so & inner, SOCK_D); shade[so & inner] = 1.0
     # ---- high-tops: white, mint criss-cross laces up the front, toe cap line; grey soles
     sh = is_('shoe'); put(sh, SHOE_C); put(sh & inner, SHOE_D)
@@ -584,7 +590,7 @@ def paint(R, team_default=True):
             for sg in (1, -1):
                 put(lz & (np.abs(fx) < 0.026), LACE_C, CP._line(y - yc - sg * fx * 0.55, 0.0018))
         put(sh & (np.sign(x) == s) & (y < 0.07) & (z > 0.06), SHOE_D, CP._line(np.hypot(fx * 1.2, z - 0.095) - 0.05, 0.0015) * 0.8)
-        put(sh & (np.sign(x) == s), SHOE_D, CP._line(y - (HT_TOP - 0.012), 0.0012) * 0.8)
+        put(sh & (np.sign(x) == s), SHOE_D, CP._line(y - (HT_TOP - 0.012), 0.0012) * 0.35)
     put(is_('sole'), SOLE_C)
     # ---- straps, tank (grey, dark round window on the back, her left end)
     put(is_('strap'), STRAP_C)
