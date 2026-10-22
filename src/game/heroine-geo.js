@@ -1222,7 +1222,8 @@ const HIFI_TANK = {
   chloe: [{ body: '#cfd4da', trim: '#8c939c' }, { body: TEAM, trim: '#f2e7ea', capTeam: true }],
   momo: [{ body: '#a2a6ab', trim: '#5d6066' }],     // r2 sheet: grey capsule, charcoal-grey caps
   honey: [{ body: '#7a756c', trim: '#5a564f' }],    // r2 sheet: warm grey pack on the jacket back
-  bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window  dumpling: [{ body: '#cccbc7', trim: '#8d8c89' }],   // r2 sheet: grey pill pack, dark window
+  bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window
+  dumpling: [{ body: '#cccbc7', trim: '#8d8c89' }],   // r2 sheet: grey pill pack, dark window
   patch: [{ body: '#a6a9ad', trim: '#6d7177' }],      // r3 sheet: grey canister, dark window
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
