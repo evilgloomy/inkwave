@@ -958,8 +958,8 @@ const PATCH = {
   fur: '#fbf7f0', ginger: '#d98a3d', black: '#2b2a2e',
   // hi-fi v1 (tools/hifi/heroines/patch.py, r3 sheet): a 0.27 m arm hanging out to the paw (0.262, 0.595), and the
   // calico tail from under the skirt's back down, back and out to her right, curling up (front x −0.36 @ 0.40) — rig rests
-  armRest: { uArm: new V3(0.17, 0.925, -0.025), fArm: new V3(0.205, 0.79, -0.027), hand: new V3(0.25, 0.645, -0.008) },
-  gripSlide: 0.08,   // short arms (0.30 m, = Momo): the support paw may grip long guns up to 8 cm nearer the body
+  armRest: { uArm: new V3(0.17, 0.925, -0.025), fArm: new V3(0.21, 0.78, -0.027), hand: new V3(0.262, 0.62, -0.008) },
+  gripSlide: 0.11,   // short arms (0.32 m): support paw may grip long guns up to 11 cm nearer the body (v2: slosher aim 9.8 → 6.6 cm)
   tail: [new V3(0, 0.56, -0.13), new V3(-0.02, 0.49, -0.17), new V3(-0.05, 0.42, -0.21), new V3(-0.1, 0.37, -0.25), new V3(-0.17, 0.342, -0.29), new V3(-0.25, 0.338, -0.33), new V3(-0.31, 0.375, -0.362)],
 };
 function buildPatch(B) {
