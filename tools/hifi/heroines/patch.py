@@ -15,7 +15,7 @@ soles → 380.7 px/m, ground row 625; leg centres front 178.5, 3/4 478, side 780
         mint tiered tulle skirt 0.725 → ruffled hem 0.475 (±0.28 @ 0.58; side −0.21 … +0.25), white knee socks to
         0.30 over white legs, white high-top sneakers to 0.21 with mint laces and grey soles; grey flower clip at her
         right ear base; dark grey pack straps over the shoulders
-  arm   shoulder (0.17, 0.925) → wrist (0.273, 0.66) → white paw to 0.55 (a 0.30 m arm: gripSlide 0.08)
+  arm   shoulder (0.17, 0.925) → wrist (0.245, 0.66) → white paw to 0.55 (a 0.27 m arm: gripSlide 0.08)
   tail  white tail with orange / black bands and a black tip, from under the skirt's back down and out to her RIGHT,
         curling up at the tip (front x −0.36 @ 0.40, side z −0.37)
   pack  grey horizontal canister on the back (±0.15, 0.72 … 0.90; side z −0.23 … −0.08), round dark window
@@ -124,18 +124,18 @@ def ear_mark(p, s):
 
 # ------------------------------------------------------------------------------------------------ arms (0.30 m) / legs
 ARM_REF_R = [0.042, 0.038, 0.035, 0.032, 0.031]
-ARM_PTS = [V(0.15, 0.905, -0.025), V(0.19, 0.85, -0.027), V(0.222, 0.79, -0.027), V(0.252, 0.725, -0.02), V(0.273, 0.66, -0.01)]
+ARM_PTS = [V(0.15, 0.905, -0.025), V(0.168, 0.85, -0.027), V(0.192, 0.79, -0.027), V(0.22, 0.725, -0.02), V(0.245, 0.66, -0.01)]
 ARM_REF_PTS = [V(0.14, 0.88, -0.025)] + ARM_PTS[1:]
-ARM_PATH = [V(0.165, 0.885, -0.027), V(0.185, 0.85, -0.027), V(0.204, 0.815, -0.027), V(0.222, 0.78, -0.026),
-            V(0.238, 0.745, -0.023), V(0.252, 0.71, -0.019), V(0.264, 0.675, -0.013), V(0.274, 0.64, -0.008),
-            V(0.282, 0.6, -0.004), V(0.286, 0.56, -0.002)]
-ARM_REST = dict(uArm=(0.17, 0.925, -0.025), fArm=(0.235, 0.79, -0.027), hand=(0.278, 0.645, -0.008))   # = heroine-geo PATCH.armRest
+ARM_PATH = [V(0.16, 0.885, -0.027), V(0.172, 0.85, -0.027), V(0.184, 0.815, -0.027), V(0.197, 0.78, -0.026),
+            V(0.21, 0.745, -0.023), V(0.223, 0.71, -0.019), V(0.236, 0.675, -0.013), V(0.247, 0.64, -0.008),
+            V(0.256, 0.6, -0.004), V(0.262, 0.56, -0.002)]
+ARM_REST = dict(uArm=(0.17, 0.925, -0.025), fArm=(0.205, 0.79, -0.027), hand=(0.25, 0.645, -0.008))   # = heroine-geo PATCH.armRest
 
 
 def paw_ref(P, s):
-    q = round_cone(P, V(0.273 * s, 0.66, -0.01), V(0.28 * s, 0.625, -0.004), 0.031, 0.034)
-    q = smin(q, ellipsoid(P, (0.287 * s, 0.595, 0.0), (0.034, 0.042, 0.04)), 0.022)       # round white mitten (bottom 0.553)
-    q = smin(q, ellipsoid(P, (0.27 * s, 0.607, 0.032), (0.012, 0.015, 0.012)), 0.01)      # thumb
+    q = round_cone(P, V(0.245 * s, 0.66, -0.01), V(0.254 * s, 0.625, -0.004), 0.031, 0.034)
+    q = smin(q, ellipsoid(P, (0.262 * s, 0.595, 0.0), (0.034, 0.042, 0.04)), 0.022)       # round white mitten (bottom 0.553)
+    q = smin(q, ellipsoid(P, (0.245 * s, 0.607, 0.032), (0.012, 0.015, 0.012)), 0.01)     # thumb
     return q
 
 
@@ -177,11 +177,11 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (calico, to her right)
-TAIL = [V(0.0, 0.56, -0.13), V(-0.02, 0.5, -0.175), V(-0.055, 0.44, -0.225), V(-0.11, 0.39, -0.275), V(-0.185, 0.362, -0.32),
-        V(-0.265, 0.36, -0.345)]
+TAIL = [V(0.0, 0.56, -0.13), V(-0.02, 0.49, -0.17), V(-0.05, 0.42, -0.21), V(-0.1, 0.37, -0.25), V(-0.17, 0.342, -0.29),
+        V(-0.25, 0.338, -0.33)]
 TAIL_R = [0.024, 0.029, 0.032, 0.034, 0.035, 0.035]
-TAIL_TIP = V(-0.345, 0.405, -0.35)
-TAIL_REST = TAIL + [V(-0.325, 0.39, -0.35)]     # = heroine-geo PATCH.tail (rig tail bones)
+TAIL_TIP = V(-0.33, 0.39, -0.37)
+TAIL_REST = TAIL + [V(-0.31, 0.375, -0.362)]     # = heroine-geo PATCH.tail (rig tail bones)
 TAIL_ROOT = [V(0.0, 0.66, -0.115), V(0.0, 0.615, -0.12)]   # back + down out of the torso hole, inside the tail field
 
 
@@ -235,7 +235,7 @@ def _tee_point(y, th, out=0.0):
     return p + n * (np.asarray(out)[..., None] if np.ndim(out) else out)
 
 
-def tee(nu=56, nrow=26):
+def tee(nu=48, nrow=22):
     th = np.linspace(0, TAU, nu, endpoint=False)
     T = np.array(TEE_ROWS); f = _Pchip(T[:, 0], T[:, 1:], axis=0)
     ys = T[0, 0] + (T[-1, 0] - T[0, 0]) * (1 - np.cos(np.linspace(0, np.pi, nrow))) / 2
@@ -317,7 +317,7 @@ SK_TOP, SK_HEM = 0.725, 0.475
 _SKY = [0.735, 0.725, 0.70, 0.68, 0.65, 0.62, 0.58, 0.55, 0.52, 0.50, 0.475]
 _SKR = [0.148, 0.152, 0.188, 0.212, 0.24, 0.258, 0.272, 0.272, 0.262, 0.245, 0.215]     # front half-width
 _SKZ = [0.118, 0.122, 0.132, 0.142, 0.165, 0.188, 0.202, 0.214, 0.218, 0.205, 0.188]    # half-depth
-SK_ZC = 0.02
+SK_ZC = 0.012
 _skr = _Pchip(_SKY[::-1], _SKR[::-1]); _skz = _Pchip(_SKY[::-1], _SKZ[::-1])
 
 
@@ -325,15 +325,15 @@ def sk_out(y):
     y = np.clip(y, _SKY[-1], _SKY[0]); return _skr(y), _skz(y)
 
 
-TIERS = [(0.735, 0.592, 0.012, 30), (0.63, SK_HEM, 0.0, 34)]     # (top, ruffled hem, extra flare, flutes)
+TIERS = [(0.735, 0.592, 0.012, 18), (0.63, SK_HEM, 0.0, 18)]     # (top, ruffled hem, extra flare, flutes)
 
 
-def tier(k, nu=96):
+def tier(k, nu=72):
     """One tulle tier: gathered at its top, falling round and full to a fluted, softly rolled ruffle hem."""
     y0, y1, ex, fl = TIERS[k]
     th = np.linspace(0, TAU, nu, endpoint=False)
     rows = []
-    ts = list(np.linspace(0, 0.8, 9)) + [0.86, 0.91, 0.95, 0.98, 1.0]
+    ts = list(np.linspace(0, 0.8, 7)) + [0.88, 0.94, 0.98, 1.0]
     for t in ts:
         y = y0 + (y1 - y0) * t
         R, A = sk_out(y)
@@ -341,7 +341,7 @@ def tier(k, nu=96):
         A = A + ex * sstep(0.0, 0.6, t)
         rf = sstep(0.7, 0.98, t)                          # ruffle band: flutes deepen toward the hem
         wav = 1 + (0.003 + 0.016 * rf) * np.cos(th * fl) / np.maximum(R, 0.1)
-        roll = 1 - 0.035 * sstep(0.95, 1.0, t)            # the hem rolls softly in (no hard rim)
+        roll = 1 - 0.02 * sstep(0.95, 1.0, t)             # the hem rolls softly in (no hard rim)
         yy = y + 0.006 * rf * np.cos(th * fl) + 0.012 * sstep(0.9, 1.0, t) * np.sin(th) ** 2 * (k == 1)
         rows.append(np.stack([np.sin(th) * R * wav * roll, yy, SK_ZC + np.cos(th) * A * wav * roll], -1))
     return CC.piece('skirt' if k == 1 else 'skirtTop', np.array(rows), close_u=True, thick=0.003, mat='skirt')
@@ -359,7 +359,7 @@ def waistband(nu=64):
 # ------------------------------------------------------------------------------------------------ socks / high-tops
 def sock(s, nu=24):
     pts = C.LEG[s]
-    ys = [SOCK_TOP, SOCK_TOP - 0.005, 0.288, 0.275, 0.26, 0.245, 0.23, 0.215, 0.2, 0.185, 0.17, 0.155, 0.14, 0.125, 0.112, 0.1, 0.085]
+    ys = [SOCK_TOP, SOCK_TOP - 0.005, 0.285, 0.265, 0.245, 0.225, 0.205, 0.185, 0.165, 0.145, 0.125, 0.105, 0.085]
     rows = []
     for y in ys:
         t = (y - pts[1][1]) / (pts[2][1] - pts[1][1]); c = pts[1] + (pts[2] - pts[1]) * t
@@ -367,11 +367,11 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-SHOE_SCALE = V(1.12, 1.05, 1.06)       # white sneaker base (sheet front ±0.068, side −0.074 … +0.163)
+SHOE_SCALE = V(1.2, 1.05, 1.06)       # white sneaker base (sheet front ±0.068, side −0.074 … +0.163)
 HT_TOP = 0.205
 
 
-def hightop(s, nu=24):
+def hightop(s, nu=20):
     """The sneaker's high-top collar: a padded tube from the shoe body up round the ankle to 0.205, a little proud of the
     sock, its top edge rolled."""
     pts = C.LEG[s]
@@ -393,7 +393,7 @@ def shoes():
     for s in (1, -1):
         for pc in (CC.shoe(s), CC.sole(s)):
             o = V(0.086 * s, 0.0, 0.02)
-            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.002 * s, 0, 0.006)
+            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.012 * s, 0, 0.006)   # sheet: the feet sit a little splayed (centre ±0.10)
             out.append(pc)
         out.append(hightop(s))
     return out
@@ -447,7 +447,7 @@ def straps():
     return out
 
 
-TANK_C = V(0.0, 0.81, -0.165); TANK_L = 0.15; TANK_RY = 0.088; TANK_RZ = 0.072
+TANK_C = V(0.0, 0.83, -0.165); TANK_L = 0.15; TANK_RY = 0.092; TANK_RZ = 0.072
 
 
 def tank(nu=20):
@@ -466,9 +466,13 @@ def tank(nu=20):
     return pc
 
 
+def tank_cap():
+    return CC.disc('tankCap', TANK_C + V(0.0, TANK_RY + 0.012, 0.0), V(0, 1, 0), 0.032, 0.03, mat='tank')
+
+
 def all_pieces():
-    P = [tee(), collar(), sleeve(1), sleeve(-1), cuff(1), cuff(-1), waistband(), tier(0), tier(1), sock(1), sock(-1)]
-    P += shoes() + flower() + straps() + [tank()]
+    P = [tee(), collar(), sleeve(1), sleeve(-1), cuff(1), cuff(-1), tier(0), tier(1), sock(1), sock(-1)]
+    P += shoes() + flower() + straps() + [tank(), tank_cap()]
     return P
 
 
@@ -560,6 +564,7 @@ def paint(R, team_default=True):
     for y0, y1, _, fl in TIERS:
         put(sk & (y < y1 + 0.03) & (y > y1 - 0.02), MINT_L, 0.5)
         put(sk, MINT_D, CP._line(y - (y1 + 0.03) - 0.004 * np.cos(th * fl), 0.0012) * 0.8)
+        put(sk & (y < y1 + 0.012), MINT_D, CP._line(y - (y1 + 0.006) - 0.003 * np.abs(np.cos(th * 45)), 0.001) * 0.7)   # fine ruffle scallops
     put(sk & (y > 0.705), MINT_D, CP._line(y - 0.709, 0.0012) * 0.6)
     shade[sk & inner] = 1.0
     # ---- socks: white, a folded top band
@@ -604,7 +609,7 @@ def apply():
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
-    o = _surface(_head_and_ears, V(-0.08, 1.31, 0.02), _fn)
+    o = _surface(_head_and_ears, V(-0.08, 1.288, 0.02), _fn)
     FLOWER_O = o + _fn * 0.004
     C.HBOW_O = FLOWER_O; C.HBOW_F = (V(1, 0, 0), V(0, 1, 0), V(0, 0, 1))
     # face: atlas window y 1.04 … 1.24 (= src/game/heroine-face.js FACE_SPEC.patch win.y0)

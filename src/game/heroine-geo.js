@@ -956,11 +956,11 @@ const PATCH = {
   head: { c: HEAD_C.clone().add(new V3(0, 0.004, 0)), rx: 0.186, ry: 0.172, rz: 0.164, ryLo: 0.205, cheek: 0.08, crown: 0.03, muzzle: { el: -0.2, len: 0.014, w: 0.3, top: 0.5 } },
   ear: { az: 1.42, el: 0.8, sink: 0.018, tipX: 0.42, tipY: 1, tipZ: -0.04, yaw: 0.25, len: 0.118, w: 0.064, t: 0.016, pw: 1.0, cup: 0.004, fur: '#fbf7f0', furL: '#2b2a2e', furR: '#d98a3d', inner: TEAM, inW: 0.48 },
   fur: '#fbf7f0', ginger: '#d98a3d', black: '#2b2a2e',
-  // hi-fi v1 (tools/hifi/heroines/patch.py, r3 sheet): a 0.30 m arm hanging out to the paw (0.29, 0.595), and the
+  // hi-fi v1 (tools/hifi/heroines/patch.py, r3 sheet): a 0.27 m arm hanging out to the paw (0.262, 0.595), and the
   // calico tail from under the skirt's back down, back and out to her right, curling up (front x −0.36 @ 0.40) — rig rests
-  armRest: { uArm: new V3(0.17, 0.925, -0.025), fArm: new V3(0.235, 0.79, -0.027), hand: new V3(0.278, 0.645, -0.008) },
+  armRest: { uArm: new V3(0.17, 0.925, -0.025), fArm: new V3(0.205, 0.79, -0.027), hand: new V3(0.25, 0.645, -0.008) },
   gripSlide: 0.08,   // short arms (0.30 m, = Momo): the support paw may grip long guns up to 8 cm nearer the body
-  tail: [new V3(0, 0.56, -0.13), new V3(-0.02, 0.5, -0.175), new V3(-0.055, 0.44, -0.225), new V3(-0.11, 0.39, -0.275), new V3(-0.185, 0.362, -0.32), new V3(-0.265, 0.36, -0.345), new V3(-0.325, 0.39, -0.35)],
+  tail: [new V3(0, 0.56, -0.13), new V3(-0.02, 0.49, -0.17), new V3(-0.05, 0.42, -0.21), new V3(-0.1, 0.37, -0.25), new V3(-0.17, 0.342, -0.29), new V3(-0.25, 0.338, -0.33), new V3(-0.31, 0.375, -0.362)],
 };
 function buildPatch(B) {
   const S = PATCH, F = S.fur, HD = makeHead(S.head);
