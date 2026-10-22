@@ -89,6 +89,22 @@ export const FACE_SPEC = {
     mouth: { y: 1.113, w: 0.078, dip: 0.008, open: 0.0, cheer: 1.0, c: '#3a3534', lw: 0.0028, rest: 'smile' },
     blush: { x: 0.15, y: 1.15, rx: 0.022, ry: 0.013, c: 'rgba(214,190,190,0.35)', hatch: 'rgba(200,176,176,0.3)' },
   },
+  patch: {
+    // Patch (Calico), measured off concepts/roster/r3/patch_calico/patch_calico_turnaround.png (front, 380.7 px/m,
+    // ground 625, centre 178.5): big green eyes (±0.083, 1.167; iris 0.055 × 0.087) with large dark pupils, two
+    // highlights and short lash flicks at the outer corners, a small pink-grey nose at 1.12, an ω mouth at 1.088
+    win: { y0: 1.04 },
+    eye: { x: 0.083, y: 1.167, rx: 0.036, ry: 0.046 },
+    happy: { x: 0.081, y: 1.17, rx: 0.034, ry: 0.04 },
+    sclera: '#fffdf8', iris: ['#2f7a3a', '#62b86a'], irisLite: '#9bd99a', irisR: [0.8, 0.92], irisDx: -0.004, irisRing: '#1f4a26', pupilGlow: false,
+    pupil: { dx: -0.004, dy: 0.0, rx: 0.014, ry: 0.024, c: '#121412' },
+    hl: [{ dx: 0.006, dy: 0.018, r: 0.008 }, { dx: -0.01, dy: -0.016, r: 0.004 }], hlMirror: true,
+    rim: '#1f1d1f', rimW: 0.0028, lidW: 0.007, lashes: 2,
+    closed: '#1f1d1f', closedW: 0.0042,
+    nose: { y: 1.121, w: 0.03, h: 0.016, c: '#b88a8e', lite: '#d8aeb0', round: true },
+    mouth: { y: 1.088, w: 0.058, dip: 0.007, open: 0.0, cheer: 1.0, c: '#2c2626', lw: 0.0026, rest: 'smile' },
+    blush: { x: 0.135, y: 1.115, rx: 0.02, ry: 0.012, c: 'rgba(242,170,175,0.35)', hatch: 'rgba(224,150,156,0.3)' },
+  },
 
 };
 

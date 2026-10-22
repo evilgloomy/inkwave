@@ -36,9 +36,12 @@ REGIONS_BY = dict(
     bluebell=dict(blouse=('cream', 0.82, 0.99), skirt=('skirt', 0.32, 0.80), legs=('legsock', 0.06, 0.28, 0.15)),
     # Dumpling: cream turtleneck (+ sleeves), mustard shortalls, grey / cream striped knee socks (the tail sweeps out to
     # her left at sock height: legs kept within 0.18 m of the centre)
-    dumpling=dict(top=('cream', 0.80, 0.99), skirt=('skirt', 0.39, 0.78), legs=('legsock', 0.10, 0.38, 0.18)))
+    dumpling=dict(top=('cream', 0.80, 0.99), skirt=('skirt', 0.39, 0.78), legs=('legsock', 0.10, 0.38, 0.18)),
+    # Patch: denim jacket (+ sleeves), mint tiered tulle skirt, white legs + knee socks (the calico tail curls out to her
+    # right at 0.35 … 0.45: legs kept within 0.17 m of the centre)
+    patch=dict(jacket=('denim', 0.68, 0.99), skirt=('skirt', 0.46, 0.74), legs=('legsock', 0.08, 0.46, 0.17)))
 REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
-CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt').get(HERO, 'char')
+CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt', patch='skirt').get(HERO, 'char')
 
 
 def classes(im):
@@ -67,6 +70,14 @@ def classes(im):
         cream = (mn > 190) & (R - B >= 5) & (R - B < 45)
         grey = (mx - mn < 16) & (mx > 140) & (mx < 215)
         return dict(skirt=skirt, cream=cream, legsock=cream | grey, char=skirt)
+    if HERO == 'patch':
+        denim = (B > R + 25) & (B > 140) & (G > R + 5)
+        skirt = (G > R + 18) & (G > B + 4) & (G > 170)
+        flat = (np.abs(A - 233) <= 5).all(2)
+        lab, _ = ndi.label(flat); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        bg = np.isin(lab, edge[edge > 0])
+        white = (mn > 205) & (mx - mn < 22) & ~bg
+        return dict(denim=denim, skirt=skirt, legsock=white, char=skirt)
     if HERO == 'bluebell':
         skirt = (B > R + 25) & (B > 110)
         cream = (mn > 195) & (R - B >= 5) & (R - B < 45)

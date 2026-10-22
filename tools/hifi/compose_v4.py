@@ -27,6 +27,10 @@ REFS = {
     'dumpling': dict(art='concepts/roster/r2/dumpling_scottish_fold/dumpling_scottish_fold_turnaround.png',
                      panels=dict(front=(30, 345), q34=(345, 633), side=(633, 940), back=(940, 1280)),
                      ppm=550 / 1.45, ground=626, bg=238),
+    # Patch (Calico): r3 turnaround, 552 px = 1.45 m (ear tips → soles); side / 3/4 views face right (her right side)
+    'patch': dict(art='concepts/roster/r3/patch_calico/patch_calico_turnaround.png',
+                  panels=dict(front=(0, 312), q34=(312, 605), side=(605, 925), back=(925, 1280)),
+                  ppm=552 / 1.45, ground=625, bg=233),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
