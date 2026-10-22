@@ -325,25 +325,27 @@ def sk_out(y):
     y = np.clip(y, _SKY[-1], _SKY[0]); return _skr(y), _skz(y)
 
 
-TIERS = [(0.735, 0.592, 0.012, 18), (0.63, SK_HEM, 0.0, 18)]     # (top, ruffled hem, extra flare, flutes)
+TIERS = [(0.735, 0.592, 0.025, 18, (0.15, 0.24, 0.12, 0.19)), (0.63, SK_HEM, 0.05, 18, (0.228, 0.262, 0.18, 0.222))]
+# (top, hem at the front / back centre, hem rise at the sides, flutes, (R top, R hem, depth top, depth hem)): each tier
+# flares from its gathered top to its hem (widest there, a bell, not a balloon); the hem is a "smile" — lowest at the
+# front / back centre, higher at the sides (sheet front: sides 0.53, centre 0.475; side view the reverse)
 
 
 def tier(k, nu=72):
-    """One tulle tier: gathered at its top, falling round and full to a fluted, softly rolled ruffle hem."""
-    y0, y1, ex, fl = TIERS[k]
+    """One tulle tier: gathered at its top, flaring to a fluted ruffle hem that lifts at the sides."""
+    y0, y1, dh, fl, (Rt, Rh, At, Ah) = TIERS[k]
     th = np.linspace(0, TAU, nu, endpoint=False)
+    yh = y1 + dh * np.sin(th) ** 2
     rows = []
     ts = list(np.linspace(0, 0.8, 7)) + [0.88, 0.94, 0.98, 1.0]
     for t in ts:
-        y = y0 + (y1 - y0) * t
-        R, A = sk_out(y)
-        R = R + ex * sstep(0.0, 0.6, t)
-        A = A + ex * sstep(0.0, 0.6, t)
+        e = 1 - (1 - t) ** 1.7
+        R = Rt + (Rh - Rt) * e; A = At + (Ah - At) * e
         rf = sstep(0.7, 0.98, t)                          # ruffle band: flutes deepen toward the hem
-        wav = 1 + (0.003 + 0.016 * rf) * np.cos(th * fl) / np.maximum(R, 0.1)
-        roll = 1 - 0.02 * sstep(0.95, 1.0, t)             # the hem rolls softly in (no hard rim)
-        yy = y + 0.006 * rf * np.cos(th * fl) + 0.012 * sstep(0.9, 1.0, t) * np.sin(th) ** 2 * (k == 1)
-        rows.append(np.stack([np.sin(th) * R * wav * roll, yy, SK_ZC + np.cos(th) * A * wav * roll], -1))
+        bell = 1 + 0.03 * sstep(0.88, 1.0, t)             # the ruffle edge kicks out a little
+        wav = 1 + (0.002 + 0.012 * rf) * np.cos(th * fl) / max(R, 0.1)
+        y = y0 + (yh - y0) * t + 0.005 * rf * np.cos(th * fl)
+        rows.append(np.stack([np.sin(th) * R * wav * bell, y, SK_ZC + np.cos(th) * A * wav * bell], -1))
     return CC.piece('skirt' if k == 1 else 'skirtTop', np.array(rows), close_u=True, thick=0.003, mat='skirt')
 
 
@@ -561,10 +563,10 @@ def paint(R, team_default=True):
     sk = is_('skirt'); put(sk, MINT)
     th = np.arctan2(x, z - SK_ZC)
     put(sk, MINT_D, soft(np.cos(th * 30) - 0.55, 0.3) * 0.35 * (y < 0.70))
-    for y0, y1, _, fl in TIERS:
-        put(sk & (y < y1 + 0.03) & (y > y1 - 0.02), MINT_L, 0.5)
-        put(sk, MINT_D, CP._line(y - (y1 + 0.03) - 0.004 * np.cos(th * fl), 0.0012) * 0.8)
-        put(sk & (y < y1 + 0.012), MINT_D, CP._line(y - (y1 + 0.006) - 0.003 * np.abs(np.cos(th * 45)), 0.001) * 0.7)   # fine ruffle scallops
+    for y0, y1, dh, fl, _ in TIERS:
+        yh = y1 + dh * np.sin(th) ** 2
+        put(sk & (y < yh + 0.03) & (y > yh - 0.02), MINT_L, 0.45)                                   # lighter ruffle band
+        put(sk, MINT_D, CP._line(y - (yh + 0.03) - 0.004 * np.cos(th * fl), 0.0012) * 0.45)         # its gathered seam
     put(sk & (y > 0.705), MINT_D, CP._line(y - 0.709, 0.0012) * 0.6)
     shade[sk & inner] = 1.0
     # ---- socks: white, a folded top band
