@@ -367,7 +367,7 @@ def sock(s, nu=24):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-SHOE_SCALE = V(1.12, 1.05, 1.26)       # white sneaker base (sheet front ±0.068, side −0.074 … +0.163)
+SHOE_SCALE = V(1.12, 1.05, 1.06)       # white sneaker base (sheet front ±0.068, side −0.074 … +0.163)
 HT_TOP = 0.205
 
 
@@ -393,7 +393,7 @@ def shoes():
     for s in (1, -1):
         for pc in (CC.shoe(s), CC.sole(s)):
             o = V(0.086 * s, 0.0, 0.02)
-            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.002 * s, 0, 0.012)
+            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.002 * s, 0, 0.006)
             out.append(pc)
         out.append(hightop(s))
     return out

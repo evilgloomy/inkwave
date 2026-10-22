@@ -30,16 +30,17 @@ REFS = {
     # Patch (Calico): r3 turnaround, 552 px = 1.45 m (ear tips → soles); side / 3/4 views face right (her right side)
     'patch': dict(art='concepts/roster/r3/patch_calico/patch_calico_turnaround.png',
                   panels=dict(front=(0, 312), q34=(312, 605), side=(605, 925), back=(925, 1280)),
-                  ppm=552 / 1.45, ground=625, bg=233),
+                  ppm=552 / 1.45, ground=625, bg=233, white_fur=True),   # white fur ~(237,234,229) on the 232 render grey
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
+WHITE_FUR = False   # hero's fur renders within the 40-sum / 14-max bg tolerance: model masks also take a 9-sum term (the render bg is exactly flat)
 
 
 def set_hero(h):
     """Point every sheet helper (and silhouette_toon) at a heroine's turnaround reference."""
-    global HERO, ART, PANELS, ART_PPM, ART_GROUND, ART_BG
-    R = REFS[h]; HERO = h; ART, PANELS, ART_PPM, ART_GROUND, ART_BG = R['art'], R['panels'], R['ppm'], R['ground'], R.get('bg', 233)
+    global HERO, ART, PANELS, ART_PPM, ART_GROUND, ART_BG, WHITE_FUR
+    R = REFS[h]; HERO = h; WHITE_FUR = R.get('white_fur', False); ART, PANELS, ART_PPM, ART_GROUND, ART_BG = R['art'], R['panels'], R['ppm'], R['ground'], R.get('bg', 233)
 
 
 set_hero(os.environ.get('HERO', 'chloe'))
@@ -89,6 +90,7 @@ def _head_cx(a, top, bot, x0, x1, bg):
     import numpy as np
     A = np.asarray(a).astype(int)[int(top):int(bot), x0:x1]
     m = np.abs(A - np.array(bg)).sum(2) > 40
+    if WHITE_FUR and tuple(bg) == (232, 232, 232): m |= np.abs(A - np.array(bg)).sum(2) > 9
     cols = np.nonzero(m.any(0))[0]
     return x0 + (cols.min() + cols.max() + 1) / 2 if len(cols) else (x0 + x1) / 2
 
@@ -118,15 +120,16 @@ def head_iou(art_im, model_im, bg_art, bg_model=(232, 232, 232)):
     horizontal shifts (head-centred, as headmatch.py)."""
     import numpy as np
     from scipy import ndimage as ndi
-    def mk(im, bg):
+    def mk(im, bg, model=False):
         A = np.asarray(im).astype(int); D = np.abs(A - np.array(bg))
         m = (D.sum(2) > 40) | (D.max(2) > 14)      # max-channel term: light cream fur (tone-mapped ~241,229,205) on the grey
+        if model and WHITE_FUR: m |= D.sum(2) > 9  # white fur (Patch) on the exactly flat render grey
         m = ndi.binary_fill_holes(ndi.binary_closing(m, np.ones((5, 5), bool)))
         lab, n = ndi.label(m)
         if n > 1: sz = ndi.sum(m, lab, range(1, n + 1)); m = np.isin(lab, 1 + np.nonzero(sz > 0.02 * sz.max())[0])
         r = int(round((1.48 - 1.03) / 0.56 * m.shape[0])); m[r:] = False
         return m
-    A, E = mk(art_im, bg_art), mk(model_im, bg_model)
+    A, E = mk(art_im, bg_art), mk(model_im, bg_model, True)
     sh = int(round(0.02 / 0.56 * A.shape[1]))
     return max(((A & np.roll(E, k, 1)).sum() / max((A | np.roll(E, k, 1)).sum(), 1)) for k in range(-sh, sh + 1))
 

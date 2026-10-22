@@ -27,7 +27,7 @@ def art_mask(v):
 
 def render_mask(d, v):
     a = np.asarray(to_art_scale(Image.open(os.path.join(d, f'toon_{v}.png')).convert('RGB'), w=420)).astype(int)
-    return clean(np.abs(a - 233).sum(2) > 24)
+    return clean(np.abs(a - 233).sum(2) > (7 if CV.WHITE_FUR else 24))   # white fur (Patch): the render bg is flat 232
 
 
 def place(m, W=420):
