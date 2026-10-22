@@ -2,7 +2,7 @@
 
 Builds a heroine as a real authored asset: quad cages with edge loops → Catmull-Clark hero LOD → decimated game LOD,
 separate garments, UVs + a packed atlas, a baked cel base map and mask, the game's exact 93-bone rig with skin
-weights, face decal + morph-target face cards, exported as glTF for the engine. **Chloe outfit A (v4c) is locked**; **Bluebell outfit A (v4, f5ec72a) is locked**;
+weights, face decal + morph-target face cards, exported as glTF for the engine. **Chloe outfit A (v4c) is locked**; **Bluebell outfit A (v4, f5ec72a) is locked**; **Dumpling outfit A (v2, f2043a2) is locked**;
 other heroines reuse her body, rig and pipeline (see *A new heroine*).
 
 ```
