@@ -85,7 +85,7 @@ def face_w(P, N=None):
 def _puffs():
     """Fluff puff centres + radii: an even (Fibonacci) spread of directions from the head centre, each puff seated just
     inside the base envelope so it stands ~8 mm proud; none on the face or the neck."""
-    n = 130
+    n = 85
     k = np.arange(n) + 0.5
     phi = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k
     D = np.stack([np.sin(phi) * np.sin(th), np.cos(phi), np.sin(phi) * np.cos(th)], -1)
@@ -100,13 +100,13 @@ def _puffs():
     G = np.stack([(_head_rows(Pp + e[i]) - _head_rows(Pp - e[i])) for i in range(3)], -1)
     G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9)
     keep = (face_w(Pp, G) < 0.3) & (Pp[:, 1] > 1.005)
-    r = 0.04 * (1 + 0.06 * np.sin(np.arange(n) * 2.3))
+    r = 0.052 * (1 + 0.05 * np.sin(np.arange(n) * 2.3))
     return Pp[keep] - G[keep] * (r[keep] - PUFF_PROUD)[:, None], r[keep]
 
 
-PUFF_PROUD = 0.012    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
+PUFF_PROUD = 0.014    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
 PUFF_C, PUFF_R = _puffs()
-PUFF_K = 0.005
+PUFF_K = 0.007
 
 
 def puffs_sdf(P):
@@ -122,7 +122,7 @@ def puffs_sdf(P):
 def head_sdf(P):
     base = _head_rows(P)
     w = face_w(P)
-    d = smin(base + 0.014 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.005)   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
+    d = smin(base + 0.016 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.006)   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
     d = smin(d, ellipsoid(P, (0.0, 1.088, 0.172), (0.07, 0.05, 0.064)), 0.02)     # short muzzle (side +0.225)
     d = smin(d, ellipsoid(P, (0.0, 1.105, 0.232), (0.025, 0.017, 0.016)), 0.008)   # black nose tip (+0.243)
     d = smin(d, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
