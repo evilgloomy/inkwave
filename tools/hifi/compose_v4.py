@@ -31,6 +31,10 @@ REFS = {
     'patch': dict(art='concepts/roster/r3/patch_calico/patch_calico_turnaround.png',
                   panels=dict(front=(0, 312), q34=(312, 605), side=(605, 925), back=(925, 1280)),
                   ppm=552 / 1.45, ground=625, bg=233, white_fur=True),   # white fur ~(237,234,229) on the 232 render grey
+    # Mochi (Bichon): r3b turnaround, 579 px = 1.45 m (bow top → soles); side / 3/4 views face right (her right side)
+    'mochi': dict(art='concepts/roster/r3b/mochi_bichon/mochi_bichon_turnaround.png',
+                  panels=dict(front=(0, 335), q34=(335, 633), side=(633, 920), back=(920, 1280)),
+                  ppm=579 / 1.45, ground=639, bg=245, white_fur=True),   # cream-white fur (255,251,242) on the 245 sheet: outlines + fill
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
@@ -124,6 +128,10 @@ def head_iou(art_im, model_im, bg_art, bg_model=(232, 232, 232)):
         A = np.asarray(im).astype(int); D = np.abs(A - np.array(bg))
         m = (D.sum(2) > 40) | (D.max(2) > 14)      # max-channel term: light cream fur (tone-mapped ~241,229,205) on the grey
         if model and WHITE_FUR: m |= D.sum(2) > 9  # white fur (Patch) on the exactly flat render grey
+        if not model and HERO == 'mochi':          # her fluffy head runs past the 0.56 m window: the cut outline can't be
+            flat = (D <= 4).all(2)                 # filled, so take everything that isn't border-connected flat sheet
+            lab, _ = ndi.label(flat); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+            m |= ~np.isin(lab, edge[edge > 0])
         m = ndi.binary_fill_holes(ndi.binary_closing(m, np.ones((5, 5), bool)))
         lab, n = ndi.label(m)
         if n > 1: sz = ndi.sum(m, lab, range(1, n + 1)); m = np.isin(lab, 1 + np.nonzero(sz > 0.02 * sz.max())[0])

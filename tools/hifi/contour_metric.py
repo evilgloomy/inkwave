@@ -39,9 +39,12 @@ REGIONS_BY = dict(
     dumpling=dict(top=('cream', 0.80, 0.99), skirt=('skirt', 0.39, 0.78), legs=('legsock', 0.10, 0.38, 0.18)),
     # Patch: denim jacket (+ sleeves), mint tiered tulle skirt, white legs + knee socks (the calico tail curls out to her
     # right at 0.35 … 0.45: legs kept within 0.17 m of the centre)
-    patch=dict(jacket=('denim', 0.68, 0.99), skirt=('skirt', 0.46, 0.74), legs=('legsock', 0.08, 0.46, 0.17)))
+    patch=dict(jacket=('denim', 0.68, 0.99), skirt=('skirt', 0.46, 0.74), legs=('legsock', 0.08, 0.46, 0.17)),
+    # Mochi: powder-blue sleeveless romper (top / shorts), white fur legs + white ankle socks (the pompom tail sits
+    # on the seat: legs kept within 0.16 m of the centre)
+    mochi=dict(top=('blue', 0.68, 0.99), skirt=('blue', 0.47, 0.70), legs=('legsock', 0.08, 0.47, 0.16)))
 REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
-CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt', patch='skirt').get(HERO, 'char')
+CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt', patch='skirt', mochi='blue').get(HERO, 'char')
 
 
 def classes(im):
@@ -78,6 +81,13 @@ def classes(im):
         bg = np.isin(lab, edge[edge > 0])
         white = (mn > 205) & (mx - mn < 22) & ~bg
         return dict(denim=denim, skirt=skirt, legsock=white, char=skirt)
+    if HERO == 'mochi':
+        blue = (B > R + 25) & (B > 150) & (G > R + 10)
+        flat = (np.abs(A - (245 if A[2, 2, 0] > 240 else 232)) <= 4).all(2)
+        lab, _ = ndi.label(flat); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        bg = np.isin(lab, edge[edge > 0])
+        white = (mn > 200) & (mx - mn < 26) & ~bg
+        return dict(blue=blue, legsock=white, char=blue)
     if HERO == 'bluebell':
         skirt = (B > R + 25) & (B > 110)
         cream = (mn > 195) & (R - B >= 5) & (R - B < 45)
