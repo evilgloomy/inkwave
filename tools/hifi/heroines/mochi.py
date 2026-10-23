@@ -444,8 +444,9 @@ def paint(R, team_default=True):
         Q = Pk[hp]; d = np.linalg.norm(Q[:, None] - PUFF_C[None], axis=-1) - PUFF_R[None]
         o2 = np.argsort(d, 1)[:, :2]; d1 = np.take_along_axis(d, o2, 1)
         c1 = PUFF_C[o2[:, 0]]
-        arc = np.clip(1 - (d1[:, 1] - d1[:, 0]) / 0.0026, 0, 1) * ((Q[:, 1] < c1[:, 1] + 0.01))   # puff seams, under each puff
-        al = np.zeros(hp.shape); al[hp] = arc * 0.85
+        pick = (np.sin(o2[:, 0] * 12.9898) * 43758.5453) % 1.0 < 0.3                     # a few curls (~30 % of the puffs)
+        arc = np.clip(1 - (d1[:, 1] - d1[:, 0]) / 0.0022, 0, 1) * (Q[:, 1] < c1[:, 1] - 0.012) * pick   # lower arc under the puff
+        al = np.zeros(hp.shape); al[hp] = arc * 0.7
         put(hp, '#cfc2ad', al)
     tl = b & (reg == RG.index('tail'))
     put(tl, TAIL_C)
