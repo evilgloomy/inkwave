@@ -61,7 +61,7 @@ _HR[:, 1] += 0.008 * np.interp(_HR[:, 0], [1.0, 1.03, 1.33, 1.39], [0, 1, 1, 0.6
 _HR[:, 2] += np.interp(_HR[:, 0], [1.1, 1.15, 1.2, 1.3, 1.33, 1.38], [0, 0.012, 0.016, 0.016, 0.01, 0])     # forehead fluff 9 mm further forward
 _HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
 HEAD_N = 2.3
-FACE_N = 1.6     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
+FACE_N = 1.45     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
 
 
 def _head_rows(P):
@@ -85,7 +85,7 @@ def face_w(P, N=None):
 def _puffs():
     """Fluff puff centres + radii: an even (Fibonacci) spread of directions from the head centre, each puff seated just
     inside the base envelope so it stands ~8 mm proud; none on the face or the neck."""
-    n = 118
+    n = 130
     k = np.arange(n) + 0.5
     phi = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k
     D = np.stack([np.sin(phi) * np.sin(th), np.cos(phi), np.sin(phi) * np.cos(th)], -1)
@@ -100,13 +100,13 @@ def _puffs():
     G = np.stack([(_head_rows(Pp + e[i]) - _head_rows(Pp - e[i])) for i in range(3)], -1)
     G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9)
     keep = (face_w(Pp, G) < 0.3) & (Pp[:, 1] > 1.005)
-    r = 0.043 * (1 + 0.06 * np.sin(np.arange(n) * 2.3))
+    r = 0.04 * (1 + 0.06 * np.sin(np.arange(n) * 2.3))
     return Pp[keep] - G[keep] * (r[keep] - PUFF_PROUD)[:, None], r[keep]
 
 
-PUFF_PROUD = 0.011    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
+PUFF_PROUD = 0.012    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
 PUFF_C, PUFF_R = _puffs()
-PUFF_K = 0.006
+PUFF_K = 0.005
 
 
 def puffs_sdf(P):
@@ -122,9 +122,9 @@ def puffs_sdf(P):
 def head_sdf(P):
     base = _head_rows(P)
     w = face_w(P)
-    d = smin(base + 0.007 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.007)          # fluff cloud; smooth face
-    d = smin(d, ellipsoid(P, (0.0, 1.09, 0.168), (0.072, 0.05, 0.066)), 0.02)     # short muzzle (side +0.225)
-    d = smin(d, ellipsoid(P, (0.0, 1.105, 0.236), (0.025, 0.017, 0.017)), 0.008)   # black nose tip (+0.243)
+    d = smin(base + 0.014 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.005)   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
+    d = smin(d, ellipsoid(P, (0.0, 1.088, 0.172), (0.07, 0.05, 0.064)), 0.02)     # short muzzle (side +0.225)
+    d = smin(d, ellipsoid(P, (0.0, 1.105, 0.232), (0.025, 0.017, 0.016)), 0.008)   # black nose tip (+0.243)
     d = smin(d, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
     return d
 
@@ -294,7 +294,7 @@ def sk_out(y):
     in a touch at the hem; side +0.132 / −0.098 (seat)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
     R = 0.129 + 0.041 * np.sin(np.pi / 2 * np.clip(t / 0.88, 0, 1)) ** 1.2 - 0.006 * sstep(0.85, 1.0, t)
-    A = 0.113 + 0.012 * np.sin(np.pi / 2 * np.clip(t / 0.8, 0, 1)) - 0.006 * sstep(0.8, 1.0, t)   # seat / tummy flare (side not vertical)
+    A = 0.105 + 0.028 * np.sin(np.pi / 2 * np.clip(t / 0.75, 0, 1)) - 0.008 * sstep(0.78, 1.0, t)   # seat / tummy flare (side not vertical)
     return R, A
 
 
@@ -384,7 +384,7 @@ _n0 = nrm(V(-0.42, 0.3, 0.86))
 _bn = nrm(_n0 - (_n0 @ _bw) * _bw)
 BOW_F = (_bw, np.cross(_bn, _bw), _bn)
 BOW_O = None   # set in apply(): sheet front knot (−0.085, 1.405), side z ≈ +0.04
-BOW_SCALE = 0.92
+BOW_SCALE = 1.0
 
 
 def head_bow():
