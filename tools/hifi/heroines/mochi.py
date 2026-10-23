@@ -58,9 +58,10 @@ _HR = np.array([   # y, half-width (front), front z, back z: the cloud's base en
     (1.31, 0.195, 0.184, -0.143), (1.33, 0.18, 0.17, -0.124), (1.35, 0.16, 0.148, -0.103), (1.37, 0.132, 0.116, -0.074),
     (1.385, 0.098, 0.082, -0.048), (HEAD_TOP, 0.03, 0.022, -0.014)])
 _HR[:, 1] += 0.008 * np.interp(_HR[:, 0], [1.0, 1.03, 1.33, 1.39], [0, 1, 1, 0.6])     # proxy pass: sides 8 mm fuller
-_HR[:, 2] += 0.009 * np.interp(_HR[:, 0], [1.1, 1.17, 1.33, 1.38], [0, 1, 1, 0])     # forehead fluff 9 mm further forward
+_HR[:, 2] += np.interp(_HR[:, 0], [1.1, 1.15, 1.2, 1.3, 1.33, 1.38], [0, 0.012, 0.016, 0.016, 0.01, 0])     # forehead fluff 9 mm further forward
 _HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
 HEAD_N = 2.3
+FACE_N = 1.6     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
 
 
 def _head_rows(P):
@@ -68,7 +69,8 @@ def _head_rows(P):
     yc = np.clip(y, HEAD_BOT, HEAD_TOP)
     A = _HF(yc); a = np.maximum(A[..., 0], 0.006); zf = np.maximum(A[..., 1], 0.006); zb = np.minimum(A[..., 2], -0.006)
     c = np.where(z > 0, zf, -zb)
-    r = ((np.abs(x) / a) ** HEAD_N + (np.abs(z) / c) ** HEAD_N) ** (1 / HEAD_N)
+    n = np.where(z > 0, HEAD_N - (HEAD_N - FACE_N) * sstep(1.0, 1.06, yc) * sstep(1.3, 1.24, yc), HEAD_N)   # rounder face front
+    r = ((np.abs(x) / a) ** n + (np.abs(z) / c) ** n) ** (1 / n)
     d = (r - 1) * np.minimum(a, c)
     return np.maximum(d, np.maximum(y - HEAD_TOP, HEAD_BOT - y))
 
@@ -83,7 +85,7 @@ def face_w(P, N=None):
 def _puffs():
     """Fluff puff centres + radii: an even (Fibonacci) spread of directions from the head centre, each puff seated just
     inside the base envelope so it stands ~8 mm proud; none on the face or the neck."""
-    n = 150
+    n = 118
     k = np.arange(n) + 0.5
     phi = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k
     D = np.stack([np.sin(phi) * np.sin(th), np.cos(phi), np.sin(phi) * np.cos(th)], -1)
@@ -98,10 +100,11 @@ def _puffs():
     G = np.stack([(_head_rows(Pp + e[i]) - _head_rows(Pp - e[i])) for i in range(3)], -1)
     G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9)
     keep = (face_w(Pp, G) < 0.3) & (Pp[:, 1] > 1.005)
-    r = 0.036 * (1 + 0.07 * np.sin(np.arange(n) * 2.3))
-    return Pp[keep] - G[keep] * (r[keep] - 0.008)[:, None], r[keep]
+    r = 0.043 * (1 + 0.06 * np.sin(np.arange(n) * 2.3))
+    return Pp[keep] - G[keep] * (r[keep] - PUFF_PROUD)[:, None], r[keep]
 
 
+PUFF_PROUD = 0.011    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
 PUFF_C, PUFF_R = _puffs()
 PUFF_K = 0.006
 
@@ -119,7 +122,7 @@ def puffs_sdf(P):
 def head_sdf(P):
     base = _head_rows(P)
     w = face_w(P)
-    d = smin(base + 0.004 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.008)          # fluff cloud; smooth face
+    d = smin(base + 0.007 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.007)          # fluff cloud; smooth face
     d = smin(d, ellipsoid(P, (0.0, 1.09, 0.168), (0.072, 0.05, 0.066)), 0.02)     # short muzzle (side +0.225)
     d = smin(d, ellipsoid(P, (0.0, 1.105, 0.236), (0.025, 0.017, 0.017)), 0.008)   # black nose tip (+0.243)
     d = smin(d, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
@@ -164,7 +167,7 @@ def leg_tube(P, s):
     dx = P[..., 0] - s * np.interp(y, *LEG_X); dz = (P[..., 2] - np.interp(y, *LEG_Z)) / kz
     rad = np.hypot(dx, dz)
     out = 0.4 + 0.6 * np.clip(s * dx / np.maximum(rad, 1e-6), 0, 1)
-    bump = 0.0035 * np.exp(-((y - 0.30) / 0.05) ** 2)                     # soft calf swell (outer side)
+    bump = 0.0065 * np.exp(-((y - 0.31) / 0.065) ** 2) + 0.003 * np.exp(-((y - 0.45) / 0.05) ** 2)   # calf swell + thigh (outer side)
     return (rad - _leg_r(y) - bump * out) * np.sqrt(kz)
 
 
@@ -291,7 +294,7 @@ def sk_out(y):
     in a touch at the hem; side +0.132 / −0.098 (seat)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
     R = 0.129 + 0.041 * np.sin(np.pi / 2 * np.clip(t / 0.88, 0, 1)) ** 1.2 - 0.006 * sstep(0.85, 1.0, t)
-    A = 0.114 + 0.004 * np.sin(np.pi * t) - 0.004 * sstep(0.85, 1.0, t)
+    A = 0.113 + 0.012 * np.sin(np.pi / 2 * np.clip(t / 0.8, 0, 1)) - 0.006 * sstep(0.8, 1.0, t)   # seat / tummy flare (side not vertical)
     return R, A
 
 
@@ -301,9 +304,11 @@ def shorts(nu=56):
     rows = []
     for t in (0.0, 0.03, 0.1, 0.2, 0.32, 0.45, 0.58, 0.7, 0.8, 0.88, 0.94, 0.98, 1.0):
         y0 = SK_TOP - (SK_TOP - SK_HEM) * t
-        y = y0 + 0.012 * s2 * sstep(0.6, 1.0, t)                         # smile hem: the sides lift 1.2 cm
         R, A = sk_out(y0)
-        rows.append(np.stack([np.sin(th) * R, y, SK_ZC + np.cos(th) * A], -1))
+        xx = np.sin(th) * R
+        lift = 0.012 * s2 + 0.016 * np.clip(((np.abs(xx) - 0.085) / 0.085) ** 2, 0, 1) * (np.abs(xx) < 0.085)   # ∪∪ leg openings
+        y = y0 + lift * sstep(0.55, 1.0, t)
+        rows.append(np.stack([xx, y, SK_ZC + np.cos(th) * A], -1))
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.004, mat='skirt')
 
 
@@ -374,12 +379,12 @@ def _surface(f, o, d):
 
 # sheet: the loops span x −0.17 … 0 in the front view (rising ~20° toward her left) and z −0.02 … +0.12 in the side
 # view (the front loop higher): the bow lies across her right crown, its loop axis running out-front
-_bw = nrm(V(0.17, 0.062, 0.14))
-_n0 = nrm(V(-0.5, 0.62, 0.6))
+_bw = nrm(V(0.17, 0.055, 0.085))
+_n0 = nrm(V(-0.42, 0.3, 0.86))
 _bn = nrm(_n0 - (_n0 @ _bw) * _bw)
 BOW_F = (_bw, np.cross(_bn, _bw), _bn)
 BOW_O = None   # set in apply(): sheet front knot (−0.085, 1.405), side z ≈ +0.04
-BOW_SCALE = 0.8
+BOW_SCALE = 0.92
 
 
 def head_bow():
@@ -393,7 +398,7 @@ def tank(nu=20):
     """Grey vertical capsule on her back (sheet side 0.66 … 0.87, z −0.21 … −0.10): rows along y."""
     rows = []
     th = np.linspace(0, TAU, nu, endpoint=False)
-    prof = [(-1.0, 0.0), (-0.985, 0.42), (-0.93, 0.74), (-0.84, 0.92), (-0.7, 1.0), (0.7, 1.0), (0.84, 0.92), (0.93, 0.74), (0.985, 0.42), (1.0, 0.0)]
+    prof = [(u, (1 - abs(u) ** 2.6) ** 0.5 * (1 - 0.06 * u)) for u in np.linspace(-1, 1, 12)]   # v1b: egg-round capsule (no straight sides)
     for u, f in prof:
         f = max(f, 1e-3)
         rows.append(TANK_C + np.stack([np.sin(th) * TANK_RX * f, np.full(nu, u * TANK_H), np.cos(th) * TANK_RZ * f], -1))
@@ -455,7 +460,7 @@ def paint(R, team_default=True):
     sk = is_('skirt'); put(sk, ROMPER)
     put(sk & (z > 0.05) & (y < 0.56), ROMPER_D, CP._line(x, 0.0012) * 0.55)
     th = np.arctan2(x, z - SK_ZC)
-    put(sk, ROMPER_D, CP._line(y - (SK_HEM + 0.012 * np.sin(th) ** 2) - 0.012, 0.0012) * 0.5)
+    
     put(sk & (y > SK_TOP - 0.02), ROMPER_D, CP._line(y - 0.684, 0.0013) * 0.7)
     shade[sk & inner] = 1.0
     # ---- team: bow (hbow) + collar trim (tbow)
@@ -509,12 +514,12 @@ def apply():
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
-    o = _surface(head_sdf, HEAD_C, V(-0.09, 1.41, 0.05) - HEAD_C)
-    BOW_O = o + _bn * 0.012
+    o = _surface(head_sdf, HEAD_C, V(-0.092, 1.40, 0.05) - HEAD_C)
+    BOW_O = o + _bn * 0.012 + V(0, 0.006, 0)        # stands up out of the fluff
     C.HBOW_O = BOW_O; C.HBOW_F = BOW_F
     # face: atlas window y 1.00 … 1.20 (= src/game/heroine-face.js FACE_SPEC.mochi win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.0, y1=1.2, zmin_n=0.18)
-    C.FACE_EYE = dict(x=0.073, y=1.136, rx=0.024, ry=0.029)
+    C.FACE_EYE = dict(x=0.074, y=1.136, rx=0.027, ry=0.032)
     C.FACE_MOUTH = dict(x=0.0, y=1.062, rx=0.042, ry=0.026, half_w=0.038, cover=FUR)
     CP.paint = paint
 

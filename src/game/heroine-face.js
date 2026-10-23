@@ -110,15 +110,15 @@ export const FACE_SPEC = {
     // ground 639, centre 189): big glossy black eyes (±0.073, 1.136; 0.043 × 0.053) with white highlights, a round
     // black nose at 1.101, an open smile with a pink tongue (1.035 … 1.075), pink blush (±0.112, 1.097)
     win: { y0: 1.0 },
-    eye: { x: 0.073, y: 1.136, rx: 0.0225, ry: 0.027 },
-    happy: { x: 0.073, y: 1.14, rx: 0.024, ry: 0.026 },
+    eye: { x: 0.074, y: 1.136, rx: 0.0255, ry: 0.0305 },
+    happy: { x: 0.074, y: 1.14, rx: 0.026, ry: 0.028 },
     sclera: '#161213', iris: ['#161213', '#2a2224'], irisLite: '#3a3234', irisR: [0.98, 1.0], irisDx: 0, irisRing: null, pupilGlow: false,
-    pupil: { dx: 0, dy: 0, rx: 0.012, ry: 0.016, c: '#0a0808' },
-    hl: [{ dx: 0.007, dy: 0.012, r: 0.0065 }, { dx: -0.007, dy: -0.011, r: 0.003 }], hlMirror: true,
+    pupil: { dx: 0, dy: 0, rx: 0.013, ry: 0.018, c: '#0a0808' },
+    hl: [{ dx: 0.008, dy: 0.013, r: 0.0075 }, { dx: -0.008, dy: -0.012, r: 0.0035 }], hlMirror: true,
     rim: '#0f0c0c', rimW: 0.0026, lidW: 0.004, lashes: 0,
     closed: '#1a1414', closedW: 0.0042,
     nose: { y: 1.101, w: 0.05, h: 0.034, c: '#141112', lite: '#5a5658', round: true },
-    mouth: { y: 1.074, w: 0.072, dip: 0.009, open: 0.032, cheer: 1.25, c: '#2a1a16', lw: 0.003, rest: 'open', inside: '#8a4a42', tongue: '#f2a49a' },
+    mouth: { y: 1.074, w: 0.084, dip: 0.01, open: 0.038, cheer: 1.25, c: '#2a1a16', lw: 0.003, rest: 'open', inside: '#8a4a42', tongue: '#f2a49a' },
     blush: { x: 0.112, y: 1.097, rx: 0.021, ry: 0.012, c: '#f9b9b0', hatch: '#ef9e96' },
   },
 
