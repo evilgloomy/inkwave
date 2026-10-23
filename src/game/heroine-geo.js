@@ -1026,7 +1026,11 @@ const MOCHI = {
     fluff: { base: 0.026, amp: 0.022, n: 6, face: 0.62 } },
   ear: { az: 1.5, el: 0.5, sink: 0.04, tipX: 1, tipY: -0.4, tipZ: 0, yaw: 0, len: 0.05, w: 0.05, t: 0.02, fur: '#fbf8f2', inner: '#fbf8f2' },
   fur: '#fbf8f2', shade: '#e9e2d4',
-  tail: [new V3(0, 0.64, -0.095), new V3(0, 0.63, -0.13), new V3(0, 0.625, -0.16), new V3(0, 0.625, -0.185), new V3(0, 0.63, -0.205), new V3(0, 0.64, -0.22), new V3(0, 0.65, -0.23)],
+  // hi-fi v1 (tools/hifi/heroines/mochi.py, r3b sheet): a slim 0.335 m fur arm hanging to the round paw (0.199, 0.566),
+  // and the grey pompom on the seat (0, 0.585, −0.168) — rig rests (the tail bones all sit inside the pompom)
+  armRest: { uArm: new V3(0.135, 0.905, -0.02), fArm: new V3(0.158, 0.765, -0.022), hand: new V3(0.196, 0.578, -0.006) },
+  gripSlide: 0.11,   // slim short arms: the support paw may grip long guns up to 11 cm nearer the body (as Patch)
+  tail: [new V3(0, 0.608, -0.108), new V3(0, 0.602, -0.126), new V3(0, 0.597, -0.144), new V3(0, 0.592, -0.162), new V3(0, 0.588, -0.18), new V3(0, 0.585, -0.196), new V3(0, 0.584, -0.21)],
 };
 function buildMochi(B) {
   const S = MOCHI, F = S.fur, HD = makeHead(S.head);
@@ -1225,6 +1229,7 @@ const HIFI_TANK = {
   bluebell: [{ body: '#e9e9ea', trim: '#7d8188' }],   // r2 sheet: round white pack, grey window
   dumpling: [{ body: '#cccbc7', trim: '#8d8c89' }],   // r2 sheet: grey pill pack, dark window
   patch: [{ body: '#a6a9ad', trim: '#6d7177' }],      // r3 sheet: grey canister, dark window
+  mochi: [{ body: '#c0c1c4', trim: '#8c8f95' }],      // r3b sheet: grey vertical capsule, dark window
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {
