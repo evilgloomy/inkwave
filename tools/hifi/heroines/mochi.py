@@ -29,7 +29,7 @@ from scipy.interpolate import PchipInterpolator as _Pchip
 TAU = 2 * np.pi
 
 # ------------------------------------------------------------------------------------------------ palette
-ORANGE = '#fdf9f0'     # cream-white bichon fur (sheet 255,251,242); ORANGE = quickview's fur colour
+ORANGE = '#fffdf7'     # cream-white bichon fur (sheet 255,251,242); ORANGE = quickview's fur colour
 FUR = ORANGE
 FUR_D = '#eee3d2'      # fluff shading (sheet 239,229,215)
 TEAM_GREY = '#a9abb1'  # bow + collar trim: the sheet's neutral team slot
@@ -59,9 +59,10 @@ _HR = np.array([   # y, half-width (front), front z, back z: the cloud's base en
     (1.385, 0.098, 0.082, -0.048), (HEAD_TOP, 0.03, 0.022, -0.014)])
 _HR[:, 1] += 0.008 * np.interp(_HR[:, 0], [1.0, 1.03, 1.33, 1.39], [0, 1, 1, 0.6])     # proxy pass: sides 8 mm fuller
 _HR[:, 2] += np.interp(_HR[:, 0], [1.1, 1.15, 1.2, 1.3, 1.33, 1.38], [0, 0.012, 0.016, 0.016, 0.01, 0])     # forehead fluff 9 mm further forward
+_HR[:, 1] -= 0.005; _HR[:, 2] -= 0.004; _HR[:, 3] += 0.005     # v2: prouder puffs stand on a smaller base
 _HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
 HEAD_N = 2.3
-FACE_N = 1.45     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
+FACE_N = 1.6     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
 
 
 def _head_rows(P):
@@ -104,7 +105,7 @@ def _puffs():
     return Pp[keep] - G[keep] * (r[keep] - PUFF_PROUD)[:, None], r[keep]
 
 
-PUFF_PROUD = 0.014    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
+PUFF_PROUD = 0.018    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
 PUFF_C, PUFF_R = _puffs()
 PUFF_K = 0.007
 
@@ -122,9 +123,9 @@ def puffs_sdf(P):
 def head_sdf(P):
     base = _head_rows(P)
     w = face_w(P)
-    d = smin(base + 0.016 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.006)   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
-    d = smin(d, ellipsoid(P, (0.0, 1.088, 0.172), (0.07, 0.05, 0.064)), 0.02)     # short muzzle (side +0.225)
-    d = smin(d, ellipsoid(P, (0.0, 1.105, 0.232), (0.025, 0.017, 0.016)), 0.008)   # black nose tip (+0.243)
+    d = smin(base + 0.02 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.005)   # v2: deeper, crisper scallops   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
+    d = smin(d, ellipsoid(P, (0.0, 1.088, 0.18), (0.068, 0.05, 0.07)), 0.02)     # v2: muzzle juts to +0.25
+    d = smin(d, ellipsoid(P, (0.0, 1.106, 0.248), (0.026, 0.018, 0.017)), 0.008)   # black nose tip (+0.243)
     d = smin(d, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
     return d
 
@@ -148,7 +149,7 @@ def paw_ref(P, s):
 
 LEG_Y = [0.07, 0.10, 0.13, 0.17, 0.21, 0.25, 0.29, 0.33, 0.37, 0.42, 0.47, 0.52, 0.57, 0.62, 0.67]
 LEG_R = [0.031, 0.0325, 0.035, 0.0385, 0.042, 0.045, 0.0472, 0.0488, 0.0505, 0.053, 0.0565, 0.0605, 0.064, 0.066, 0.066]  # monotone taper (no straight runs)
-LEG_X = ([0.07, 0.20, 0.30, 0.40, 0.44, 0.50, 0.60, 0.67], [0.094, 0.092, 0.0885, 0.0835, 0.081, 0.078, 0.073, 0.069])   # curved axis, feet splay
+LEG_X = ([0.07, 0.20, 0.30, 0.40, 0.44, 0.50, 0.60, 0.67], [0.09, 0.0895, 0.0885, 0.086, 0.0845, 0.082, 0.078, 0.074])   # v2: outer edge tapers in to the ankle
 LEG_Z = ([0.07, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.67], [0.0, 0.0, -0.003, 0.0, 0.01, 0.018, 0.02, 0.018])
 LEG_KZ = ([0.07, 0.14, 0.20, 0.26, 0.32, 0.40, 0.48, 0.67], [0.80, 0.82, 0.88, 0.95, 1.0, 1.04, 1.04, 1.0])
 SOCK_OFF = 0.0055
@@ -167,7 +168,7 @@ def leg_tube(P, s):
     dx = P[..., 0] - s * np.interp(y, *LEG_X); dz = (P[..., 2] - np.interp(y, *LEG_Z)) / kz
     rad = np.hypot(dx, dz)
     out = 0.4 + 0.6 * np.clip(s * dx / np.maximum(rad, 1e-6), 0, 1)
-    bump = 0.0065 * np.exp(-((y - 0.31) / 0.065) ** 2) + 0.003 * np.exp(-((y - 0.45) / 0.05) ** 2)   # calf swell + thigh (outer side)
+    bump = 0.01 * np.exp(-((y - 0.31) / 0.07) ** 2) + 0.004 * np.exp(-((y - 0.45) / 0.05) ** 2)   # calf swell + thigh (outer side)
     return (rad - _leg_r(y) - bump * out) * np.sqrt(kz)
 
 
@@ -216,8 +217,8 @@ def tail_sdf(P):
 # ------------------------------------------------------------------------------------------------ romper top (sleeveless)
 # rows (y, half-width x, front z, back z): slim chest ±0.11, a soft tummy flaring into the shorts (sheet front ±0.14 @
 # 0.66; side front +0.13), narrow strap shoulders so the fur arms come out of the armholes
-TEE_ROWS = [(0.655, 0.141, 0.131, -0.096), (0.70, 0.128, 0.13, -0.096), (0.74, 0.121, 0.13, -0.097), (0.78, 0.117, 0.129, -0.098),
-            (0.82, 0.115, 0.127, -0.099), (0.86, 0.113, 0.123, -0.1), (0.89, 0.111, 0.117, -0.1), (0.92, 0.106, 0.108, -0.097),
+TEE_ROWS = [(0.655, 0.148, 0.133, -0.1), (0.70, 0.136, 0.132, -0.099), (0.74, 0.127, 0.131, -0.099), (0.78, 0.12, 0.129, -0.099),
+            (0.82, 0.115, 0.127, -0.099), (0.86, 0.112, 0.123, -0.1), (0.89, 0.111, 0.117, -0.1), (0.92, 0.106, 0.108, -0.097),
             (0.945, 0.098, 0.097, -0.091), (0.965, 0.086, 0.085, -0.081), (0.98, 0.073, 0.073, -0.069), (0.992, 0.061, 0.063, -0.059),
             (1.0, 0.054, 0.057, -0.053)]
 _TY = np.array([r[0] for r in TEE_ROWS])
@@ -293,8 +294,8 @@ def sk_out(y):
     """Outer half-width / half-depth of the shorts: ±0.128 @ 0.70 → ±0.165 @ 0.52 (sheet front), a soft A-line that curves
     in a touch at the hem; side +0.132 / −0.098 (seat)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
-    R = 0.129 + 0.041 * np.sin(np.pi / 2 * np.clip(t / 0.88, 0, 1)) ** 1.2 - 0.006 * sstep(0.85, 1.0, t)
-    A = 0.105 + 0.028 * np.sin(np.pi / 2 * np.clip(t / 0.75, 0, 1)) - 0.008 * sstep(0.78, 1.0, t)   # seat / tummy flare (side not vertical)
+    R = 0.135 + 0.04 * np.sin(np.pi / 2 * np.clip(t / 0.8, 0, 1)) - 0.012 * sstep(0.8, 1.0, t) ** 1.5   # v2: rounder bell, tucks at the hem
+    A = 0.108 + 0.03 * np.sin(np.pi / 2 * np.clip(t / 0.7, 0, 1)) - 0.014 * sstep(0.75, 1.0, t) ** 1.5   # seat / tummy flare (side not vertical)
     return R, A
 
 
@@ -380,11 +381,11 @@ def _surface(f, o, d):
 # sheet: the loops span x −0.17 … 0 in the front view (rising ~20° toward her left) and z −0.02 … +0.12 in the side
 # view (the front loop higher): the bow lies across her right crown, its loop axis running out-front
 _bw = nrm(V(0.17, 0.055, 0.085))
-_n0 = nrm(V(-0.42, 0.3, 0.86))
+_n0 = nrm(V(-0.35, 0.18, 0.92))   # v2: upright, facing front-right
 _bn = nrm(_n0 - (_n0 @ _bw) * _bw)
 BOW_F = (_bw, np.cross(_bn, _bw), _bn)
 BOW_O = None   # set in apply(): sheet front knot (−0.085, 1.405), side z ≈ +0.04
-BOW_SCALE = 1.0
+BOW_SCALE = 1.08
 
 
 def head_bow():
@@ -437,7 +438,15 @@ def paint(R, team_default=True):
     # ---- fur: cream-white everywhere; the pompom tail grey
     b = is_('body'); put(b, FUR)
     head = b & (reg == RG.index('head'))
-    put(head & (z > 0.2), '#141112', soft(1 - (x / 0.025) ** 2 - ((y - 1.105) / 0.017) ** 2, 0.15))   # nose (decal draws it too)
+    put(head & (z > 0.2), '#141112', soft(1 - (x / 0.026) ** 2 - ((y - 1.106) / 0.018) ** 2, 0.15))   # nose (decal draws it too)
+    hp = head & (face_w(Pk) < 0.2)
+    if hp.any():
+        Q = Pk[hp]; d = np.linalg.norm(Q[:, None] - PUFF_C[None], axis=-1) - PUFF_R[None]
+        o2 = np.argsort(d, 1)[:, :2]; d1 = np.take_along_axis(d, o2, 1)
+        c1 = PUFF_C[o2[:, 0]]
+        arc = np.clip(1 - (d1[:, 1] - d1[:, 0]) / 0.0026, 0, 1) * ((Q[:, 1] < c1[:, 1] + 0.01))   # puff seams, under each puff
+        al = np.zeros(hp.shape); al[hp] = arc * 0.85
+        put(hp, '#cfc2ad', al)
     tl = b & (reg == RG.index('tail'))
     put(tl, TAIL_C)
     put(tl, TAIL_D, soft(-(nrm_[..., 1]) - 0.55, 0.3) * 0.5)
@@ -515,7 +524,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
     o = _surface(head_sdf, HEAD_C, V(-0.092, 1.40, 0.05) - HEAD_C)
-    BOW_O = o + _bn * 0.012 + V(0, 0.006, 0)        # stands up out of the fluff
+    BOW_O = o + _bn * 0.012 + V(0, 0.004, 0)        # stands up out of the fluff
     C.HBOW_O = BOW_O; C.HBOW_F = BOW_F
     # face: atlas window y 1.00 … 1.20 (= src/game/heroine-face.js FACE_SPEC.mochi win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.0, y1=1.2, zmin_n=0.18)
