@@ -305,7 +305,7 @@ TAIL_COLS = (15, 17)
 TAIL_STEP = 0.028                            # tail tube ring spacing (a heroine module may densify it)
 HEAD_C = np.array([0.0, 1.17, 0.012])
 TAIL_LEAD = [V(0.0, 0.655, -0.095), V(0.0, 0.615, -0.098)]    # tail tube: out of the root hole before C.TAIL
-HEAD_NT = None      # per-hero head ring resolution (None → NT; 2·NT doubles the head, neck band goes 1 → 2 quads+tris)
+HEAD_NT = None      # per-hero head ring resolution (None → NT; m·NT: the neck band fans 1 → m, a quad + m − 1 tris)
 H_LAT = [-60, -50, -40, -31, -22, -14, -6, 2, 10, 18, 26, 35, 44, 53, 62]     # head latitude rings (deg) from HEAD_C
 
 
@@ -397,12 +397,13 @@ def build_body():
         Q = raycast(head_ref, np.tile(HEAD_C, (nh, 1)), D, tmax=0.4)
         H.append(B.add(Q, 'head'))
     if nh == NT: B.band(R[-1], H[0])
-    else:                                     # 1 → 2 transition: each neck quad fans into a quad + a triangle
-        assert nh == 2 * NT, nh
+    else:                                     # 1 → m transition: each neck quad fans into a quad + (m − 1) triangles
+        m = nh // NT; assert nh == m * NT and nh % 8 == 0, nh
         Lr, U = R[-1], H[0]
         for k in range(NT):
-            a, b = Lr[k], Lr[(k + 1) % NT]; u0, u1, u2 = U[2 * k], U[2 * k + 1], U[(2 * k + 2) % nh]
-            B.quad(a, b, u2, u1); B.f.append((int(a), int(u1), int(u0)))
+            a, b = Lr[k], Lr[(k + 1) % NT]; u = [U[(m * k + j) % nh] for j in range(m + 1)]
+            B.quad(a, b, u[m], u[m - 1])
+            for j in range(m - 1): B.f.append((int(a), int(u[j + 1]), int(u[j])))
     for i in range(len(H) - 1): B.band(H[i], H[i + 1])
     h2 = NT // 2
     B.seam_col(R[TAIL_ROWS[1]:], h2)          # back centre (above the tail root)
