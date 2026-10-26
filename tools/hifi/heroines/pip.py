@@ -274,7 +274,7 @@ def paw_ref(P, s):
 LEG_Y = [0.07, 0.10, 0.13, 0.17, 0.21, 0.25, 0.29, 0.33, 0.37, 0.42, 0.47, 0.52, 0.57, 0.62, 0.67]
 LEG_R = [0.034, 0.035, 0.0365, 0.039, 0.042, 0.045, 0.0475, 0.0495, 0.052, 0.0555, 0.059, 0.063, 0.067, 0.069, 0.069]
 LEG_X = ([0.07, 0.20, 0.30, 0.37, 0.44, 0.52, 0.60, 0.67], [0.088, 0.0855, 0.0835, 0.082, 0.08, 0.077, 0.074, 0.07])
-LEG_Z = ([0.07, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.67], [0.0, 0.0, 0.0, 0.002, 0.006, 0.01, 0.012, 0.012])
+LEG_Z = ([0.07, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.67], [-0.015, -0.015, -0.015, -0.013, -0.009, -0.002, 0.006, 0.012])   # lower legs 1.5 cm back (sheet side)
 LEG_KZ = ([0.07, 0.14, 0.20, 0.26, 0.32, 0.40, 0.48, 0.67], [0.80, 0.82, 0.86, 0.9, 0.92, 0.92, 0.9, 0.88])
 SOCK_OFF = 0.0055
 SOCK_TOP = 0.30
@@ -517,7 +517,7 @@ def hem_band(nu=72):
 # ------------------------------------------------------------------------------------------------ leg warmers / boots
 WARM_TOP, WARM_BOT = 0.285, 0.15
 _WY = [0.15, 0.165, 0.18, 0.2, 0.22, 0.24, 0.257, 0.271, 0.281, 0.287]
-_WR = [0.052, 0.055, 0.058, 0.056, 0.059, 0.057, 0.059, 0.058, 0.054, 0.049]     # slouchy, three soft bunches
+_WR = [0.048, 0.054, 0.059, 0.058, 0.061, 0.06, 0.06, 0.057, 0.052, 0.046]     # slouchy barrel, soft bunches     # slouchy, three soft bunches
 
 
 def warmer(s, nu=22, nrow=16):
@@ -548,7 +548,7 @@ def boot_shaft(s, nu=24):
     for y, rx, rz, dz in ((0.05, 0.058, 0.084, 0.012), (0.07, 0.058, 0.08, 0.008), (0.09, 0.058, 0.074, 0.004),
                           (0.11, 0.058, 0.07, 0.0), (0.13, 0.058, 0.068, -0.002), (0.15, 0.059, 0.068, -0.003),
                           (BOOT_TOP - 0.004, 0.06, 0.069, -0.003), (BOOT_TOP, 0.056, 0.065, -0.003), (BOOT_TOP - 0.006, 0.05, 0.059, -0.003)):
-        rows.append(np.stack([cx + np.sin(th) * rx, np.full(nu, y) + 0.004 * (-np.cos(th)) * (y > 0.14), dz + np.cos(th) * rz], -1))
+        rows.append(np.stack([cx + np.sin(th) * rx, np.full(nu, y) + 0.004 * (-np.cos(th)) * (y > 0.14), dz - 0.015 + np.cos(th) * rz], -1))
     return CC.piece('shoeTop' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='shoe')
 
 
@@ -559,7 +559,7 @@ def boot_strap(s, nu=16):
     G = []
     for y in (0.098, 0.106, 0.114, 0.122):
         r = np.interp(y, [0.09, 0.11, 0.13], [0.075, 0.071, 0.069]) + 0.004
-        G.append(np.stack([cx + np.sin(th) * r * 0.86, np.full(nu, y) + 0.012 * np.cos(th) ** 2, 0.004 + np.cos(th) * r * 1.08], -1))
+        G.append(np.stack([cx + np.sin(th) * r * 0.86, np.full(nu, y) + 0.012 * np.cos(th) ** 2, -0.011 + np.cos(th) * r * 1.08], -1))
     return CC.piece('shoeStrap' + ('L' if s > 0 else 'R'), np.array(G), thick=0.003, mat='sole')
 
 
@@ -568,7 +568,7 @@ def shoes():
     for s in (1, -1):
         for pc in (CC.shoe(s), CC.sole(s)):
             o = V(0.086 * s, 0.0, 0.02)
-            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.004 * s, 0, 0.0)
+            pc['v'] = o + (pc['v'] - o) * SHOE_SCALE + V(0.004 * s, 0, -0.015)
             out.append(pc)
         out.append(boot_shaft(s))
         out.append(boot_strap(s))
