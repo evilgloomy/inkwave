@@ -243,7 +243,9 @@ def leg_sdf(P, s=None):
 def sock_sdf(P):
     y = P[..., 1]
     d = np.minimum(leg_tube(P, 1), leg_tube(P, -1)) - SOCK_OFF - 0.0035 * sstep(0.186, 0.196, y)   # folded cuff band
-    d = d - 0.009 * sstep(0.175, 0.125, y)     # v3: the sock bunches out over the shoe collar (sheet: no straight ankle run)
+    lx = np.interp(np.clip(y, LEG_X[0][0], LEG_X[0][-1]), *LEG_X)
+    w_out = np.clip((np.abs(P[..., 0]) - lx) / 0.025 + 0.3, 0, 1)           # outer side only (keeps the ankle gap open)
+    d = d - 0.009 * sstep(0.175, 0.125, y) * w_out   # v3: the sock bunches out over the shoe collar (sheet: no straight ankle run)
     return smax(d, np.maximum(y - SOCK_TOP, 0.075 - y), 0.002)
 
 
