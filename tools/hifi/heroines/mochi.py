@@ -60,6 +60,8 @@ _HR = np.array([   # y, half-width (front), front z, back z: the cloud's base en
 _HR[:, 1] += 0.008 * np.interp(_HR[:, 0], [1.0, 1.03, 1.33, 1.39], [0, 1, 1, 0.6])     # proxy pass: sides 8 mm fuller
 _HR[:, 2] += np.interp(_HR[:, 0], [1.1, 1.15, 1.2, 1.3, 1.33, 1.38], [0, 0.012, 0.016, 0.016, 0.01, 0])     # forehead fluff 9 mm further forward
 _HR[:, 1] -= 0.005; _HR[:, 2] -= 0.004; _HR[:, 3] += 0.005     # v2: prouder puffs stand on a smaller base
+_HR[:, 1] += 0.008; _HR[:, 2] += 0.008 + 0.01 * np.interp(_HR[:, 0], [1.2, 1.29, 1.36], [0, 1, 0]); _HR[:, 3] -= 0.006   # v3: shallow puffs → fuller base
+_HR[:, 1] -= 0.05 * np.interp(_HR[:, 0], [0.99, 1.04, 1.13, 1.2, 1.24], [0.5, 1, 1, 0.3, 0])   # v3: a narrower core; the ear lobes make the width
 _HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
 HEAD_N = 2.3
 FACE_N = 1.6     # v1b: the face front is a rounder dome (sheet side: eye 5 cm behind the face front, 10 cm behind the nose)
@@ -77,57 +79,113 @@ def _head_rows(P):
 
 
 def face_w(P, N=None):
-    """1 on the smooth face (front, y 1.02 … 1.25, |x| < 0.2), 0 on the fluff."""
+    """1 on the smooth face (front, y 1.02 … 1.25, |x| < 0.16), 0 on the fluff."""
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     nz = (z - 0.0) / np.maximum(np.linalg.norm(P - HEAD_C, axis=-1), 1e-6) if N is None else N[..., 2]
-    return sstep(0.5, 0.68, nz) * sstep(1.0, 1.035, y) * sstep(1.262, 1.235, y) * sstep(0.2, 0.17, np.abs(x))
+    ell = (x / 0.16) ** 2 + ((y - 1.135) / np.where(y > 1.135, 0.135, 0.14)) ** 2     # v3: a round face, not a box
+    return sstep(0.25, 0.5, nz) * sstep(1.05, 0.75, ell)
+
+
+# v3: the face sits back in the fluff as a rounder dome (sheet side view: the eye ~5 cm behind the face front), framed by
+# two hanging ear lobes (sheet front: inner edge ±0.155 … ±0.17 from the temple to the jaw, outer edge in the outline
+# ±0.27; side: a scalloped oval y 1.02 … 1.23, z −0.15 … +0.05)
+FACE_RECESS = 0.03
+
+
+def _face_recess(P):
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    nz = z / np.maximum(np.linalg.norm(P - HEAD_C, axis=-1), 1e-6)
+    w = sstep(0.25, 0.6, nz) * sstep(0.99, 1.05, y) * sstep(1.30, 1.24, y)
+    ell = (x / 0.16) ** 2 + ((y - 1.135) / 0.14) ** 2
+    return FACE_RECESS * (1 - np.exp(-(x / 0.07) ** 2)) * w * sstep(1.15, 0.55, ell)
+
+
+LOBE_C = V(0.205, 1.14, -0.025); LOBE_R = V(0.075, 0.112, 0.135)
+
+
+def lobe_base(P):
+    d = None
+    for s_ in (1, -1):
+        e = ellipsoid(P, LOBE_C * V(s_, 1, 1), LOBE_R)
+        d = e if d is None else np.minimum(d, e)
+    return d
+
+
+def _fib(n):
+    k = np.arange(n) + 0.5
+    phi = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k
+    return np.stack([np.sin(phi) * np.sin(th), np.cos(phi), np.sin(phi) * np.cos(th)], -1)
+
+
+def _seat(f, O, D, r, proud):
+    """Puff centres on the surface f = 0 along rays O + t D, sunk r − proud along the normal."""
+    lo = np.zeros(len(D)); hi = np.full(len(D), 0.45)
+    for _ in range(32):
+        mid = 0.5 * (lo + hi); ins = f(O + D * mid[:, None]) < 0
+        lo = np.where(ins, mid, lo); hi = np.where(ins, hi, mid)
+    Pp = O + D * lo[:, None]
+    e = np.eye(3) * 1e-4
+    G = np.stack([(f(Pp + e[i]) - f(Pp - e[i])) for i in range(3)], -1)
+    G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9)
+    return Pp, G, Pp - G * (r - proud)[:, None]
+
+
+PUFF_N, PUFF_RAD, PUFF_PROUD, PUFF_K = 330, 0.04, 0.008, 0.0012     # v3: ~4.5 cm shallow arcs, crisp cusps (art ~3–4 cm, ~5 mm deep)
+LOBE_N, LOBE_RAD, LOBE_PROUD = 80, 0.036, 0.008
 
 
 def _puffs():
-    """Fluff puff centres + radii: an even (Fibonacci) spread of directions from the head centre, each puff seated just
-    inside the base envelope so it stands ~8 mm proud; none on the face or the neck."""
-    n = 85
-    k = np.arange(n) + 0.5
-    phi = np.arccos(1 - 2 * k / n); th = np.pi * (1 + 5 ** 0.5) * k
-    D = np.stack([np.sin(phi) * np.sin(th), np.cos(phi), np.sin(phi) * np.cos(th)], -1)
-    D[:, 0] *= 1.25                                          # the head is wider than tall / deep: spread x evenly
-    D /= np.linalg.norm(D, axis=1, keepdims=True)
-    lo = np.zeros(n); hi = np.full(n, 0.45)
-    for _ in range(30):
-        mid = 0.5 * (lo + hi); Q = HEAD_C + D * mid[:, None]; ins = _head_rows(Q) < 0
-        lo = np.where(ins, mid, lo); hi = np.where(ins, hi, mid)
-    Pp = HEAD_C + D * lo[:, None]
-    e = np.eye(3) * 1e-4
-    G = np.stack([(_head_rows(Pp + e[i]) - _head_rows(Pp - e[i])) for i in range(3)], -1)
-    G /= np.maximum(np.linalg.norm(G, axis=1, keepdims=True), 1e-9)
-    keep = (face_w(Pp, G) < 0.3) & (Pp[:, 1] > 1.005)
-    r = 0.052 * (1 + 0.05 * np.sin(np.arange(n) * 2.3))
-    return Pp[keep] - G[keep] * (r[keep] - PUFF_PROUD)[:, None], r[keep]
+    """Fluff puffs: an even (Fibonacci) spread over the base envelope (none on the face, the neck or under the ear
+    lobes) + a spread over each ear lobe (only where it stands out of the head)."""
+    D = _fib(PUFF_N); D[:, 0] *= 1.25; D /= np.linalg.norm(D, axis=1, keepdims=True)
+    r = PUFF_RAD * (1 + 0.08 * np.sin(np.arange(PUFF_N) * 2.3))
+    Pp, G, Ch = _seat(_head_rows, HEAD_C, D, r, PUFF_PROUD)
+    keep = (face_w(Pp, G) < 0.3) & (Pp[:, 1] > 1.005) & (lobe_base(Pp) > 0.012)
+    Ch, rh = Ch[keep], r[keep]
+    Cl, rl = [], []
+    for s_ in (1, -1):
+        Dl = _fib(LOBE_N); c = LOBE_C * V(s_, 1, 1)
+        rr = LOBE_RAD * (1 + 0.08 * np.sin(np.arange(LOBE_N) * 1.7 + s_))
+        Pq, Gq, Cq = _seat(lambda Q: ellipsoid(Q, c, LOBE_R), c, Dl, rr, LOBE_PROUD)
+        k = (_head_rows(Pq) > -0.004) & (Pq[:, 1] > 1.0)
+        Cl.append(Cq[k]); rl.append(rr[k])
+    return Ch, rh, np.concatenate(Cl), np.concatenate(rl)
 
 
-PUFF_PROUD = 0.018    # v1b: bigger, prouder puffs (round scallops ~7 cm, ~1.3 cm deep) — v1a read as a fine wiggle
-PUFF_C, PUFF_R = _puffs()
-PUFF_K = 0.007
+PUFF_C, PUFF_R, LPUFF_C, LPUFF_R = _puffs()
+from scipy.spatial import cKDTree as _KD
+_KDH, _KDL = _KD(PUFF_C), _KD(LPUFF_C)
 
 
-def puffs_sdf(P):
-    sh = P.shape[:-1]; Q = P.reshape(-1, 3); out = np.empty(len(Q))
-    for i in range(0, len(Q), 8192):
-        q = Q[i:i + 8192]
-        d = np.linalg.norm(q[:, None, :] - PUFF_C[None], axis=-1) - PUFF_R[None]
-        m = d.min(1)
-        out[i:i + 8192] = m - PUFF_K * np.log(np.exp(-(d - m[:, None]) / PUFF_K).sum(1))
-    return out.reshape(sh)
+def _ksdf(P, kd, Cc, Rr, k=PUFF_K, nn=8):
+    sh = P.shape[:-1]; Q = P.reshape(-1, 3)
+    _, I = kd.query(Q, k=nn)
+    d = np.linalg.norm(Q[:, None, :] - Cc[I], axis=-1) - Rr[I]
+    m = d.min(1)
+    return (m - k * np.log(np.exp(-(d - m[:, None]) / k).sum(1))).reshape(sh)
+
+
+def puffs_sdf(P): return _ksdf(P, _KDH, PUFF_C, PUFF_R)
+def lobe_puffs_sdf(P): return _ksdf(P, _KDL, LPUFF_C, LPUFF_R)
+
+
+def head_fields(P):
+    """(rest of the head, ear lobes) — head_sdf = their union; paint inks the crease where they meet."""
+    w = face_w(P)
+    base = _head_rows(P) + _face_recess(P)
+    dh = smin(base + 0.02 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.003)
+    dh = smin(dh, ellipsoid(P, (0.0, 1.088, 0.18), (0.068, 0.05, 0.07)), 0.02)     # muzzle (front +0.25)
+    dh = smin(dh, ellipsoid(P, (0.0, 1.106, 0.248), (0.026, 0.018, 0.017)), 0.008)   # black nose tip
+    dh = smin(dh, ellipsoid(P, (0.0, 1.135, 0.165), (0.05, 0.055, 0.055)), 0.02)    # v3: the bridge above the muzzle (face front at eye height)
+    dh = smin(dh, ellipsoid(P, (0.0, 1.058, 0.158), (0.05, 0.034, 0.052)), 0.02)    # v3: the open-smile jaw under the muzzle
+    dh = smin(dh, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
+    dl = smin(lobe_base(P) + 0.02, lobe_puffs_sdf(P), 0.003)
+    return dh, dl
 
 
 def head_sdf(P):
-    base = _head_rows(P)
-    w = face_w(P)
-    d = smin(base + 0.02 * (1 - w), puffs_sdf(P) + 0.03 * w, 0.005)   # v2: deeper, crisper scallops   # v1c: valleys carved by the puffs (round scallops ~2 cm deep)          # fluff cloud; smooth face
-    d = smin(d, ellipsoid(P, (0.0, 1.088, 0.18), (0.068, 0.05, 0.07)), 0.02)     # v2: muzzle juts to +0.25
-    d = smin(d, ellipsoid(P, (0.0, 1.106, 0.248), (0.026, 0.018, 0.017)), 0.008)   # black nose tip (+0.243)
-    d = smin(d, ellipsoid(P, (0.0, 1.0, 0.0), (0.075, 0.03, 0.07)), 0.02)         # throat over the neck
-    return d
+    dh, dl = head_fields(P)
+    return smin(dh, dl, 0.004)
 
 
 # ------------------------------------------------------------------------------------------------ arms (0.335 m) / legs
@@ -168,7 +226,10 @@ def leg_tube(P, s):
     dx = P[..., 0] - s * np.interp(y, *LEG_X); dz = (P[..., 2] - np.interp(y, *LEG_Z)) / kz
     rad = np.hypot(dx, dz)
     out = 0.4 + 0.6 * np.clip(s * dx / np.maximum(rad, 1e-6), 0, 1)
-    bump = 0.01 * np.exp(-((y - 0.31) / 0.07) ** 2) + 0.004 * np.exp(-((y - 0.45) / 0.05) ** 2)   # calf swell + thigh (outer side)
+    # v3 (Momo v3 / Chloe v4d): a soft calf swell, a slight knee in-curve and a round thigh, each narrow enough that the
+    # outer edge keeps turning (the v2 broad swell left 15 cm straight vertical runs)
+    bump = (0.008 * np.exp(-((y - 0.295) / 0.042) ** 2) - 0.003 * np.exp(-((y - 0.375) / 0.028) ** 2)
+            + 0.007 * np.exp(-((y - 0.445) / 0.035) ** 2))
     return (rad - _leg_r(y) - bump * out) * np.sqrt(kz)
 
 
@@ -182,6 +243,7 @@ def leg_sdf(P, s=None):
 def sock_sdf(P):
     y = P[..., 1]
     d = np.minimum(leg_tube(P, 1), leg_tube(P, -1)) - SOCK_OFF - 0.0035 * sstep(0.186, 0.196, y)   # folded cuff band
+    d = d - 0.009 * sstep(0.175, 0.125, y)     # v3: the sock bunches out over the shoe collar (sheet: no straight ankle run)
     return smax(d, np.maximum(y - SOCK_TOP, 0.075 - y), 0.002)
 
 
@@ -217,8 +279,9 @@ def tail_sdf(P):
 # ------------------------------------------------------------------------------------------------ romper top (sleeveless)
 # rows (y, half-width x, front z, back z): slim chest ±0.11, a soft tummy flaring into the shorts (sheet front ±0.14 @
 # 0.66; side front +0.13), narrow strap shoulders so the fur arms come out of the armholes
-TEE_ROWS = [(0.655, 0.148, 0.133, -0.1), (0.70, 0.136, 0.132, -0.099), (0.74, 0.127, 0.131, -0.099), (0.78, 0.12, 0.129, -0.099),
-            (0.82, 0.115, 0.127, -0.099), (0.86, 0.112, 0.123, -0.1), (0.89, 0.111, 0.117, -0.1), (0.92, 0.106, 0.108, -0.097),
+TEE_ROWS = [(0.655, 0.148, 0.131, -0.104), (0.70, 0.136, 0.127, -0.099), (0.74, 0.127, 0.125, -0.094), (0.78, 0.12, 0.125, -0.092),
+            (0.82, 0.115, 0.126, -0.093), (0.86, 0.112, 0.123, -0.097),   # v3: side front / back curve (tummy → chest, lumbar)
+            (0.89, 0.111, 0.117, -0.1), (0.92, 0.106, 0.108, -0.097),
             (0.945, 0.098, 0.097, -0.091), (0.965, 0.086, 0.085, -0.081), (0.98, 0.073, 0.073, -0.069), (0.992, 0.061, 0.063, -0.059),
             (1.0, 0.054, 0.057, -0.053)]
 _TY = np.array([r[0] for r in TEE_ROWS])
@@ -290,26 +353,33 @@ SK_TOP, SK_HEM = 0.70, 0.49
 SK_ZC = 0.017
 
 
+_AF = _Pchip([0.49, 0.53, 0.58, 0.62, 0.65, 0.70], [0.091, 0.106, 0.117, 0.117, 0.114, 0.108])   # v3: tummy at 0.6, front slants in to the hem
+_AB = _Pchip([0.49, 0.53, 0.58, 0.63, 0.70], [0.1, 0.116, 0.126, 0.124, 0.108])                   # v3: a round seat, tucked at the hem
+
+
 def sk_out(y):
-    """Outer half-width / half-depth of the shorts: ±0.128 @ 0.70 → ±0.165 @ 0.52 (sheet front), a soft A-line that curves
-    in a touch at the hem; side +0.132 / −0.098 (seat)."""
+    """Outer half-width / front / back half-depth of the shorts: ±0.128 @ 0.70 → ±0.165 @ 0.52 (sheet front), a soft
+    A-line that curves in at the hem; side: a round tummy and seat, both tucking in to the hem (v3: no vertical runs)."""
     t = np.clip((SK_TOP - y) / (SK_TOP - SK_HEM), 0, 1)
-    R = 0.135 + 0.04 * np.sin(np.pi / 2 * np.clip(t / 0.8, 0, 1)) - 0.012 * sstep(0.8, 1.0, t) ** 1.5   # v2: rounder bell, tucks at the hem
-    A = 0.108 + 0.03 * np.sin(np.pi / 2 * np.clip(t / 0.7, 0, 1)) - 0.014 * sstep(0.75, 1.0, t) ** 1.5   # seat / tummy flare (side not vertical)
-    return R, A
+    R = 0.135 + 0.04 * np.sin(np.pi / 2 * np.clip(t / 0.8, 0, 1)) - 0.016 * sstep(0.7, 1.0, t) ** 1.5   # rounder bell, tucks at the hem
+    yc = np.clip(y, SK_HEM, SK_TOP)
+    return R, _AF(yc), _AB(yc)
 
 
-def shorts(nu=56):
+def shorts(nu=64):
     th = np.linspace(0, TAU, nu, endpoint=False)
     s2 = np.sin(th) ** 2
     rows = []
-    for t in (0.0, 0.03, 0.1, 0.2, 0.32, 0.45, 0.58, 0.7, 0.8, 0.88, 0.94, 0.98, 1.0):
+    for t in (0.0, 0.03, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.78, 0.85, 0.9, 0.94, 0.97, 0.99, 1.0):
         y0 = SK_TOP - (SK_TOP - SK_HEM) * t
-        R, A = sk_out(y0)
+        R, Af, Ab = sk_out(y0)
         xx = np.sin(th) * R
-        lift = 0.012 * s2 + 0.016 * np.clip(((np.abs(xx) - 0.085) / 0.085) ** 2, 0, 1) * (np.abs(xx) < 0.085)   # ∪∪ leg openings
-        y = y0 + lift * sstep(0.55, 1.0, t)
-        rows.append(np.stack([xx, y, SK_ZC + np.cos(th) * A], -1))
+        # v3: a curved hem — the outer sides lift 3 cm (round corners in front, an arched hem in the side / 3/4 views) and
+        # ∪∪ leg openings rise to the crotch
+        lift = 0.03 * s2 ** 1.5 + 0.016 * np.clip(((np.abs(xx) - 0.085) / 0.085) ** 2, 0, 1) * (np.abs(xx) < 0.085)
+        y = y0 + lift * sstep(0.5, 1.0, t)
+        zz = SK_ZC + np.cos(th) * np.where(np.cos(th) > 0, Af, Ab)
+        rows.append(np.stack([xx, y, zz], -1))
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.004, mat='skirt')
 
 
@@ -392,7 +462,7 @@ def head_bow():
     return CC.bow('hbow', BOW_O, BOW_F, BOW_SCALE)
 
 
-TANK_C = V(0.0, 0.765, -0.158); TANK_H = 0.105; TANK_RX = 0.082; TANK_RZ = 0.058
+TANK_C = V(0.0, 0.765, -0.152); TANK_H = 0.105; TANK_RX = 0.082; TANK_RZ = 0.058
 
 
 def tank(nu=20):
@@ -439,15 +509,29 @@ def paint(R, team_default=True):
     b = is_('body'); put(b, FUR)
     head = b & (reg == RG.index('head'))
     put(head & (z > 0.2), '#141112', soft(1 - (x / 0.026) ** 2 - ((y - 1.106) / 0.018) ** 2, 0.15))   # nose (decal draws it too)
-    hp = head & (face_w(Pk) < 0.2)
-    if hp.any():
-        Q = Pk[hp]; d = np.linalg.norm(Q[:, None] - PUFF_C[None], axis=-1) - PUFF_R[None]
-        o2 = np.argsort(d, 1)[:, :2]; d1 = np.take_along_axis(d, o2, 1)
-        c1 = PUFF_C[o2[:, 0]]
-        pick = (np.sin(o2[:, 0] * 12.9898) * 43758.5453) % 1.0 < 0.3                     # a few curls (~30 % of the puffs)
-        arc = np.clip(1 - (d1[:, 1] - d1[:, 0]) / 0.0022, 0, 1) * (Q[:, 1] < c1[:, 1] - 0.012) * pick   # lower arc under the puff
-        al = np.zeros(hp.shape); al[hp] = arc * 0.7
-        put(hp, '#cfc2ad', al)
+    if head.any():
+        Q = Pk[head]; Nq = nrm_[head]
+        dh, dl = head_fields(Q)
+        # ear-lobe crease: the lobe's scalloped outline where it meets the head (dark at the lower / back edge, a lighter
+        # line up the inner edge by the face — as inked on the sheet)
+        cr = np.clip(1.3 - np.abs(dl - dh) / 0.0032, 0, 1) * (np.minimum(dl, dh) < 0.004)
+        dark = 0.72 + 0.25 * sstep(1.16, 1.06, Q[:, 1]) + 0.2 * sstep(-0.02, -0.08, Q[:, 2])
+        al = np.zeros(head.shape); al[head] = cr * np.clip(dark, 0, 0.95)
+        put(head, '#3b3431', al)
+        # undersides of the lobes / chin puffs: the sheet's warm cream shading
+        al = np.zeros(head.shape); al[head] = sstep(-0.35, -0.75, Nq[:, 1]) * 0.35 * (face_w(Q, Nq) < 0.3)
+        put(head, FUR_D, al)
+        # a few inner curl strokes: a small smile arc (◡) on ~10 % of the head puffs, never on the face
+        _, I = _KDH.query(Q, k=1); c1 = PUFF_C[I]; r1 = PUFF_R[I]
+        ax = c1 - HEAD_C; ax /= np.linalg.norm(ax, axis=1, keepdims=True)
+        v = Q - c1; v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+        ang = np.arccos(np.clip((v * ax).sum(1), -1, 1))
+        tv = v - ax * (v * ax).sum(1, keepdims=True)                  # direction across the puff
+        pick = (np.sin(I * 12.9898) * 43758.5453) % 1.0 < 0.1
+        arc = np.clip(1 - np.abs(ang - 0.42) * r1 / 0.0016, 0, 1) * (tv[:, 1] < -0.45 * np.linalg.norm(tv, axis=1)) * pick
+        arc *= (face_w(Q, Nq) < 0.1) & (dl > dh + 0.004)
+        al = np.zeros(head.shape); al[head] = arc * 0.85
+        put(head, '#8f8478', al)
     tl = b & (reg == RG.index('tail'))
     put(tl, TAIL_C)
     put(tl, TAIL_D, soft(-(nrm_[..., 1]) - 0.55, 0.3) * 0.5)
@@ -516,6 +600,8 @@ def apply():
     # the ears live in the fluff: no upright ear extrusion, empty ear fields
     C.ear_sdf_side = _empty; CM.ear_solid = _empty
     CM.add_ear = lambda B, s, n_rings=6: 0
+    CM.HEAD_NT = 96                                       # v3: a 3× denser head cage for crisp scallops
+    CM.H_LAT = list(np.linspace(-60, 64, 24).round(1))
     CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
     C.ARM = {1: list(ARM_PTS), -1: [p * V(-1, 1, 1) for p in ARM_PTS]}
     CM.ARM_REF_PTS = list(ARM_REF_PTS); CM.ARM_PATH = list(ARM_PATH)
@@ -525,7 +611,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
     o = _surface(head_sdf, HEAD_C, V(-0.092, 1.40, 0.05) - HEAD_C)
-    BOW_O = o + _bn * 0.012 + V(0, 0.004, 0)        # stands up out of the fluff
+    BOW_O = o + _bn * 0.012 + V(0.008, -0.004, 0)   # stands up out of the fluff (v3: on the shallower cloud)
     C.HBOW_O = BOW_O; C.HBOW_F = BOW_F
     # face: atlas window y 1.00 … 1.20 (= src/game/heroine-face.js FACE_SPEC.mochi win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.0, y1=1.2, zmin_n=0.18)
@@ -553,6 +639,8 @@ def asset(G):
     G['POSE_VIEWS'] = dict(front=0, q34=-35, side=-80)
     G['GAME_INSET'] = game_inset
     G['TOON_DISPLAY'] = 'neutral'
+    G['TOON_LINE_K'] = 1.5      # v3: her sheet's ink is ~2× the shared review line
+    G['TOON_CREASE'] = False    # v3: silhouettes only — crease ink on the puff cusps scratched the cloud
 
 
 apply()
