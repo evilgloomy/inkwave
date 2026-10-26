@@ -57,6 +57,9 @@ const HEAD_PARTS = /^(head|ear[LR]|hbow|whiskers|blouse|collar|bbtn)/;
 // ink line width per part (× the global width): thin on the knife pleats so the hull never shows in the valleys
 const LINE_K = [[/^whiskers/, 0]];   // even weight everywhere, as inked on the sheets
 const lineK = (n) => { for (const [re, k] of LINE_K) if (re.test(n)) return k; return 1; };
+// per-hero head ink (vertices skinned to the head): a heavier, darker outline round Mochi's scalloped fluff cloud, as
+// inked on her sheet. Heroines without an entry are unchanged
+const HEAD_INK = { mochi: { w: 1.6, dark: 0.55 } };
 
 /** Hi-fi geometry for a heroine / outfit / LOD tier, or null (not authored, not loaded yet, or far tier). */
 export function getHifiGeo(hero, outfit, tier) {
@@ -88,8 +91,9 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 const SKIP = /^(face_|tank)/;
 
 function convert(gltf, hero, outfit, tier, maps) {
-  const body = { pos: [], nrm: [], base: [], mark: [], team: [], eye: [], pat: [], lw: [], si: [], sw: [], uv: [], idx: [], lineIdx: [], n: 0 };
+  const body = { pos: [], nrm: [], base: [], mark: [], team: [], eye: [], pat: [], lw: [], ld: [], si: [], sw: [], uv: [], idx: [], lineIdx: [], n: 0 };
   const HEAD_B = [BONE_INDEX.head, BONE_INDEX.earL, BONE_INDEX.earR];
+  const HI = HEAD_INK[hero];
   let face = null;
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
@@ -125,7 +129,7 @@ function convert(gltf, hero, outfit, tier, maps) {
         body.eye.push(isHead || hw > 0.5 ? 1 : 0, 1, 0);
         body.pat.push(0, 0, m[2] > 0.5 ? 7 : 0, m[2] > 0.5 ? 1 : 0);
         body.sw.push(A.skinWeight.getX(i), A.skinWeight.getY(i), A.skinWeight.getZ(i), A.skinWeight.getW(i));
-        body.uv.push(u, v); body.lw.push(lk);
+        body.uv.push(u, v); body.lw.push(HI && hw > 0.5 && lk > 0 ? lk * HI.w : lk); body.ld.push(HI && hw > 0.5 ? HI.dark : 1);
       }
       const ix = g.index.array;
       for (let i = 0; i < ix.length; i += 3) {
@@ -144,7 +148,7 @@ function convert(gltf, hero, outfit, tier, maps) {
       body.eye.push(isHead ? 1 : 0, 0, 0);
       body.pat.push(A._pat.getX(i), A._pat.getY(i), A._pat.getZ(i), A._pat.getW(i));
       body.sw.push(A.skinWeight.getX(i), A.skinWeight.getY(i), A.skinWeight.getZ(i), A.skinWeight.getW(i));
-      body.lw.push(lk); body.uv.push(0, 0);
+      body.lw.push(lk); body.ld.push(1); body.uv.push(0, 0);
     }
     remap(body.si, A.skinIndex);
     const ix = g.index.array;
@@ -163,7 +167,7 @@ function convert(gltf, hero, outfit, tier, maps) {
 
 // the sheets carry the tank lower on the back than the shared rig's tank bone (mesh offset only; the bone, and so the
 // ink-level / spray anchors, stay put)
-const TANK_OFFSET = { chloe: [0, -0.1, 0.02], momo: [0, 0.012, 0.021], honey: [0, -0.083, 0.03], bluebell: [0, 0, 0], dumpling: [0, -0.06, 0.0], patch: [0, -0.05, 0.0], mochi: [0, -0.11, 0.012] };   // momo: r2 side view, capsule 0.73…0.99 high on her back; honey: r2 back view, pack 0.69…0.84 on the jacket back
+const TANK_OFFSET = { chloe: [0, -0.1, 0.02], momo: [0, 0.012, 0.021], honey: [0, -0.083, 0.03], bluebell: [0, 0, 0], dumpling: [0, -0.06, 0.0], patch: [0, -0.05, 0.0], mochi: [0, -0.11, 0.018] };   // momo: r2 side view, capsule 0.73…0.99 high on her back; honey: r2 back view, pack 0.69…0.84 on the jacket back
 /** Tank mesh offset (kid space) of a heroine's hi-fi tiers — character.js moves the glass + ink fill with it. */
 export const tankOffset = (hero) => TANK_OFFSET[hero] || null;
 function appendGeo(B, g, line, o = [0, 0, 0]) {
@@ -174,7 +178,7 @@ function appendGeo(B, g, line, o = [0, 0, 0]) {
     B.base.push(A.aBase.getX(i), A.aBase.getY(i), A.aBase.getZ(i));
     B.mark.push(A.aMark.getX(i), A.aMark.getY(i), A.aMark.getZ(i), A.aMark.getW(i));
     B.team.push(A.aTeam.getX(i), A.aTeam.getY(i), line ? 1 : 0);
-    B.eye.push(0, 0, 0); B.pat.push(0, 0, 0, 0); B.lw.push(1); B.uv.push(0, 0);
+    B.eye.push(0, 0, 0); B.pat.push(0, 0, 0, 0); B.lw.push(1); B.ld.push(1); B.uv.push(0, 0);
     for (let k = 0; k < 4; k++) { B.si.push(A.skinIndex.getComponent(i, k)); B.sw.push(A.skinWeight.getComponent(i, k)); }
   }
   const ix = g.index.array;
@@ -219,7 +223,8 @@ function finish(B) {
   for (let i = 0; i < B.n; i++) {
     // near-black on fur, a dark brown on cream / white cloth, a dark rose-brown on pink (linear rgb)
     const r = B.base[i * 3], gg = B.base[i * 3 + 1], b = B.base[i * 3 + 2];
-    lc[i * 4] = 0.003 + r * 0.026; lc[i * 4 + 1] = 0.0028 + gg * 0.017; lc[i * 4 + 2] = 0.0026 + b * 0.011;
+    const dk = B.ld[i] ?? 1;
+    lc[i * 4] = (0.003 + r * 0.026) * dk; lc[i * 4 + 1] = (0.0028 + gg * 0.017) * dk; lc[i * 4 + 2] = (0.0026 + b * 0.011) * dk;
     lc[i * 4 + 3] = Math.max(B.lw[i], 1e-3) * (B.team[i * 3] > 0.5 ? -1 : 1);
   }
   const l = new THREE.BufferGeometry();
