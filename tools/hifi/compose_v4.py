@@ -35,6 +35,13 @@ REFS = {
     'mochi': dict(art='concepts/roster/r3b/mochi_bichon/mochi_bichon_turnaround.png',
                   panels=dict(front=(0, 335), q34=(335, 633), side=(633, 920), back=(920, 1280)),
                   ppm=579 / 1.45, ground=639, bg=245, white_fur=True),   # cream-white fur (255,251,242) on the 245 sheet: outlines + fill
+    # Pip (Chihuahua): r3 turnaround, 556 px = 1.45 m (ear tips → soles); her 3/4 view faces LEFT (camera on her left,
+    # az +35), the side view faces right (az −80)
+    'pip': dict(art='concepts/roster/r3/pip_chihuahua/pip_chihuahua_turnaround.png',
+                panels=dict(front=(0, 327), q34=(327, 625), side=(625, 932), back=(932, 1280)),
+                ppm=556 / 1.45, ground=628, bg=233,
+                hires=dict(art='concepts/roster/r3/pip_chihuahua/pip_chihuahua_turnaround_on_guide_4096x1760.png',
+                           ppm=997.2, ground=1598, cx=841)),
 }
 HERO = 'chloe'
 ART = PANELS = ART_PPM = ART_GROUND = ART_BG = None
