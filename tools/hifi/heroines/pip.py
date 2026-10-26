@@ -158,36 +158,63 @@ def ear_zfront(y):        # (legacy hook) front face at the ear's mid-width
     return ear_mid_z(0.17, y) + ear_th(y)
 
 
-def ear_solid(P, s):
+def _ear_solid_c(P, s):
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
     slab = (np.abs(z - ear_mid_z(x, y)) - ear_th(y)) * _mid_slope(x, y)
-    return smax(ear_front2d(x, y), slab, 0.004)
+    return smax(ear_front2d(x, y), slab, 0.0022)          # crisp rim + tip
 
 
-def _cup(P, s):
+def _cup_c(P, s):
     x, y, z = P[..., 0] * s, P[..., 1], P[..., 2]
     zp = ear_mid_z(x, y); th = ear_th(y)
     depth = np.minimum(0.008, th * 0.7)
     return smax(ear_front2d(x, y, 0.017), ((zp + th - depth) - z) * _mid_slope(x, y), 0.005)
 
 
-def ear_sdf_side(P, s):
-    return smax(ear_solid(P, s), -_cup(P, s), 0.004)
+def _ear_sdf_side_c(P, s):
+    return smax(_ear_solid_c(P, s), -_cup_c(P, s), 0.004)
 
 
-def ear_mark(p, s):
+def _ear_mark_c(p, s):
     """Inner-ear (team) region, + inside: the hollow front, inset from the fawn rim, above the skull."""
     x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
     front = z > ear_mid_z(x, y) - 0.001
     return np.where(front, -ear_front2d(x, y, 0.015), -1.0)
 
 
-def ear_front_n(p, s):
+def _ear_front_n_c(p, s):
     """Front normal of the ear's mid-surface at p (her side s)."""
     x, y = p[..., 0] * s, p[..., 1]; h = 1e-3
     gx = (ear_mid_z(x + h, y) - ear_mid_z(x - h, y)) / (2 * h); gy = (ear_mid_z(x, y + h) - ear_mid_z(x, y - h)) / (2 * h)
     n = np.stack([-gx * s, -gy, np.ones_like(gx)], -1)
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+# per-side ear pitch about the root (+ = tip forward): the side sheet draws her far (left) ear ahead of the near one
+EAR_PITCH = {1: 0.3, -1: -0.15}   # far (left) ear tips 17° forward, near (right) 9° back
+EAR_PIVOT_Y, EAR_PIVOT_Z = 1.30, -0.03
+
+
+def _rot(s):
+    a = EAR_PITCH[s]; c, n = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0], [0, c, -n], [0, n, c]])
+
+
+def ear_to_canon(P, s):
+    if not EAR_PITCH[s]: return P
+    o = np.array([0.0, EAR_PIVOT_Y, EAR_PIVOT_Z]); return (np.asarray(P) - o) @ _rot(s) + o      # R^T (P − o) + o
+
+
+def ear_to_world(P, s):
+    if not EAR_PITCH[s]: return P
+    o = np.array([0.0, EAR_PIVOT_Y, EAR_PIVOT_Z]); return (np.asarray(P) - o) @ _rot(s).T + o
+
+
+def ear_solid(P, s): return _ear_solid_c(ear_to_canon(P, s), s)
+def _cup(P, s): return _cup_c(ear_to_canon(P, s), s)
+def ear_sdf_side(P, s): return _ear_sdf_side_c(ear_to_canon(P, s), s)
+def ear_mark(p, s): return _ear_mark_c(ear_to_canon(p, s), s)
+def ear_front_n(p, s): return _ear_front_n_c(ear_to_canon(p, s), s) @ _rot(s).T
 
 
 EAR_YLO = (1.30, 1.15)   # ring start height at the inner (w 0) / outer (w 1) edge
@@ -199,12 +226,14 @@ def add_ear(B, s, n_rings=9, tip_pow=0.8):
     own fraction across the ear (w) and through its thickness (r), to the tip — the slices of the hollow cone are not
     star-shaped round a centroid, so the shared centroid ray sweep cannot mesh it."""
     P = np.array(B.v)
-    fs = [i for i, f in enumerate(B.f) if B.tag[f[0]] == 'head' and ear_solid(P[list(f)].mean(0)[None], s)[0] < EAR_FOOT
-          and P[list(f)].mean(0)[1] > 1.17]
-    faces = [B.f[i] for i in fs]
-    loop = CM.boundary_loop(faces)
+    hf = [i for i, f in enumerate(B.f) if B.tag[f[0]] == 'head' and P[list(f)].mean(0)[1] > 1.17]
+    dval = ear_solid(np.array([P[list(B.f[i])].mean(0) for i in hf]), s)
+    for foot in (EAR_FOOT, EAR_FOOT - 0.003, EAR_FOOT + 0.003, EAR_FOOT - 0.006, EAR_FOOT + 0.006, EAR_FOOT - 0.009):
+        fs = [i for i, d in zip(hf, dval) if d < foot]           # one clean footprint loop (a pitched ear can split it)
+        try: loop = CM.boundary_loop([B.f[i] for i in fs]); break
+        except AssertionError: continue
     sf = set(fs); B.f = [f for i, f in enumerate(B.f) if i not in sf]
-    base = P[loop]
+    base = ear_to_canon(P[loop], s)
     xs = base[:, 0] * s; ys = base[:, 1]
     # the footprint is a strip along the skull: split its loop at the inner-most / outer-most vertices into a front
     # and a back chain, and spread each over the full ear width by arc length (w 0 → 1), front r = +1, back r = −1
@@ -217,7 +246,7 @@ def add_ear(B, s, n_rings=9, tip_pow=0.8):
     za = np.mean(base[ca, 2] - ear_mid_z(xs[ca], ys[ca])); zb_ = np.mean(base[cb, 2] - ear_mid_z(xs[cb], ys[cb]))
     th_ = 2 * np.pi * ((np.arange(n0) - i0) % n0) / n0
     w = (1 - np.cos(th_)) / 2; r = np.sin(th_) * (1.0 if za > zb_ else -1.0)
-    tip_y = C.EAR_T[1] - 0.009                     # last ring well below the tip: the fan closes to a point, not a flat top
+    tip_y = C.EAR_T[1] - 0.006                     # last ring well below the tip: the fan closes to a point, not a flat top
     prev = loop; rr = [list(loop)]
     bl0 = {k: (0.3 if k == 1 else 0.0) for k in range(1, n_rings + 1)}
     for k in range(1, n_rings + 1):
@@ -230,11 +259,11 @@ def add_ear(B, s, n_rings=9, tip_pow=0.8):
         bl = bl0[k]                                           # ring 1 = the ear's lower edge, then free
         x = xs * bl + x * (1 - bl)
         zb = base[:, 2] * bl + (ear_mid_z(x, y) + r * ear_th(y)) * (1 - bl)
-        Q = np.stack([x * s, y, zb], -1)
+        Q = ear_to_world(np.stack([x * s, y, zb], -1), s)
         R = B.add(Q, 'ear')
         B.band(prev, R); prev = R; rr.append(list(R))
     tx, ty = C.EAR_T
-    tip = B.add(V(tx * s, ty, float(ear_mid_z(np.array([tx]), np.array([ty]))[0])), 'ear')[0]
+    tip = B.add(ear_to_world(V(tx * s, ty, float(ear_mid_z(np.array([tx]), np.array([ty]))[0])), s), 'ear')[0]
     n = len(prev)
     for k in range(n): B.f.append((int(prev[k]), int(prev[(k + 1) % n]), int(tip)))
     kb = int(np.argmin(base[:, 2]))
@@ -355,7 +384,7 @@ def tee_sdf(P):
     return np.maximum((r - 1) * np.minimum(ax, az), np.maximum(_TY[0] - y, y - _TY[-1]))
 
 
-def tee(nu=48, nrow=20):
+def tee(nu=48, nrow=18):
     th = np.linspace(0, TAU, nu, endpoint=False)
     T = np.array(TEE_ROWS); f = _Pchip(T[:, 0], T[:, 1:], axis=0)
     ys = T[0, 0] + (T[-1, 0] - T[0, 0]) * (1 - np.cos(np.linspace(0, np.pi, nrow))) / 2
@@ -465,8 +494,8 @@ SK_TOP, SK_HEM = 0.725, 0.375
 HEM_TOP = 0.432
 _SKY = [0.735, 0.725, 0.70, 0.67, 0.64, 0.60, 0.56, 0.52, 0.48, 0.44, 0.41, 0.39, 0.375]
 _SKR = [0.12, 0.121, 0.135, 0.151, 0.163, 0.178, 0.19, 0.2, 0.207, 0.211, 0.2125, 0.212, 0.209]    # front half-width
-_SKF = [0.113, 0.114, 0.12, 0.128, 0.136, 0.145, 0.153, 0.161, 0.167, 0.172, 0.175, 0.175, 0.173]  # front z
-_SKB = [-0.112, -0.113, -0.122, -0.132, -0.139, -0.152, -0.166, -0.178, -0.19, -0.198, -0.201, -0.198, -0.193]  # back z
+_SKF = [0.113, 0.115, 0.124, 0.135, 0.145, 0.155, 0.163, 0.169, 0.173, 0.176, 0.177, 0.176, 0.173]  # front z
+_SKB = [-0.112, -0.114, -0.126, -0.138, -0.148, -0.162, -0.175, -0.186, -0.195, -0.201, -0.203, -0.2, -0.194]  # back z
 _skf = _Pchip(_SKY[::-1], np.stack([_SKR, _SKF, _SKB], -1)[::-1], axis=0)
 SK_K = 2.15
 
