@@ -305,6 +305,7 @@ TAIL_COLS = (15, 17)
 TAIL_STEP = 0.028                            # tail tube ring spacing (a heroine module may densify it)
 HEAD_C = np.array([0.0, 1.17, 0.012])
 TAIL_LEAD = [V(0.0, 0.655, -0.095), V(0.0, 0.615, -0.098)]    # tail tube: out of the root hole before C.TAIL
+HEAD_NT = None      # per-hero head ring resolution (None → NT; 2·NT doubles the head, neck band goes 1 → 2 quads+tris)
 H_LAT = [-60, -50, -40, -31, -22, -14, -6, 2, 10, 18, 26, 35, 44, 53, 62]     # head latitude rings (deg) from HEAD_C
 
 
@@ -387,27 +388,34 @@ def build_body():
     Pn = np.array(B.v)
     B.seam_loop(loop); B.seam_col(rr, int(np.argmax(Pn[loop, 2])))      # tail root loop + underside line
     # ---- head: latitude rings round HEAD_C, a quad crown cap; neck ring → first head ring
-    th = TAU * np.arange(NT) / NT
+    nh = HEAD_NT or NT
+    th = TAU * np.arange(nh) / nh
     H = []
     for lat in H_LAT:
         la = math.radians(lat)
-        D = np.stack([np.cos(la) * np.sin(th), np.full(NT, math.sin(la)), np.cos(la) * np.cos(th)], -1)
-        Q = raycast(head_ref, np.tile(HEAD_C, (NT, 1)), D, tmax=0.4)
+        D = np.stack([np.cos(la) * np.sin(th), np.full(nh, math.sin(la)), np.cos(la) * np.cos(th)], -1)
+        Q = raycast(head_ref, np.tile(HEAD_C, (nh, 1)), D, tmax=0.4)
         H.append(B.add(Q, 'head'))
-    B.band(R[-1], H[0])
+    if nh == NT: B.band(R[-1], H[0])
+    else:                                     # 1 → 2 transition: each neck quad fans into a quad + a triangle
+        assert nh == 2 * NT, nh
+        Lr, U = R[-1], H[0]
+        for k in range(NT):
+            a, b = Lr[k], Lr[(k + 1) % NT]; u0, u1, u2 = U[2 * k], U[2 * k + 1], U[(2 * k + 2) % nh]
+            B.quad(a, b, u2, u1); B.f.append((int(a), int(u1), int(u0)))
     for i in range(len(H) - 1): B.band(H[i], H[i + 1])
     h2 = NT // 2
     B.seam_col(R[TAIL_ROWS[1]:], h2)          # back centre (above the tail root)
     B.seam_loop(R[-1])                        # neck / head: the head is its own (high-density) island
-    B.seam_col(H, h2)                         # back of the head, neck → crown
+    B.seam_col(H, nh // 2)                         # back of the head, neck → crown
     # crown: the top ring (24) closes with a 6 × 6 grid; start the ring at a grid corner (θ = 45° → j 3) and walk
     top = H[-1]
-    ring = [top[(NT // 8 + k) % NT] for k in range(NT)]   # walk toward −θ so the grid's +u runs toward −x at the front-right
+    ring = [top[(nh // 8 + k) % nh] for k in range(nh)]   # walk toward −θ so the grid's +u runs toward −x at the front-right
     def cap_fn(u, v, G):
         q = coons(G, u, v, np.array(B.v)); d = q - HEAD_C; d /= np.linalg.norm(d)
-        c = NT // 8; d = d + V(0, 0.35 * (1 - max(abs(u - c), abs(v - c)) / c), 0); d /= np.linalg.norm(d)
+        c = nh // 8; d = d + V(0, 0.35 * (1 - max(abs(u - c), abs(v - c)) / c), 0); d /= np.linalg.norm(d)
         return raycast(head_ref, HEAD_C[None], d[None], tmax=0.4)[0]
-    B.grid_cap(ring, cap_fn, NT // 4, NT // 4, 'head')
+    B.grid_cap(ring, cap_fn, nh // 4, nh // 4, 'head')
     nb = [add_ear(B, s) for s in (1, -1)]
     M = B.mesh()
     M['ear_loop'] = nb
