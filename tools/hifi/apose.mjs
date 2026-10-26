@@ -7,10 +7,10 @@ import { writeFileSync } from 'node:fs';
 import { chromePath, gpuArgs } from '../chrome.mjs';
 const [out = '/tmp', prefix = 'apose', ppmS = '1000', lod = 'hero'] = process.argv.slice(2);
 const ABD = +(process.env.ABD ?? 3);   // upper-arm abduction in degrees (ABD=0: pure bind pose)
-// LINES=0 skips the screen-space ink lines (src/game/hero-outline.js). FRAME=head: x −0.3…0.3, y 0.95…1.55 m (head close-ups at the same metric framing); VIEWS=front,q34:35,side — name[:azimuth°]
+// LINES=0 skips the screen-space ink lines (src/game/hero-outline.js). FRAME=head: x −0.3…0.3, y 0.95…1.55 m (head close-ups at the same metric framing; FRAME=headwide: x −0.36…0.36, y 0.88…1.6, uncropped ears + muzzle side-on); VIEWS=front,q34:35,side — name[:azimuth°]
 // (azimuth from +z toward +x: front 0, side 90, back 180)
-const HEAD = process.env.FRAME === 'head';
-const FR = HEAD ? [-0.3, 0.3, 1.55, 0.95] : [-0.5, 0.5, 1.55, -0.05];
+const HEAD = process.env.FRAME === 'head', HEADW = process.env.FRAME === 'headwide';
+const FR = HEAD ? [-0.3, 0.3, 1.55, 0.95] : HEADW ? [-0.36, 0.36, 1.6, 0.88] : [-0.5, 0.5, 1.55, -0.05];
 const ppm = +ppmS, W = Math.round(ppm * (FR[1] - FR[0])), H = Math.round(ppm * (FR[2] - FR[3]));
 const b = await puppeteer.launch({ executablePath: chromePath(), headless: 'new', args: gpuArgs([`--window-size=${W},${H}`]), defaultViewport: { width: W, height: H } });
 const p = await b.newPage();
