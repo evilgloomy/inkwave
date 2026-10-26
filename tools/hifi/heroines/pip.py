@@ -191,8 +191,9 @@ def _ear_front_n_c(p, s):
 
 
 # per-side ear pitch about the root (+ = tip forward): the side sheet draws her far (left) ear ahead of the near one
-EAR_PITCH = {1: 0.3, -1: -0.15}   # far (left) ear tips 17° forward, near (right) 9° back
+EAR_PITCH = {1: 0.2, -1: -0.08}   # far (left) ear tips 11° forward, near (right) 5° back (side sheet), front / 3q kept ≥ 0.94
 EAR_PIVOT_Y, EAR_PIVOT_Z = 1.30, -0.03
+EAR_FILLET = 0.026     # ear ↔ skull blend radius
 
 
 def _rot(s):
@@ -494,8 +495,8 @@ SK_TOP, SK_HEM = 0.725, 0.375
 HEM_TOP = 0.432
 _SKY = [0.735, 0.725, 0.70, 0.67, 0.64, 0.60, 0.56, 0.52, 0.48, 0.44, 0.41, 0.39, 0.375]
 _SKR = [0.12, 0.121, 0.135, 0.151, 0.163, 0.178, 0.19, 0.2, 0.207, 0.211, 0.2125, 0.212, 0.209]    # front half-width
-_SKF = [0.113, 0.115, 0.124, 0.135, 0.145, 0.155, 0.163, 0.169, 0.173, 0.176, 0.177, 0.176, 0.173]  # front z
-_SKB = [-0.112, -0.114, -0.126, -0.138, -0.148, -0.162, -0.175, -0.186, -0.195, -0.201, -0.203, -0.2, -0.194]  # back z
+_SKF = [0.113, 0.114, 0.121, 0.131, 0.141, 0.153, 0.163, 0.171, 0.177, 0.18, 0.179, 0.175, 0.168]  # front z
+_SKB = [-0.112, -0.113, -0.122, -0.133, -0.142, -0.155, -0.168, -0.18, -0.191, -0.198, -0.2, -0.196, -0.188]  # back z
 _skf = _Pchip(_SKY[::-1], np.stack([_SKR, _SKF, _SKB], -1)[::-1], axis=0)
 SK_K = 2.15
 
@@ -775,6 +776,14 @@ def apply():
     C.ear_front2d = ear_front2d; C.ear_zfront = ear_zfront; C.ear_sdf_side = ear_sdf_side; CM.ear_solid = ear_solid
     C.ear_mark = ear_mark
     CM.add_ear = add_ear
+    # a wider fillet where the ears grow out of the skull (the 1.5 cm default leaves a crease line at the root)
+    _hd = lambda P: CM.head_v4(P)
+    _tq = lambda P: C.torso_core(P, neck=True)
+    def _ears_j(P, k=EAR_FILLET):
+        return smin(smin(_hd(P), _tq(P), CM.K_J), smin(ear_sdf_side(P, 1), ear_sdf_side(P, -1), 0.01), k)
+    CM.FIELDS['head'] = _ears_j
+    CM.FIELDS['earL'] = lambda P: smin(ear_sdf_side(P, 1), _hd(P), EAR_FILLET)
+    CM.FIELDS['earR'] = lambda P: smin(ear_sdf_side(P, -1), _hd(P), EAR_FILLET)
     C.torso_core = torso_core
     CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
     C.ARM = {1: list(ARM_PTS), -1: [p * V(-1, 1, 1) for p in ARM_PTS]}
