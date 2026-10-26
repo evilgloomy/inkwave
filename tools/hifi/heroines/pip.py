@@ -178,7 +178,7 @@ def ear_mark(p, s):
     """Inner-ear (team) region, + inside: the hollow front, inset from the fawn rim, above the skull."""
     x, y, z = p[..., 0] * s, p[..., 1], p[..., 2]
     front = z > ear_mid_z(x, y) - 0.001
-    return np.where(front, -ear_front2d(x, y, 0.019), -1.0)
+    return np.where(front, -ear_front2d(x, y, 0.015), -1.0)
 
 
 def ear_front_n(p, s):
@@ -189,28 +189,44 @@ def ear_front_n(p, s):
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-def add_ear(B, s, n_rings=12, tip_pow=0.8):
+EAR_YLO = (1.322, 1.19)   # ring start height at the inner (w 0) / outer (w 1) edge
+EAR_FOOT = 0.015     # head faces within 2 cm of the ear solid are cut (a footprint wide enough for a smooth ear root)
+
+
+def add_ear(B, s, n_rings=9, tip_pow=0.8):
     """Pip's ear sweep: cut the head faces the ear stands on, then walk each base-loop vertex up the ear surface at its
     own fraction across the ear (w) and through its thickness (r), to the tip — the slices of the hollow cone are not
     star-shaped round a centroid, so the shared centroid ray sweep cannot mesh it."""
     P = np.array(B.v)
-    fs = [i for i, f in enumerate(B.f) if B.tag[f[0]] == 'head' and ear_solid(P[list(f)].mean(0)[None], s)[0] < -0.004
+    fs = [i for i, f in enumerate(B.f) if B.tag[f[0]] == 'head' and ear_solid(P[list(f)].mean(0)[None], s)[0] < EAR_FOOT
           and P[list(f)].mean(0)[1] > 1.17]
     faces = [B.f[i] for i in fs]
     loop = CM.boundary_loop(faces)
     sf = set(fs); B.f = [f for i, f in enumerate(B.f) if i not in sf]
     base = P[loop]
     xs = base[:, 0] * s; ys = base[:, 1]
-    w, _, _ = ear_w(xs, ys); w = np.clip(w, 0.0, 1.0)
-    r = np.clip((base[:, 2] - ear_mid_z(xs, ys)) / ear_th(ys), -1, 1)
+    # the footprint is a strip along the skull: split its loop at the inner-most / outer-most vertices into a front
+    # and a back chain, and spread each over the full ear width by arc length (w 0 → 1), front r = +1, back r = −1
+    wa, _, _ = ear_w(xs, ys)
+    n0 = len(loop); i0 = int(np.argmin(wa)); i1 = int(np.argmax(wa))
+    idx = np.r_[np.arange(n0), np.arange(n0)]
+    ca = list(idx[i0:i0 + ((i1 - i0) % n0) + 1]); cb = list(idx[i1:i1 + ((i0 - i1) % n0) + 1])
+    # the footprint loop's vertices sit unevenly on the two sides (the strip hugs the skull), so the rings are spread
+    # evenly round the ear section instead: loop position u → angle θ, w = (1 − cos θ)/2 across, r = ± sin θ through
+    za = np.mean(base[ca, 2] - ear_mid_z(xs[ca], ys[ca])); zb_ = np.mean(base[cb, 2] - ear_mid_z(xs[cb], ys[cb]))
+    th_ = 2 * np.pi * ((np.arange(n0) - i0) % n0) / n0
+    w = (1 - np.cos(th_)) / 2; r = np.sin(th_) * (1.0 if za > zb_ else -1.0)
     tip_y = C.EAR_T[1] - 0.004
     prev = loop; rr = [list(loop)]
+    bl0 = {k: (0.3 if k == 1 else 0.0) for k in range(1, n_rings + 1)}
     for k in range(1, n_rings + 1):
-        t = (k / (n_rings + 0.5)) ** tip_pow
-        y = ys + (tip_y - ys) * t
+        t = ((k - 1) / (n_rings - 0.5)) ** tip_pow
+        ylo = EAR_YLO[0] + (EAR_YLO[1] - EAR_YLO[0]) * w          # the ear's lower edge: inner root → free outer corner
+        y = ylo + (tip_y - ylo) * t
+        y = ys * bl0[k] + y * (1 - bl0[k])
         wk, xi, xo = ear_w(np.zeros_like(y), y)
         x = xi + w * (xo - xi)
-        bl = (1 - t) ** 3                                     # stay on the base footprint low down
+        bl = bl0[k]                                           # ring 1 = the ear's lower edge, then free
         x = xs * bl + x * (1 - bl)
         zb = base[:, 2] * bl + (ear_mid_z(x, y) + r * ear_th(y)) * (1 - bl)
         Q = np.stack([x * s, y, zb], -1)
@@ -417,7 +433,7 @@ def _ring(path, seg, st, s, r, th, kz=1.0):
     return c + D * np.asarray(r)[..., None] if np.ndim(r) else c + D * r
 
 
-def sleeve(s, nu=28):
+def sleeve(s, nu=24):
     path, seg, L = _arm_path(s)
     L0 = L - CUFF_LEN
     stations = list(np.linspace(0, L0 + 0.004, 15))
@@ -432,7 +448,7 @@ def sleeve(s, nu=28):
     return CC.piece('sleeve' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='blouse')
 
 
-def cuff(s, nu=28):
+def cuff(s, nu=24):
     """Sleeve cuff band (TEAM) 0.73 … 0.766: a soft fat ring round the puff's gathered end."""
     path, seg, L = _arm_path(s)
     th = np.linspace(0, TAU, nu, endpoint=False)
@@ -471,7 +487,7 @@ def _hem_y(th):
     return SK_HEM + 0.012 * np.sin(th) ** 2 + 0.006 * (np.cos(th) < 0) * np.cos(th) ** 2   # a soft smile: sides / back higher
 
 
-def skirt(nu=96, nrow=16):
+def skirt(nu=72, nrow=14):
     """A-line knit skirt: gathered softly at the waist seam, rounded bell flare, soft rib flutes toward the hem."""
     th = np.linspace(0, TAU, nu, endpoint=False)
     yh = _hem_y(th) + (HEM_TOP - SK_HEM) - 0.004
@@ -485,7 +501,7 @@ def skirt(nu=96, nrow=16):
     return CC.piece('skirt', np.array(rows), close_u=True, thick=0.003, mat='skirt')
 
 
-def hem_band(nu=96):
+def hem_band(nu=72):
     """TEAM hem band 0.375 … 0.432: a soft rounded band, 2–4 mm proud of the skirt, rounded bottom edge."""
     th = np.linspace(0, TAU, nu, endpoint=False)
     yh = _hem_y(th)
@@ -503,7 +519,7 @@ _WY = [0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.27, 0.285, 0.296, 0.302]
 _WR = [0.057, 0.061, 0.064, 0.062, 0.065, 0.063, 0.065, 0.064, 0.06, 0.054]     # slouchy, three soft bunches
 
 
-def warmer(s, nu=28, nrow=20):
+def warmer(s, nu=22, nrow=16):
     th = np.linspace(0, TAU, nu, endpoint=False)
     ys = np.linspace(WARM_BOT, WARM_TOP, nrow)
     rows = []
@@ -563,16 +579,16 @@ def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(
 
 
 _fn = nrm(V(0.42, 0.18, 0.89))       # her LEFT ear base, facing out-front
-STAR_R = 0.043
+STAR_R = 0.052
 STAR_O = None   # set in apply()
 
 
-def star(nu=60):
+def star(nu=40):
     """Five-point star clip (TEAM) on her left ear base."""
     a, b = CC.frame_from(_fn)
     th = np.linspace(0, TAU, nu, endpoint=False) + np.pi / 2
     k = (np.arange(nu) % (nu // 5)) / (nu // 5)                 # 0..1 per point
-    pet = 0.47 + 0.53 * np.abs(1 - 2 * k) ** 1.6                 # points at k = 0, valleys at 0.5
+    pet = 0.5 + 0.5 * np.abs(1 - 2 * k) ** 1.6                 # points at k = 0, valleys at 0.5
     rows = []
     for rr, hh in ((0.02, 0.008), (0.4, 0.0075), (0.75, 0.0055), (0.93, 0.003), (1.0, 0.0), (0.9, -0.0025), (0.5, -0.0035), (0.02, -0.0035)):
         r = STAR_R * rr * np.where(rr > 0.05, pet, 1.0)
@@ -753,6 +769,18 @@ def game_inset(P, N, keys):
 
 
 def asset(G):
+    # Blender's recalc picks its reference face by distance from the centre — for Pip that is a slanted face under
+    # the foot cap, and it flips the whole (consistently wound, outward) cage. Keep the cage outward by its volume.
+    _recalc = G['recalc_normals']
+    def recalc_normals(ob):
+        _recalc(ob)
+        if ob.name != 'body_cage': return
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        if bm.calc_volume(signed=True) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(ob.data)
+        bm.free()
+    G['recalc_normals'] = recalc_normals
     G['GROUPS'] = [('blouse', ('blouse', 'collar', 'sleeve')), ('skirt', ('skirt',)), ('socks', ('sock',)),
                    ('shoes', ('shoe', 'sole')), ('hbow', ('hbow',)), ('tank', ('tank',))]
     G['TOPS'] = ('blouse',)
