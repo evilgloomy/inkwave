@@ -60,7 +60,7 @@ _HR = np.array([   # y, half-width (front), front z, back z: the cloud's base en
 _HR[:, 1] += 0.008 * np.interp(_HR[:, 0], [1.0, 1.03, 1.33, 1.39], [0, 1, 1, 0.6])     # proxy pass: sides 8 mm fuller
 _HR[:, 2] += np.interp(_HR[:, 0], [1.1, 1.15, 1.2, 1.3, 1.33, 1.38], [0, 0.012, 0.016, 0.016, 0.01, 0])     # forehead fluff 9 mm further forward
 _HR[:, 1] -= 0.005; _HR[:, 2] -= 0.004; _HR[:, 3] += 0.005     # v2: prouder puffs stand on a smaller base
-_HR[:, 1] += 0.008; _HR[:, 2] += 0.008 + 0.01 * np.interp(_HR[:, 0], [1.2, 1.29, 1.36], [0, 1, 0]); _HR[:, 3] -= 0.006   # v3: shallow puffs → fuller base
+_HR[:, 1] += 0.005; _HR[:, 2] += 0.004 + 0.01 * np.interp(_HR[:, 0], [1.2, 1.29, 1.36], [0, 1, 0]); _HR[:, 3] -= 0.006   # v3: shallow puffs → fuller base
 _HR[:, 1] -= 0.05 * np.interp(_HR[:, 0], [0.99, 1.04, 1.13, 1.2, 1.24], [0.5, 1, 1, 0.3, 0])   # v3: a narrower core; the ear lobes make the width
 _HF = _Pchip(_HR[:, 0], _HR[:, 1:], axis=0)
 HEAD_N = 2.3
@@ -353,8 +353,8 @@ SK_TOP, SK_HEM = 0.70, 0.49
 SK_ZC = 0.017
 
 
-_AF = _Pchip([0.49, 0.53, 0.58, 0.62, 0.65, 0.70], [0.091, 0.106, 0.117, 0.117, 0.114, 0.108])   # v3: tummy at 0.6, front slants in to the hem
-_AB = _Pchip([0.49, 0.53, 0.58, 0.63, 0.70], [0.1, 0.116, 0.126, 0.124, 0.108])                   # v3: a round seat, tucked at the hem
+_AF = _Pchip([0.49, 0.53, 0.585, 0.63, 0.66, 0.70], [0.091, 0.108, 0.12, 0.116, 0.113, 0.108])   # v3: tummy at 0.6, front slants in to the hem
+_AB = _Pchip([0.49, 0.53, 0.565, 0.62, 0.66, 0.70], [0.1, 0.118, 0.128, 0.122, 0.115, 0.108])                   # v3: a round seat, tucked at the hem
 
 
 def sk_out(y):
@@ -455,7 +455,7 @@ _n0 = nrm(V(-0.35, 0.18, 0.92))   # v2: upright, facing front-right
 _bn = nrm(_n0 - (_n0 @ _bw) * _bw)
 BOW_F = (_bw, np.cross(_bn, _bw), _bn)
 BOW_O = None   # set in apply(): sheet front knot (−0.085, 1.405), side z ≈ +0.04
-BOW_SCALE = 1.08
+BOW_SCALE = 1.02
 
 
 def head_bow():
@@ -600,8 +600,8 @@ def apply():
     # the ears live in the fluff: no upright ear extrusion, empty ear fields
     C.ear_sdf_side = _empty; CM.ear_solid = _empty
     CM.add_ear = lambda B, s, n_rings=6: 0
-    CM.HEAD_NT = 96                                       # v3: a 3× denser head cage for crisp scallops
-    CM.H_LAT = list(np.linspace(-60, 64, 24).round(1))
+    CM.HEAD_NT = 64                                       # v3: a 2× denser head cage for crisp scallops (96 → 62.8k / 24.5k tris, over budget)
+    CM.H_LAT = list(np.linspace(-60, 64, 26).round(1))
     CM.ARM_REF_R = ARM_REF_R; CM.paw_ref = paw_ref
     C.ARM = {1: list(ARM_PTS), -1: [p * V(-1, 1, 1) for p in ARM_PTS]}
     CM.ARM_REF_PTS = list(ARM_REF_PTS); CM.ARM_PATH = list(ARM_PATH)
@@ -611,7 +611,7 @@ def apply():
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
     o = _surface(head_sdf, HEAD_C, V(-0.092, 1.40, 0.05) - HEAD_C)
-    BOW_O = o + _bn * 0.012 + V(0.008, -0.004, 0)   # stands up out of the fluff (v3: on the shallower cloud)
+    BOW_O = o + _bn * 0.012 + V(0.014, -0.006, 0)   # stands up out of the fluff (v3: on the shallower cloud)
     C.HBOW_O = BOW_O; C.HBOW_F = BOW_F
     # face: atlas window y 1.00 … 1.20 (= src/game/heroine-face.js FACE_SPEC.mochi win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.0, y1=1.2, zmin_n=0.18)
@@ -641,6 +641,7 @@ def asset(G):
     G['TOON_DISPLAY'] = 'neutral'
     G['TOON_LINE_K'] = 1.5      # v3: her sheet's ink is ~2× the shared review line
     G['TOON_CREASE'] = False    # v3: silhouettes only — crease ink on the puff cusps scratched the cloud
+    G['TOON_HULL'] = 0.0035     # v3: + the engine-style inverted-hull outline (3.5 mm) round the cloud and every part
 
 
 apply()
