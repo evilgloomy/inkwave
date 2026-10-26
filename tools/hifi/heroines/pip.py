@@ -90,14 +90,14 @@ def head_sdf(P):
 # ------------------------------------------------------------------------------------------------ ears (big leaves)
 # front-view outline (her left, x > 0), traced off the sheet; the base runs inside the skull
 EAR_POLY = np.array([
-    (0.236, 1.449), (0.249, 1.442), (0.256, 1.425), (0.259, 1.40), (0.2595, 1.375), (0.259, 1.35), (0.256, 1.325),
+    (0.247, 1.45), (0.254, 1.435), (0.258, 1.415), (0.2595, 1.39), (0.2595, 1.375), (0.259, 1.35), (0.256, 1.325),
     (0.252, 1.30), (0.246, 1.28), (0.239, 1.26), (0.232, 1.24), (0.225, 1.22), (0.214, 1.20), (0.198, 1.182),
     (0.178, 1.17), (0.15, 1.175), (0.10, 1.245), (0.052, 1.30),
-    (0.058, 1.316), (0.076, 1.326), (0.089, 1.34), (0.106, 1.36), (0.126, 1.38), (0.149, 1.40), (0.174, 1.42),
-    (0.204, 1.44), (0.224, 1.4475)])
+    (0.058, 1.316), (0.076, 1.326), (0.089, 1.34), (0.106, 1.36), (0.126, 1.38), (0.149, 1.40), (0.172, 1.41),
+    (0.195, 1.424), (0.215, 1.434), (0.233, 1.443)])
 C.EAR_A = (0.075, 1.318)    # inner base
 C.EAR_B = (0.19, 1.19)      # outer base
-C.EAR_T = (0.236, 1.449)    # tip
+C.EAR_T = (0.247, 1.45)     # tip
 C.EAR_R = 0.004
 EAR_N = nrm(V(0.417, -0.347, 0.84))           # mean ear facing (her left): front, out and a little down
 # the ear is a cone open to the front-out: its mid-surface z runs from the inner edge (leaning back toward the tip, as
@@ -109,6 +109,7 @@ _OY, _OX = np.r_[_OUT[:, 1]], np.r_[_OUT[:, 0]]
 _IY, _IX = np.r_[_INN[:, 1], EAR_POLY[0, 1]], np.r_[_INN[:, 0], EAR_POLY[0, 0]]
 EAR_ZI = ([1.17, 1.31, 1.36, 1.40, 1.44, 1.45], [0.0, 0.0, -0.006, -0.02, -0.04, -0.044])     # inner edge z
 EAR_ZO = ([1.17, 1.25, 1.31, 1.36, 1.40, 1.44, 1.45], [-0.09, -0.07, -0.052, -0.045, -0.044, -0.042, -0.044])  # outer edge z
+EAR_DZ = 0.008        # whole ear a little forward (3/4 match; the side sheet draws the two ears inconsistently)
 EAR_KD = 0.45                                 # hollow depth / ear width
 
 
@@ -132,7 +133,7 @@ def ear_w(x, y):
 
 def ear_mid_z(x, y):
     w, xi, xo = ear_w(x, y); wc = np.clip(w, 0, 1)
-    zi = np.interp(y, *EAR_ZI); zo = np.interp(y, *EAR_ZO)
+    zi = np.interp(y, *EAR_ZI) + EAR_DZ; zo = np.interp(y, *EAR_ZO) + EAR_DZ
     return zi + (zo - zi) * wc - EAR_KD * (xo - xi) * 4 * wc * (1 - wc)
 
 
@@ -146,7 +147,7 @@ def _mid_slope(x, y, h=1e-3):
 
 
 def ear_th(y):
-    return 0.0035 + 0.0105 * np.clip((1.445 - y) / 0.2, 0, 1) ** 0.8      # half thickness: thin toward the tip
+    return 0.003 + 0.0075 * np.clip((1.445 - y) / 0.2, 0, 1) ** 0.8      # half thickness: thin toward the tip
 
 
 def ear_front2d(x, y, inset=0.0):
@@ -189,7 +190,7 @@ def ear_front_n(p, s):
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-EAR_YLO = (1.322, 1.19)   # ring start height at the inner (w 0) / outer (w 1) edge
+EAR_YLO = (1.30, 1.15)   # ring start height at the inner (w 0) / outer (w 1) edge
 EAR_FOOT = 0.015     # head faces within 2 cm of the ear solid are cut (a footprint wide enough for a smooth ear root)
 
 
@@ -216,7 +217,7 @@ def add_ear(B, s, n_rings=9, tip_pow=0.8):
     za = np.mean(base[ca, 2] - ear_mid_z(xs[ca], ys[ca])); zb_ = np.mean(base[cb, 2] - ear_mid_z(xs[cb], ys[cb]))
     th_ = 2 * np.pi * ((np.arange(n0) - i0) % n0) / n0
     w = (1 - np.cos(th_)) / 2; r = np.sin(th_) * (1.0 if za > zb_ else -1.0)
-    tip_y = C.EAR_T[1] - 0.004
+    tip_y = C.EAR_T[1] - 0.009                     # last ring well below the tip: the fan closes to a point, not a flat top
     prev = loop; rr = [list(loop)]
     bl0 = {k: (0.3 if k == 1 else 0.0) for k in range(1, n_rings + 1)}
     for k in range(1, n_rings + 1):
@@ -669,7 +670,7 @@ def paint(R, team_default=True):
         m = ear_mark(Pk, s)
         en = ear_front_n(Pk, s)
         m = np.minimum(m, ((nrm_ * en).sum(-1) - 0.2) * 0.02)
-        m = np.minimum(m, _head_rows(Pk) - 0.002)                         # never on the skull itself
+        m = np.minimum(m, _head_rows(Pk) - 0.007)                         # never on the skull or the root blend
         a = soft(m, 0.0012)
         put(e, INNER_EAR, a); team[e] = np.maximum(team[e], a[e])
     arm = b & ((reg == RG.index('armL')) | (reg == RG.index('armR')))
