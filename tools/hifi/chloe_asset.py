@@ -723,6 +723,8 @@ def preview(objs, tag, wire=True, size=900, frame='full', color='object'):
 SHADE_TINT = (0.56, 0.55, 0.66)      # cel shadow: darker, a touch cool (round-2 sheet)
 
 
+TOON_LINE_K = 1.0      # review-render ink weight (per-hero hook; Mochi's sheet inks heavier)
+TOON_CREASE = True     # review-render crease ink (per-hero hook)
 TOON_DISPLAY = None    # None: the v4 review curve (0.88 · lin^1.33); 'neutral': the engine's tone map (per-hero hook)
 
 
@@ -811,13 +813,13 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
     if lines:
         vl = sc.view_layers[0]; fs = vl.freestyle_settings
         ls = fs.linesets[0] if fs.linesets else fs.linesets.new('ink')
-        ls.select_by_visibility = True; ls.select_silhouette = True; ls.select_border = False; ls.select_crease = True
+        ls.select_by_visibility = True; ls.select_silhouette = True; ls.select_border = False; ls.select_crease = TOON_CREASE
         fcoll = bpy.data.collections.get('face_fx')
         if fcoll:
             ls.select_by_collection = True; ls.collection = fcoll; ls.collection_negation = 'EXCLUSIVE'
         fs.crease_angle = math.radians(120)
         if ls.linestyle is None: ls.linestyle = bpy.data.linestyles.new('ink')
-        ls.linestyle.color = (0.02, 0.02, 0.025); ls.linestyle.thickness = 1.6 * size / 900
+        ls.linestyle.color = (0.02, 0.02, 0.025); ls.linestyle.thickness = 1.6 * size / 900 * TOON_LINE_K
         sc.render.line_thickness_mode = 'ABSOLUTE'
     cam = bpy.data.objects.get('cam') or bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     if cam.name not in sc.collection.objects: sc.collection.objects.link(cam)
