@@ -37,7 +37,7 @@ TAU = 2 * np.pi
 ORANGE = '#dab185'     # fawn fur (quickview reads ORANGE as the fur colour)
 FUR = ORANGE
 CREAM = '#f8e8d2'
-INNER_EAR = '#aea8a5'  # inner ears: team slot (grey on the neutral sheet)
+INNER_EAR = '#ada9a6'  # inner ears: fixed warm grey sampled off the sheet (not a team slot)
 NOSE_C = '#2e2e30'
 TEAM_GREY = '#9a98a0'  # star, cuffs, hem band
 BAND_C = '#929193'     # square neckline band (neutral grey, not team)
@@ -679,7 +679,7 @@ def paint(R, team_default=True):
         m = np.minimum(m, ((nrm_ * en).sum(-1) - 0.2) * 0.02)
         m = np.minimum(m, _head_rows(Pk) - 0.007)                         # never on the skull or the root blend
         a = soft(m, 0.0012)
-        put(e, INNER_EAR, a); team[e] = np.maximum(team[e], a[e])
+        put(e, INNER_EAR, a)                                               # fixed grey, never team (sheet colourways)
     arm = b & ((reg == RG.index('armL')) | (reg == RG.index('armR')))
     pw = 0.541 + 0.008 * np.sin(np.arctan2(x, z + 0.03) * 7)
     put(arm, CREAM, soft(pw - y, 0.003))
