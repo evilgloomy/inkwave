@@ -725,6 +725,7 @@ SHADE_TINT = (0.56, 0.55, 0.66)      # cel shadow: darker, a touch cool (round-2
 
 TOON_LINE_K = 1.0      # review-render ink weight (per-hero hook; Mochi's sheet inks heavier)
 TOON_CREASE = True     # review-render crease ink (per-hero hook)
+TOON_HULL = 0.0        # review-render inverted-hull ink width in m (per-hero hook; 0 = Freestyle only, as before)
 TOON_DISPLAY = None    # None: the v4 review curve (0.88 · lin^1.33); 'neutral': the engine's tone map (per-hero hook)
 
 
@@ -806,6 +807,19 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
         mats = [toon_material(m, mask_img) for m in o.data.materials]
         o.data.materials.clear()
         for m in mats: o.data.materials.append(m)
+    hulls = []
+    if TOON_HULL > 0:     # an inverted hull (the engine's outer ink): continuous weight round every puff / part
+        ink = bpy.data.materials.get('toon_hull') or bpy.data.materials.new('toon_hull')
+        ink.use_nodes = True; ink.use_backface_culling = True
+        nt = ink.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); oo = nt.nodes.new('ShaderNodeOutputMaterial')
+        e.inputs['Color'].default_value = (0.012, 0.011, 0.012, 1); nt.links.new(e.outputs[0], oo.inputs['Surface'])
+        for o in objs:
+            if o.type != 'MESH' or o.users_collection[0].name == 'face_fx' or not len(o.data.materials): continue
+            if o.data.materials[0].surface_render_method == 'BLENDED': continue
+            n0 = len(o.data.materials); o.data.materials.append(ink)
+            md = o.modifiers.new('toon_hull', 'SOLIDIFY'); md.thickness = TOON_HULL; md.offset = 1.0
+            md.use_flip_normals = True; md.use_rim = False; md.material_offset = n0
+            hulls.append((o, md))
     sun = bpy.data.objects.get('sun') or bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
     if sun.name not in sc.collection.objects: sc.collection.objects.link(sun)
     sun.data.energy = 3.0
@@ -834,6 +848,7 @@ def render_toon(objs, tag, mask_path, views=None, frame='full', size=900, lines=
         sun.rotation_euler = (math.radians(50), 0, a - math.radians(35))
         p = os.path.join(PREV, f'{tag}_{name}.png'); sc.render.filepath = p
         bpy.ops.render.render(write_still=True); paths.append(p)
+    for o, md in hulls: o.modifiers.remove(md)
     for o in objs:
         o.data.materials.clear()
         for m in saved[o.name]: o.data.materials.append(m)
