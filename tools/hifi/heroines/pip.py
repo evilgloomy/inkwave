@@ -255,19 +255,19 @@ def torso_core(P, neck=True):
 
 # ------------------------------------------------------------------------------------------------ arms / legs
 ARM_REF_R = [0.040, 0.036, 0.033, 0.031, 0.031]
-ARM_PTS = [V(0.14, 0.905, -0.035), V(0.155, 0.84, -0.037), V(0.168, 0.765, -0.037), V(0.183, 0.685, -0.035),
-           V(0.197, 0.605, -0.03)]
+ARM_PTS = [V(0.135, 0.905, -0.035), V(0.146, 0.83, -0.037), V(0.157, 0.75, -0.037), V(0.17, 0.665, -0.035),
+           V(0.182, 0.585, -0.03)]
 ARM_REF_PTS = [V(0.13, 0.885, -0.035)] + ARM_PTS[1:]
-ARM_PATH = [V(0.15, 0.885, -0.036), V(0.155, 0.85, -0.037), V(0.16, 0.815, -0.037), V(0.165, 0.78, -0.037),
-            V(0.171, 0.745, -0.037), V(0.177, 0.71, -0.036), V(0.183, 0.675, -0.035), V(0.189, 0.64, -0.033),
-            V(0.195, 0.605, -0.031), V(0.2, 0.565, -0.03)]
-ARM_REST = dict(uArm=(0.155, 0.925, -0.035), fArm=(0.17, 0.755, -0.037), hand=(0.2, 0.59, -0.03))   # = heroine-geo PIP.armRest
+ARM_PATH = [V(0.145, 0.885, -0.036), V(0.148, 0.845, -0.037), V(0.152, 0.805, -0.037), V(0.156, 0.765, -0.037),
+            V(0.161, 0.725, -0.036), V(0.166, 0.685, -0.035), V(0.172, 0.645, -0.034), V(0.177, 0.605, -0.032),
+            V(0.183, 0.565, -0.031), V(0.187, 0.528, -0.03), V(0.19, 0.495, -0.029)]   # into the paw (bottom 0.48)
+ARM_REST = dict(uArm=(0.15, 0.925, -0.035), fArm=(0.158, 0.745, -0.037), hand=(0.184, 0.56, -0.03))   # = heroine-geo PIP.armRest
 
 
 def paw_ref(P, s):
-    q = round_cone(P, V(0.197 * s, 0.605, -0.03), V(0.203 * s, 0.57, -0.03), 0.031, 0.033)
-    q = smin(q, ellipsoid(P, (0.205 * s, 0.543, -0.028), (0.033, 0.04, 0.036)), 0.022)    # round cream mitten (bottom 0.503)
-    q = smin(q, ellipsoid(P, (0.19 * s, 0.555, 0.002), (0.012, 0.015, 0.012)), 0.01)      # thumb
+    q = round_cone(P, V(0.182 * s, 0.585, -0.03), V(0.187 * s, 0.55, -0.03), 0.031, 0.033)
+    q = smin(q, ellipsoid(P, (0.19 * s, 0.52, -0.028), (0.033, 0.04, 0.036)), 0.022)      # round cream mitten (bottom 0.48)
+    q = smin(q, ellipsoid(P, (0.175 * s, 0.532, 0.002), (0.012, 0.015, 0.012)), 0.01)     # thumb
     return q
 
 
@@ -309,11 +309,11 @@ def sock_sdf(P):
 
 
 # ------------------------------------------------------------------------------------------------ tail (curls up behind)
-TAIL = [V(0.0, 0.585, -0.16), V(-0.004, 0.54, -0.197), V(-0.006, 0.498, -0.232), V(0.006, 0.478, -0.264),
-        V(0.03, 0.494, -0.287), V(0.054, 0.538, -0.297)]
+TAIL = [V(0.0, 0.6, -0.16), V(-0.004, 0.565, -0.2), V(-0.004, 0.53, -0.238), V(0.008, 0.512, -0.27),
+        V(0.03, 0.525, -0.293), V(0.052, 0.565, -0.302)]
 TAIL_R = [0.025, 0.029, 0.032, 0.034, 0.033, 0.029]
-TAIL_TIP = V(0.068, 0.612, -0.288)
-TAIL_REST = TAIL + [V(0.066, 0.60, -0.29)]       # = heroine-geo PIP.tail (rig tail bones)
+TAIL_TIP = V(0.064, 0.628, -0.292)
+TAIL_REST = TAIL + [V(0.062, 0.618, -0.294)]       # = heroine-geo PIP.tail (rig tail bones)
 TAIL_ROOT = [V(0.0, 0.655, -0.10), V(0.0, 0.625, -0.128)]
 
 
@@ -411,7 +411,7 @@ def collar(nseg=44):
 
 
 # ------------------------------------------------------------------------------------------------ puff sleeves + cuffs
-SLEEVE_R = [0.05, 0.066, 0.072, 0.068, 0.056, 0.05]    # puff: full over the upper arm, gathered into the cuff
+SLEEVE_R = [0.048, 0.06, 0.065, 0.062, 0.052, 0.047]    # puff: full over the upper arm, gathered into the cuff
 SLEEVE_END = 0.766
 CUFF_LEN = 0.036
 
@@ -515,9 +515,9 @@ def hem_band(nu=72):
 
 
 # ------------------------------------------------------------------------------------------------ leg warmers / boots
-WARM_TOP, WARM_BOT = 0.30, 0.15
-_WY = [0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.27, 0.285, 0.296, 0.302]
-_WR = [0.057, 0.061, 0.064, 0.062, 0.065, 0.063, 0.065, 0.064, 0.06, 0.054]     # slouchy, three soft bunches
+WARM_TOP, WARM_BOT = 0.285, 0.15
+_WY = [0.15, 0.165, 0.18, 0.2, 0.22, 0.24, 0.257, 0.271, 0.281, 0.287]
+_WR = [0.052, 0.055, 0.058, 0.056, 0.059, 0.057, 0.059, 0.058, 0.054, 0.049]     # slouchy, three soft bunches
 
 
 def warmer(s, nu=22, nrow=16):
@@ -536,7 +536,7 @@ def warmer(s, nu=22, nrow=16):
     return CC.piece('sock' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='sock')
 
 
-SHOE_SCALE = V(1.42, 1.32, 1.02)    # chunky round-toed boot foot (sheet front ±0.075, side −0.06 … +0.15)
+SHOE_SCALE = V(1.18, 1.32, 1.02)    # chunky round-toed boot foot (sheet front ±0.075, side −0.06 … +0.15)
 BOOT_TOP = 0.165
 
 
@@ -545,9 +545,9 @@ def boot_shaft(s, nu=24):
     th = np.linspace(0, TAU, nu, endpoint=False)
     rows = []
     cx = 0.089 * s
-    for y, rx, rz, dz in ((0.05, 0.068, 0.084, 0.012), (0.07, 0.068, 0.08, 0.008), (0.09, 0.068, 0.074, 0.004),
-                          (0.11, 0.068, 0.07, 0.0), (0.13, 0.068, 0.068, -0.002), (0.15, 0.069, 0.068, -0.003),
-                          (BOOT_TOP - 0.004, 0.07, 0.069, -0.003), (BOOT_TOP, 0.066, 0.065, -0.003), (BOOT_TOP - 0.006, 0.06, 0.059, -0.003)):
+    for y, rx, rz, dz in ((0.05, 0.058, 0.084, 0.012), (0.07, 0.058, 0.08, 0.008), (0.09, 0.058, 0.074, 0.004),
+                          (0.11, 0.058, 0.07, 0.0), (0.13, 0.058, 0.068, -0.002), (0.15, 0.059, 0.068, -0.003),
+                          (BOOT_TOP - 0.004, 0.06, 0.069, -0.003), (BOOT_TOP, 0.056, 0.065, -0.003), (BOOT_TOP - 0.006, 0.05, 0.059, -0.003)):
         rows.append(np.stack([cx + np.sin(th) * rx, np.full(nu, y) + 0.004 * (-np.cos(th)) * (y > 0.14), dz + np.cos(th) * rz], -1))
     return CC.piece('shoeTop' + ('L' if s > 0 else 'R'), np.array(rows), close_u=True, thick=0.003, mat='shoe')
 
@@ -559,7 +559,7 @@ def boot_strap(s, nu=16):
     G = []
     for y in (0.098, 0.106, 0.114, 0.122):
         r = np.interp(y, [0.09, 0.11, 0.13], [0.075, 0.071, 0.069]) + 0.004
-        G.append(np.stack([cx + np.sin(th) * r * 1.0, np.full(nu, y) + 0.012 * np.cos(th) ** 2, 0.004 + np.cos(th) * r * 1.08], -1))
+        G.append(np.stack([cx + np.sin(th) * r * 0.86, np.full(nu, y) + 0.012 * np.cos(th) ** 2, 0.004 + np.cos(th) * r * 1.08], -1))
     return CC.piece('shoeStrap' + ('L' if s > 0 else 'R'), np.array(G), thick=0.003, mat='sole')
 
 
@@ -579,7 +579,7 @@ def shoes():
 def _head_and_ears(P): return smin(head_sdf(P), smin(ear_solid(P, 1), ear_solid(P, -1), 0.01), 0.015)
 
 
-_fn = nrm(V(0.42, 0.18, 0.89))       # her LEFT ear base, facing out-front
+_fn = nrm(V(0.34, 0.16, 0.93))       # her LEFT ear base, facing out-front
 STAR_R = 0.052
 STAR_O = None   # set in apply()
 
@@ -594,11 +594,18 @@ def star(nu=40):
     for rr, hh in ((0.02, 0.008), (0.4, 0.0075), (0.75, 0.0055), (0.93, 0.003), (1.0, 0.0), (0.9, -0.0025), (0.5, -0.0035), (0.02, -0.0035)):
         r = STAR_R * rr * np.where(rr > 0.05, pet, 1.0)
         rows.append(STAR_O + (np.cos(th)[:, None] * a + np.sin(th)[:, None] * b) * r[:, None] + _fn * hh)
-    return [CC.piece('hbow', np.array(rows), close_u=True, mat='hbow')]
+    R = np.array(rows)
+    # the flat star sits in the concave ear / skull junction: lift each column just clear of the fur (same push for
+    # all its rows, so the thickness stays even)
+    for _ in range(4):
+        d = _head_and_ears(R.reshape(-1, 3)).reshape(R.shape[:2])
+        push = np.max(np.maximum(0.0, 0.0025 - d), axis=0)
+        R = R + push[None, :, None] * _fn
+    return [CC.piece('hbow', R, close_u=True, mat='hbow')]
 
 
 head_bow = star     # (preview tools)
-TANK_C = V(0.0, 0.79, -0.172); TANK_H = 0.125; TANK_RX = 0.082; TANK_RZ = 0.068
+TANK_C = V(0.0, 0.80, -0.165); TANK_H = 0.125; TANK_RX = 0.082; TANK_RZ = 0.058
 
 
 def tank(nu=24):
@@ -674,7 +681,7 @@ def paint(R, team_default=True):
         a = soft(m, 0.0012)
         put(e, INNER_EAR, a); team[e] = np.maximum(team[e], a[e])
     arm = b & ((reg == RG.index('armL')) | (reg == RG.index('armR')))
-    pw = 0.566 + 0.008 * np.sin(np.arctan2(x, z + 0.03) * 7)
+    pw = 0.541 + 0.008 * np.sin(np.arctan2(x, z + 0.03) * 7)
     put(arm, CREAM, soft(pw - y, 0.003))
     tl = b & (reg == RG.index('tail'))
     sv, L = tail_s(Pk); u = sv / L
@@ -723,7 +730,7 @@ def paint(R, team_default=True):
         put(bk, BUCKLE_C, 0.9)
     # ---- tank (light grey, dark round window on the back)
     tk = is_('tank'); put(tk, TANK_BODY)
-    wr = np.hypot(x, y - 0.775)
+    wr = np.hypot(x, y - (TANK_C[1] - 0.015))
     put(tk & (z < TANK_C[2] - 0.03), TANK_RIM, soft(0.05 - wr, 0.002))
     put(tk & (z < TANK_C[2] - 0.03), TANK_WIN, soft(0.042 - wr, 0.002))
     put(tk, TANK_RIM, CP._line(y - (TANK_C[1] + TANK_H * 0.5), 0.0016) * 0.6)
@@ -748,8 +755,8 @@ def apply():
     C.sock_sdf = sock_sdf
     C.TAIL = TAIL + [TAIL_TIP]; C.TAIL_R = TAIL_R; C.tail_sdf = tail_sdf
     CM.TAIL_LEAD = list(TAIL_ROOT)
-    o = _surface(_head_and_ears, V(0.09, 1.268, 0.0), _fn)
-    STAR_O = o + _fn * 0.004
+    o = _surface(_head_and_ears, V(0.10, 1.285, 0.0), _fn)
+    STAR_O = o + _fn * 0.006
     C.HBOW_O = STAR_O; C.HBOW_F = (V(1, 0, 0), V(0, 1, 0), V(0, 0, 1))
     # face: atlas window y 1.0 … 1.2 (= src/game/heroine-face.js FACE_SPEC.pip win.y0)
     C.FACE = dict(x0=-0.2, x1=0.2, y0=1.0, y1=1.2, zmin_n=0.18)
@@ -789,7 +796,7 @@ def asset(G):
     G['MAT_COL'].update(body=FUR, blouse=LILAC, skirt=LILAC, sock=SOCK_C, shoe=BOOT_C, sole=SOLE_C, hbow=TEAM_GREY,
                         tbow=TEAM_GREY, strap=BAND_C, tank=TANK_BODY)
     G['DENSITY_PART'].update(blouse=1.0, hbow=0.8)
-    G['VIEWS'] = dict(front=0, q34=float(os.environ.get('Q34', 35)), side=-80, back=180)   # 3/4 faces left (camera on her left)
+    G['VIEWS'] = dict(front=0, q34=float(os.environ.get('Q34', 30)), side=-80, back=180)   # 3/4 faces left (camera on her left)
     G['POSE_VIEWS'] = dict(front=0, q34=35, side=-80)
     G['GAME_INSET'] = game_inset
     G['RING_PIECES'] = tuple(G['RING_PIECES']) + ('skirtHem',)
