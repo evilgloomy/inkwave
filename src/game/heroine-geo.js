@@ -1149,7 +1149,11 @@ const PIP = {
   head: { c: HEAD_C.clone().add(new V3(0, -0.006, 0.004)), rx: 0.176, ry: 0.162, rz: 0.158, ryLo: 0.2, cheek: 0.07, crown: 0.0, muzzle: { el: -0.22, len: 0.04, w: 0.28, top: 0.6 } },
   ear: { az: 1.18, el: 0.72, sink: 0.016, tipX: 0.7, tipY: 1, tipZ: -0.08, yaw: 0.3, len: 0.17, w: 0.088, t: 0.016, pw: 1.05, cup: 0.006, fur: '#d9a86c', inner: TEAM, inW: 0.5 },
   fur: '#d9a86c', cream: '#f4e1c1',
-  tail: [new V3(0, 0.64, -0.09), new V3(0.01, 0.6, -0.16), new V3(0.04, 0.6, -0.21), new V3(0.08, 0.64, -0.23), new V3(0.1, 0.7, -0.21), new V3(0.09, 0.74, -0.18), new V3(0.06, 0.75, -0.16)],
+  // hi-fi (tools/hifi/heroines/pip.py): curled tail out of the dress back at 0.53, down to 0.47 and up behind her
+  // (tip z −0.29, 0.61, a little to her left) — rig rests
+  armRest: { uArm: new V3(0.155, 0.925, -0.035), fArm: new V3(0.17, 0.755, -0.037), hand: new V3(0.2, 0.59, -0.03) },
+  gripSlide: 0.11,   // short arms (0.34 m to the paw): the support paw may grip long guns up to 11 cm nearer the body
+  tail: [new V3(0, 0.585, -0.16), new V3(-0.004, 0.54, -0.197), new V3(-0.006, 0.498, -0.232), new V3(0.006, 0.478, -0.264), new V3(0.03, 0.494, -0.287), new V3(0.054, 0.538, -0.297), new V3(0.066, 0.6, -0.29)],
 };
 function buildPip(B) {
   const S = PIP, F = S.fur, C = S.cream, HD = makeHead(S.head);
@@ -1230,6 +1234,7 @@ const HIFI_TANK = {
   dumpling: [{ body: '#cccbc7', trim: '#8d8c89' }],   // r2 sheet: grey pill pack, dark window
   patch: [{ body: '#a6a9ad', trim: '#6d7177' }],      // r3 sheet: grey canister, dark window
   mochi: [{ body: '#c0c1c4', trim: '#8c8f95' }],      // r3b sheet: grey vertical capsule, dark window
+  pip: [{ body: '#c4c5c8', trim: '#8d8f94' }],        // r3 sheet: light grey upright capsule, dark round window
 };
 /** The procedural tank alone (no straps), at a LOD tier — merged into the hi-fi body. */
 export function heroTankGeo(hero, outfit = 0, tier = 'game') {

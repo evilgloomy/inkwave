@@ -121,6 +121,24 @@ export const FACE_SPEC = {
     mouth: { y: 1.074, w: 0.084, dip: 0.01, open: 0.038, cheer: 1.25, c: '#2a1a16', lw: 0.003, rest: 'open', inside: '#8a4a42', tongue: '#f2a49a' },
     blush: { x: 0.112, y: 1.097, rx: 0.021, ry: 0.012, c: '#f9b9b0', hatch: '#ef9e96' },
   },
+  pip: {
+    // Pip (Chihuahua), measured off concepts/roster/r3/pip_chihuahua/pip_chihuahua_turnaround_on_guide_4096x1760.png
+    // (front, 997 px/m, ground 1598, centre 841): big dark eyes (±0.0955, 1.133; 0.085 × 0.080) — a dark grey iris set
+    // toward the nose with a white crescent outside it, a big black pupil, one white highlight up on the nose side, a
+    // heavy black upper lid; a big round black nose at 1.077 (0.064 × 0.046), a wide ω mouth at 1.03 on the cream
+    // muzzle; no blush on the sheet (a faint warm tint keeps the cell)
+    win: { y0: 1.0 },
+    eye: { x: 0.0955, y: 1.133, rx: 0.0425, ry: 0.04 },
+    happy: { x: 0.094, y: 1.136, rx: 0.04, ry: 0.037 },
+    sclera: '#ffffff', iris: ['#252527', '#36363a'], irisLite: '#56565c', irisR: [0.74, 0.94], irisDx: -0.0085, irisRing: null, pupilGlow: false,
+    pupil: { dx: -0.0075, dy: 0.0035, rx: 0.0225, ry: 0.028, c: '#0b0b0c' },
+    hl: [{ dx: -0.007, dy: 0.0115, r: 0.0085 }], hlMirror: true,
+    rim: '#141414', rimW: 0.003, lidW: 0.0085, lashes: 1,
+    closed: '#2a2420', closedW: 0.0045,
+    nose: { y: 1.077, w: 0.064, h: 0.046, c: '#232325', lite: '#55555a', round: true },
+    mouth: { y: 1.03, w: 0.118, dip: 0.009, open: 0.0, cheer: 1.0, c: '#2a2420', lw: 0.003, rest: 'smile' },
+    blush: { x: 0.14, y: 1.07, rx: 0.022, ry: 0.012, c: 'rgba(240,172,150,0.28)', hatch: 'rgba(226,150,130,0.25)' },
+  },
 
 };
 
