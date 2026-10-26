@@ -42,9 +42,12 @@ REGIONS_BY = dict(
     patch=dict(jacket=('denim', 0.68, 0.99), skirt=('skirt', 0.46, 0.74), legs=('legsock', 0.08, 0.46, 0.17)),
     # Mochi: powder-blue sleeveless romper (top / shorts), white fur legs + white ankle socks (the pompom tail sits
     # on the seat: legs kept within 0.16 m of the centre)
-    mochi=dict(top=('blue', 0.68, 0.99), skirt=('blue', 0.47, 0.70), legs=('legsock', 0.08, 0.47, 0.16)))
+    mochi=dict(top=('blue', 0.68, 0.99), skirt=('blue', 0.47, 0.70), legs=('legsock', 0.08, 0.47, 0.16)),
+    # Pip: lilac knit dress (bodice + puff sleeves; A-line skirt + grey hem band), fawn legs + cream leg warmers between
+    # the boot tops and the hem (the curled tail sits at 0.46 … 0.64 behind her: legs kept within 0.15 m of the centre)
+    pip=dict(top=('lilac', 0.72, 0.95), skirt=('dress', 0.37, 0.74, 0.3), legs=('legsock', 0.16, 0.37, 0.15)))
 REGIONS = REGIONS_BY.get(HERO, REGIONS_BY['momo'])
-CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt', patch='skirt', mochi='blue').get(HERO, 'char')
+CENTRE_CLASS = dict(chloe='skirt', honey='skirt', bluebell='skirt', dumpling='skirt', patch='skirt', mochi='blue', pip='lilac').get(HERO, 'char')
 
 
 def classes(im):
@@ -88,6 +91,15 @@ def classes(im):
         bg = np.isin(lab, edge[edge > 0])
         white = (mn > 200) & (mx - mn < 26) & ~bg
         return dict(blue=blue, legsock=white, char=blue)
+    if HERO == 'pip':
+        lilac = (B > G + 15) & (R > G + 3) & (B > 150)
+        grey = (mx - mn < 18) & (mx > 110) & (mx < 212)
+        flat = (np.abs(A - 232.5) <= 4.5).all(2)
+        lab, _ = ndi.label(flat); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        bg = np.isin(lab, edge[edge > 0])
+        fawn = (R - B > 55) & (R > 170) & (G > 130)
+        cream = (mn > 185) & (R - B >= 14) & (R - B < 55) & ~bg
+        return dict(lilac=lilac, dress=lilac | grey, legsock=fawn | cream, char=lilac)
     if HERO == 'bluebell':
         skirt = (B > R + 25) & (B > 110)
         cream = (mn > 195) & (R - B >= 5) & (R - B < 45)
