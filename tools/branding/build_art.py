@@ -288,6 +288,25 @@ def murals():
         M[st][10] = (container_livery(600, 150, 'SHIBA EXPRESS', 'FRESH  TREATS  ·  FAST', CREAM), None)
         M[st][11] = (overlay_emblem(1020, 220, 0.9, 0.7, CREAM, splat=False), 'over')
         M[st][7] = (overlay_emblem(840, 410, 0.7, 0.6, CREAM, splat=True), 'over')
+    # --- harbour: SHIBA SPLASH lettering on the tram + minibus liveries (over the code-drawn bodies)
+    def paw_icon(n, color):
+        src = Image.open(f'{R2}/A109_decal_paw_splat_512_2d.png').convert('RGBA').resize((n, n), Image.LANCZOS)
+        a = np.asarray(src).astype(float); a[..., :3] = color; return Image.fromarray(a.astype(np.uint8), 'RGBA')
+    hc = (236, 228, 210, 255); hj = (63, 97, 82, 255)
+    s = Image.new('RGBA', (1248, 308)); d = ImageDraw.Draw(s)
+    for cx in (346, 902):
+        d.text((cx + 22, 262), 'SHIBA SPLASH', font=font(38), fill=hc, anchor='mm'); s.alpha_composite(paw_icon(44, hc[:3]), (cx - 178, 240))
+    M.setdefault('harbour', {})[5] = (s, 'over')
+    s = Image.new('RGBA', (614, 221)); d = ImageDraw.Draw(s)
+    d.text((175, 152), 'SHIBA SPLASH', font=font(30), fill=hj, anchor='mm'); s.alpha_composite(paw_icon(46, hj[:3]), (420, 128))
+    M['harbour'][7] = (s, 'over')
+    # --- rainline: the helipad H becomes a paw splat in its ring
+    s = Image.new('RGBA', (512, 568)); d = ImageDraw.Draw(s); paint = (214, 206, 190, 204)
+    d.ellipse((256 - 208, 284 - 208, 256 + 208, 284 + 208), outline=paint, width=16)
+    s.alpha_composite(paw_icon(300, paint[:3]).point(lambda v: v) , (106, 130))
+    for i in range(24, 512 - 24, 52): d.line((i, 24, min(i + 30, 488), 24), fill=(200, 170, 90, 153), width=10); d.line((i, 544, min(i + 30, 488), 544), fill=(200, 170, 90, 153), width=10)
+    for j in range(24, 568 - 24, 52): d.line((24, j, 24, min(j + 30, 544)), fill=(200, 170, 90, 153), width=10); d.line((488, j, 488, min(j + 30, 544)), fill=(200, 170, 90, 153), width=10)
+    M.setdefault('rainline', {})[4] = (s, None)
     out = {}
     for st, slots in M.items():
         for k, (im, mode) in slots.items():

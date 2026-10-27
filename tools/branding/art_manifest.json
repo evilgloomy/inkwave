@@ -126,6 +126,27 @@
     "h": 410,
     "mode": "over"
    }
+  },
+  "harbour": {
+   "5": {
+    "file": "murals/harbour_mural_05_1248x308.png",
+    "w": 1248,
+    "h": 308,
+    "mode": "over"
+   },
+   "7": {
+    "file": "murals/harbour_mural_07_614x221.png",
+    "w": 614,
+    "h": 221,
+    "mode": "over"
+   }
+  },
+  "rainline": {
+   "4": {
+    "file": "murals/rainline_mural_04_512x568.png",
+    "w": 512,
+    "h": 568
+   }
   }
  },
  "signs": {
