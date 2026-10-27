@@ -1,6 +1,6 @@
 import puppeteer from 'puppeteer-core';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let b; for (let i = 0; i < 60; i++) { try { b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9333', defaultViewport: null }); break; } catch { await sleep(2000); } }
+let b; for (let i = 0; i < 60; i++) { try { b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9333', defaultViewport: null, protocolTimeout: 1800000 }); break; } catch { await sleep(2000); } }
 const errs = [];
 let [p] = (await b.pages()).filter((x) => x.url().startsWith('app:'));
 p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', (e) => errs.push('pageerror ' + e.message));
