@@ -38,6 +38,9 @@ export function chromePath() {
 export function gpuArgs(extra = []) {
   const args = ['--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
   if (process.platform === 'darwin') args.unshift('--use-angle=metal');
+  // CHROME_EXTRA_ARGS: extra switches for a box without a GPU, e.g. "--use-angle=swiftshader --enable-unsafe-swiftshader"
+  // (Mesa llvmpipe speckles lit walls black; SwiftShader renders them clean)
+  if (process.env.CHROME_EXTRA_ARGS) args.push(...process.env.CHROME_EXTRA_ARGS.split(/\s+/).filter(Boolean));
   return args.concat(extra);
 }
 
