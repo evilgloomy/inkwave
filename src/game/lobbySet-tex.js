@@ -152,7 +152,7 @@ function squidGlyph(g, cx, cy, s, paint) {
   g.restore();
 }
 
-// The shutter piece: "INKWAVE" wildstyle-lite over a team-B cloud, black 3-D block, team-A fill fading to a pale top,
+// The shutter piece: "SHIBA" (SHIBA SPLASH brand) wildstyle-lite over a team-B cloud, black 3-D block, team-A fill fading to a pale top,
 // team-B split band, white shines, drips, sparkles, and a signature.
 function drawGraffiti(g, W, H, rnd) {
   // cloud backdrop
@@ -165,7 +165,7 @@ function drawGraffiti(g, W, H, rnd) {
   g.fillStyle = mixP(0, 0.5, 0.6);
   for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(W * (0.05 + rnd() * 0.9), H * (0.25 + rnd() * 0.5), 8 + rnd() * 26, 0, 7); g.fill(); }
   // letters
-  const word = 'INKWAVE', size = H * 0.5;
+  const word = 'SHIBA', size = H * 0.56;
   g.font = titan(size); g.lineJoin = 'round'; g.textBaseline = 'alphabetic';
   const adv = [...word].map((ch) => g.measureText(ch).width * 0.86);
   const total = adv.reduce((a, b) => a + b, 0);
@@ -210,7 +210,7 @@ function drawGraffiti(g, W, H, rnd) {
   g.strokeStyle = PA; g.lineWidth = 12; g.stroke();
   g.fillStyle = PK; g.beginPath(); g.moveTo(W * 0.9, H * 0.02); g.lineTo(W * 0.975, H * 0.08); g.lineTo(W * 0.9, H * 0.12); g.fill();
   // signature
-  g.save(); g.translate(W * 0.72, H * 0.96); g.rotate(-0.08); g.font = rubik(54, 900); g.fillStyle = PW; g.fillText('iNK·crew 26', 0, 0); g.restore();
+  g.save(); g.translate(W * 0.72, H * 0.96); g.rotate(-0.08); g.font = rubik(54, 900); g.fillStyle = PW; g.fillText('splash·crew 26', 0, 0); g.restore();
 }
 
 // ------------------------------------------------------------------------------------------------ ground mask

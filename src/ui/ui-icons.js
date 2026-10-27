@@ -627,8 +627,21 @@ export function richText(str) {
 }
 
 // ------------------------------------------------------------------ logo
-/** Big display logo: letters + ink splat + animated drips. size: 'xl' | 'md' | 'sm' */
-export function logoMarkup(title = 'INKWAVE', subtitle = 'Turf Riot', size = 'xl') {
+/** Product logo: the SHIBA SPLASH wordmark artwork (assets/brand, Shiba Inu Company), with an optional subtitle pill.
+ *  size: 'xl' | 'md' | 'sm'. Pass { text: true } as the 4th arg for the old code-drawn lettering logo. */
+export function logoMarkup(title = 'SHIBA SPLASH', subtitle = '', size = 'xl', opt = {}) {
+  if (!opt.text) {
+    const src = size === 'sm' ? 'assets/brand/shiba_splash_logo_sm.webp' : 'assets/brand/shiba_splash_logo.webp';
+    return `<div class="iw-logo iw-logo--${size} iw-logo--brand">
+      <img class="iw-logo__img" src="${src}" alt="${esc(title)}" draggable="false" decoding="async">
+      ${subtitle ? `<div class="iw-logo__sub"><span>${esc(subtitle)}</span></div>` : ''}
+    </div>`;
+  }
+  return logoText(title, subtitle, size);
+}
+
+/** The original code-drawn logo (letters + ink splat + animated drips). */
+function logoText(title, subtitle, size) {
   const letters = [...title].map((ch, i) => `<span class="iw-logo__l" style="--i:${i}" data-l="${esc(ch)}">${esc(ch)}</span>`).join('');
   const s = splatShape(300, 110, 88, { seed: 23, arms: 11, drops: 9, armLen: 0.55 });
   // drips hanging off the splat, grow + drop

@@ -1,6 +1,6 @@
 {
   "name": "inkwave",
-  "productName": "INKWAVE",
+  "productName": "SHIBA SPLASH",
   "version": "1.1.0",
   "description": "An original Splatoon-style 4v4 turf-war shooter for the browser, built on three.js.",
   "main": "electron/main.cjs",
@@ -60,7 +60,7 @@
   },
   "build": {
     "appId": "local.inkwave.game",
-    "productName": "INKWAVE",
+    "productName": "SHIBA SPLASH",
     "copyright": "Copyright © Jayden Davis and contributors — MIT licence",
     "directories": {
       "output": "dist/desktop",
@@ -93,7 +93,7 @@
     "electronLanguages": [
       "en-US"
     ],
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "artifactName": "ShibaSplash-${version}-${os}-${arch}.${ext}",
     "win": {
       "target": [
         {
@@ -109,7 +109,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -117,9 +117,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "INKWAVE",
+      "shortcutName": "SHIBA SPLASH",
       "license": "LICENSE",
-      "artifactName": "${productName}-${version}-win-${arch}-setup.${ext}"
+      "artifactName": "ShibaSplash-${version}-win-${arch}-setup.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "SHIBA SPLASH"
     },
     "linux": {
       "target": [
@@ -139,11 +142,11 @@
       "icon": "build/icon.png",
       "category": "Game",
       "executableName": "inkwave",
-      "synopsis": "4v4 ink turf-war shooter",
+      "synopsis": "SHIBA SPLASH - 4v4 paint turf-war shooter by Shiba Inu Company",
       "desktop": {
         "entry": {
-          "Name": "INKWAVE",
-          "Comment": "4v4 ink turf-war shooter",
+          "Name": "SHIBA SPLASH",
+          "Comment": "SHIBA SPLASH - 4v4 paint turf-war shooter",
           "Categories": "Game;ActionGame;"
         }
       }

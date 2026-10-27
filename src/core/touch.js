@@ -95,7 +95,7 @@ export class TouchControls {
     // child can never paint over the menus — and the portrait menu is exactly what the gate exists to replace.
     const rotate = document.createElement('div');
     rotate.className = 'iw-touch-rotate';
-    rotate.innerHTML = '<div><i>▭</i><b>Turn your device</b><span>INKWAVE is played in landscape.</span></div>';
+    rotate.innerHTML = '<div><i>▭</i><b>Turn your device</b><span>SHIBA SPLASH is played in landscape.</span></div>';
     parent.appendChild(rotate);
     this.rotateEl = rotate;
 

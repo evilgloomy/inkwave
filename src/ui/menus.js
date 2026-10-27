@@ -54,7 +54,7 @@ const JOIN_ERR = {
   'Room not found': { title: 'ROOM NOT FOUND', text: 'No room uses that code. Double-check it with your friend — rooms close when everyone leaves.', icon: 'question' },
   'Room is full': { title: 'ROOM IS FULL', text: 'All 8 spots are taken. Ask the host to make space, or open a room of your own.', icon: 'users' },
   'Match in progress': { title: 'MATCH IN PROGRESS', text: 'They are mid-match right now. Try again in a few minutes — the room reopens after the results.', icon: 'clock' },
-  'Could not connect': { title: 'CAN\u2019T CONNECT', text: 'The INKWAVE servers didn\u2019t answer. Check your connection, then try again.', icon: 'signal' },
+  'Could not connect': { title: 'CAN\u2019T CONNECT', text: 'The SHIBA SPLASH servers didn\u2019t answer. Check your connection, then try again.', icon: 'signal' },
   'Room code taken': { title: 'TRY AGAIN', text: 'That room code was just taken. Give it another go.', icon: 'reset' },
   'Lost connection to the room': { title: 'CONNECTION LOST', text: 'The link to the room dropped. Check your connection and join again.', icon: 'signal' },
 };
@@ -168,7 +168,7 @@ const MENU_DESC = {
   locker: 'Choose your heroine and her outfit',
   settings: 'Controls, video, audio and gameplay options',
   howto: 'The rules in 30 seconds, plus every control',
-  credits: 'The heroines and code behind INKWAVE',
+  credits: 'The heroines and code behind SHIBA SPLASH',
   quit: 'Close the game',
 };
 
@@ -970,7 +970,7 @@ export class Menus {
       { id: 'credits', label: 'CREDITS', icon: GLYPHS.star, cls: 'iw-btn--menu', accept: () => this._go('credits') },
       // desktop app only: a way out that does not need a keyboard shortcut (a controller has no Alt+F4)
       ...(typeof window !== 'undefined' && window.inkwaveNative && window.inkwaveNative.quit ? [{ id: 'quit', label: 'QUIT GAME', icon: GLYPHS.exit || GLYPHS.close, cls: 'iw-btn--menu iw-btn--small iw-btn--ghost', accept: () => this._openModal({
-        title: 'QUIT INKWAVE?', text: 'Your settings, look and progress are saved.', danger: true,
+        title: 'QUIT SHIBA SPLASH?', text: 'Your settings, look and progress are saved.', danger: true,
         buttons: [{ label: 'STAY', accept: () => this._closeModal() }, { label: 'QUIT', cls: 'iw-btn--danger', sound: 'ui_confirm', accept: () => safeCall(() => window.inkwaveNative.quit()) }],
       }) }] : []),
     ];
@@ -2529,8 +2529,9 @@ export class Menus {
     const cast = h('div', { class: 'iw-cred__cast' }, BOT_NAMES.map((n, i) => h('span', { style: { '--c': i % 2 ? 'var(--b)' : 'var(--a)' } }, h('i', { html: SQUID }), n)));
     const roll = h('div', { class: 'iw-cred__roll' },
       h('div', { class: 'iw-cred__logo', html: logoMarkup(GAME_TITLE, GAME_SUBTITLE, 'md') }),
-      h('p', { class: 'iw-cred__lead' }, 'An original 4 v 4 turf-war shooter.'),
-      sec('Original game', 'INKWAVE by Jayden Davis', h('p', { class: 'dim' }, 'Copyright © 2026 Jayden Davis · MIT License (full text in LICENSE.txt) · github.com/jaydendavisnc/inkwave')),
+      h('p', { class: 'iw-cred__lead' }, 'A 4 v 4 paint turf-war shooter from Shiba Inu Company.'),
+      sec('Brand & art direction', 'SHIBA SPLASH — Shiba Inu Company', h('p', { class: 'dim' }, 'Shiba Inu Company name, logo, mascots and stage branding')),
+      sec('Based on', 'INKWAVE by Jayden Davis', h('p', { class: 'dim' }, 'Copyright © 2026 Jayden Davis · MIT License (full text in LICENSE.txt) · github.com/jaydendavisnc/inkwave')),
       sec('Made with', 'Procedural everything — heroines, weapons, stage, ink, music and sound are all generated in code.'),
       sec('Rendering', 'three.js', h('p', { class: 'dim' }, 'by the three.js authors & contributors')),
       sec('Typography', 'Titan One — Font Diner', 'Rubik — Hubert & Fischer', h('p', { class: 'dim' }, 'SIL Open Font License')),

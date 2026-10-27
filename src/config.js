@@ -1,7 +1,7 @@
 // Shared tuning + content definitions. Every module reads from here; nothing here imports anything.
 
-export const GAME_TITLE = 'INKWAVE';
-export const GAME_SUBTITLE = 'Turf Riot';
+export const GAME_TITLE = 'SHIBA SPLASH';   // player-facing product name (Shiba Inu Company); internal ids stay 'inkwave'
+export const GAME_SUBTITLE = 'by Shiba Inu Company';
 export const VERSION = '1.0.0';
 
 // Team ink palettes. Team 0 ("Alpha") is always the local player's team; a palette is picked per match.

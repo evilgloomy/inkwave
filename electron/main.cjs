@@ -1,4 +1,4 @@
-// Electron shell for INKWAVE: serves the static game over a privileged app:// scheme
+// Electron shell for SHIBA SPLASH (based on INKWAVE, MIT): serves the static game over a privileged app:// scheme
 // (ES modules + import maps don't load from file://) and opens it in a native window.
 const { app, BrowserWindow, Menu, protocol, net, shell, powerSaveBlocker, ipcMain, screen, nativeTheme } = require('electron');
 const fs = require('node:fs');
@@ -17,6 +17,9 @@ const FORCE_FS = ARGV.includes('--fullscreen') ? true : ARGV.includes('--windowe
 if (MAC) app.commandLine.appendSwitch('use-angle', 'metal');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// The product was renamed INKWAVE -> SHIBA SPLASH; keep saves (settings, profile, window state) in the old INKWAVE
+// userData folder so existing players don't lose them. An explicit --user-data-dir (botlab slots) still wins.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'INKWAVE'));
 
 const CSP = [
   "default-src 'self'",
@@ -53,12 +56,12 @@ function createWindow() {
   const state = loadState();
   if (FORCE_FS !== null) state.fullscreen = FORCE_FS;
   const bounds = onScreen(state.bounds) ? state.bounds : { width: 1440, height: 900 };
-  const icon = MAC ? undefined : [path.join(ROOT, 'build', 'icon.png')].find((f) => fs.existsSync(f));
+  const icon = MAC ? undefined : [path.join(ROOT, 'assets', 'brand', 'icon_1024.png'), path.join(ROOT, 'build', 'icon.png')].find((f) => fs.existsSync(f));
   const win = new BrowserWindow({
     ...bounds,
     minWidth: 960,
     minHeight: 600,
-    title: 'INKWAVE',
+    title: 'SHIBA SPLASH',
     backgroundColor: '#0d1020',
     // Fullscreen on Windows / Linux is a borderless window covering the display (no exclusive mode, so alt-tab and
     // overlays behave); on macOS it is the native fullscreen space.

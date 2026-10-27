@@ -1,0 +1,140 @@
+{
+ "murals": {
+  "lockgate": {
+   "4": {
+    "file": "murals/lockgate_mural_04_1392x228.png",
+    "w": 1392,
+    "h": 228
+   },
+   "5": {
+    "file": "murals/lockgate_mural_05_1520x160.png",
+    "w": 1520,
+    "h": 160
+   },
+   "6": {
+    "file": "murals/lockgate_mural_06_1016x374.png",
+    "w": 1016,
+    "h": 374
+   },
+   "7": {
+    "file": "murals/lockgate_mural_07_1016x190.png",
+    "w": 1016,
+    "h": 190
+   }
+  },
+  "saltpan": {
+   "4": {
+    "file": "murals/saltpan_mural_04_1100x424.png",
+    "w": 1100,
+    "h": 424
+   },
+   "5": {
+    "file": "murals/saltpan_mural_05_1100x424.png",
+    "w": 1100,
+    "h": 424
+   },
+   "7": {
+    "file": "murals/saltpan_mural_07_700x700.png",
+    "w": 700,
+    "h": 700
+   }
+  },
+  "terraces": {
+   "4": {
+    "file": "murals/terraces_mural_04_410x410.png",
+    "w": 410,
+    "h": 410
+   },
+   "6": {
+    "file": "murals/terraces_mural_06_1278x96.png",
+    "w": 1278,
+    "h": 96
+   },
+   "7": {
+    "file": "murals/terraces_mural_07_260x300.png",
+    "w": 260,
+    "h": 300
+   },
+   "9": {
+    "file": "murals/terraces_mural_09_500x500.png",
+    "w": 500,
+    "h": 500
+   }
+  },
+  "halyard": {
+   "5": {
+    "file": "murals/halyard_mural_05_1248x240.png",
+    "w": 1248,
+    "h": 240
+   },
+   "6": {
+    "file": "murals/halyard_mural_06_557x240.png",
+    "w": 557,
+    "h": 240
+   },
+   "4": {
+    "file": "murals/halyard_mural_04_2048x640.png",
+    "w": 2048,
+    "h": 640,
+    "mode": "over"
+   }
+  },
+  "kelpline": {
+   "9": {
+    "file": "murals/kelpline_mural_09_600x150.png",
+    "w": 600,
+    "h": 150
+   },
+   "10": {
+    "file": "murals/kelpline_mural_10_600x150.png",
+    "w": 600,
+    "h": 150
+   },
+   "11": {
+    "file": "murals/kelpline_mural_11_1020x220.png",
+    "w": 1020,
+    "h": 220,
+    "mode": "over"
+   },
+   "7": {
+    "file": "murals/kelpline_mural_07_840x410.png",
+    "w": 840,
+    "h": 410,
+    "mode": "over"
+   }
+  },
+  "cargo": {
+   "9": {
+    "file": "murals/cargo_mural_09_600x150.png",
+    "w": 600,
+    "h": 150
+   },
+   "10": {
+    "file": "murals/cargo_mural_10_600x150.png",
+    "w": 600,
+    "h": 150
+   },
+   "11": {
+    "file": "murals/cargo_mural_11_1020x220.png",
+    "w": 1020,
+    "h": 220,
+    "mode": "over"
+   },
+   "7": {
+    "file": "murals/cargo_mural_07_840x410.png",
+    "w": 840,
+    "h": 410,
+    "mode": "over"
+   }
+  }
+ },
+ "signs": {
+  "harbour": {
+   "f_goodluck": "signs/f_goodluck_shiba.png"
+  },
+  "rainline": {
+   "holo_nightbloom": "signs/holo_nightbloom_shiba.png",
+   "neon_star": "signs/neon_star_shiba.png"
+  }
+ }
+}

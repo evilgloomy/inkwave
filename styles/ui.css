@@ -259,6 +259,15 @@
   text-transform: uppercase; letter-spacing: .1em; transform: rotate(-3deg);
   box-shadow: 0 0 0 .09em var(--k), 0 .14em 0 .09em var(--k); }
 .iw-logo--sm .iw-logo__sub { font-size: .36em; }
+/* SHIBA SPLASH brand logo (image wordmark) */
+.iw-logo--brand { gap: 0; }
+.iw-logo__img { display: block; width: 4.3em; height: auto; pointer-events: none; user-select: none;
+  filter: drop-shadow(0 .03em .05em rgba(20, 14, 10, .45)); transform-origin: 50% 60%; animation: iw-brand-bob 4.8s ease-in-out infinite; }
+.iw-logo--sm .iw-logo__img { width: 4.6em; }
+.iw-logo--brand .iw-logo__sub { margin-top: -.12em; font-size: .2em; }
+.iw-logo--brand .iw-logo__sub span { background: #2e2b2a; color: #f6ead6; box-shadow: 0 .12em 0 #d9853b; }
+.iw-logo--sm.iw-logo--brand .iw-logo__sub { font-size: .26em; }
+@keyframes iw-brand-bob { 0%, 100% { transform: rotate(-1.2deg) translateY(0); } 50% { transform: rotate(1.2deg) translateY(-.02em); } }
 .iw-drip path { transform-box: fill-box; transform-origin: 50% 0; animation: iw-drip 3.8s cubic-bezier(.5, 0, .7, 1) infinite; animation-delay: calc(var(--d) * -.95s); }
 .iw-drip__drop { animation: iw-drop 3.8s cubic-bezier(.55, 0, 1, .6) infinite; animation-delay: calc(var(--d) * -.95s); }
 @keyframes iw-drip { 0% { transform: scaleY(.25); } 62% { transform: scaleY(1); } 70% { transform: scaleY(.7); } 100% { transform: scaleY(.25); } }
@@ -1127,7 +1136,7 @@ circle.iw-ico-cut { fill: var(--cut, #fff); }
 
 /* ------------------------------------------------------------------ reduced motion (light touch) */
 @media (prefers-reduced-motion: reduce) {
-  .iw-logo__l, .iw-drip path, .iw-drip__drop, .iw-bgblob, .iw-cursor__ring, .iw-btn--primary::before, .iw-res__splat svg, .iw-cred__endsplat, .iw-title__presstext { animation: none !important; }
+  .iw-logo__l, .iw-logo__img, .iw-drip path, .iw-drip__drop, .iw-bgblob, .iw-cursor__ring, .iw-btn--primary::before, .iw-res__splat svg, .iw-cred__endsplat, .iw-title__presstext { animation: none !important; }
   .iw-in, .iw-rowin { animation-duration: .2s !important; animation-delay: 0s !important; }
   .iw-wipe__mark { display: none; }
 }
