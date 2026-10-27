@@ -21,7 +21,7 @@ const watch = (page) => {
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('__inkwave_error')) bad.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
 };
 const settings = () => { try { localStorage.setItem('inkwave.settings', JSON.stringify({ quality: 'low', qualityChosen: true, shadows: true, shadowsChosen: true, bloom: true })); } catch { /* */ } };
-const q = skin ? `skin=${skin}` : '';
+const q = [skin ? `skin=${skin}` : '', process.argv.includes('--no-news') ? 'news=0' : ''].filter(Boolean).join('&');   // --no-news: skip the What's-New card
 // 1) menus
 let page = await browser.newPage(); watch(page); await page.evaluateOnNewDocument(settings);
 await page.goto(`${BASE}/?${q}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
@@ -36,7 +36,8 @@ for (const [i, s] of screens.entries()) {
 }
 const title = await page.title();
 await page.close();
-// 2) a 10 s match → results
+// 2) a 10 s match → results (skip with --no-results)
+if (process.argv.includes('--no-results')) { console.log(JSON.stringify({ title }), '\nbad requests:', JSON.stringify(bad), '\nconsole:', JSON.stringify(logs)); await browser.close(); process.exit(0); }
 page = await browser.newPage(); watch(page); await page.evaluateOnNewDocument(settings);
 await page.goto(`${BASE}/?${q}&autostart=10&autopilot`, { waitUntil: 'load', timeout: 300000 });
 try {
