@@ -2530,7 +2530,7 @@ export class Menus {
     const roll = h('div', { class: 'iw-cred__roll' },
       h('div', { class: 'iw-cred__logo', html: logoMarkup(GAME_TITLE, GAME_SUBTITLE, 'md') }),
       h('p', { class: 'iw-cred__lead' }, 'An original 4 v 4 turf-war shooter.'),
-      sec('Original game', 'INKWAVE by Jayden Davis', h('p', { class: 'dim' }, 'MIT License · github.com/jaydendavisnc/inkwave')),
+      sec('Original game', 'INKWAVE by Jayden Davis', h('p', { class: 'dim' }, 'Copyright © 2026 Jayden Davis · MIT License (full text in LICENSE.txt) · github.com/jaydendavisnc/inkwave')),
       sec('Made with', 'Procedural everything — heroines, weapons, stage, ink, music and sound are all generated in code.'),
       sec('Rendering', 'three.js', h('p', { class: 'dim' }, 'by the three.js authors & contributors')),
       sec('Typography', 'Titan One — Font Diner', 'Rubik — Hubert & Fischer', h('p', { class: 'dim' }, 'SIL Open Font License')),
