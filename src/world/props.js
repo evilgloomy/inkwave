@@ -377,17 +377,20 @@ function region(x, name, fn) {
   x.save(); x.translate(rx, ry); x.beginPath(); x.rect(0, 0, w, h); x.clip(); fn(x, w, h); x.restore();
 }
 function squidPath(x, cx, cy, s) {
-  // original squidkid mascot silhouette: pointed mantle with side fins, round head, four stubby tentacles
+  // SHIBA SPLASH mascot silhouette (Shiba Inu Company): a shiba head — two pointed ears, a soft brow, round cheek
+  // ruffs and a short muzzle — in the same box the old squid mascot used (±0.75 s, -1.0…+0.85 s), name kept for callers
   x.beginPath();
-  x.moveTo(cx, cy - 1.0 * s);
-  x.bezierCurveTo(cx + 0.35 * s, cy - 0.7 * s, cx + 0.45 * s, cy - 0.45 * s, cx + 0.75 * s, cy - 0.25 * s);
-  x.bezierCurveTo(cx + 0.55 * s, cy - 0.1 * s, cx + 0.5 * s, cy + 0.0 * s, cx + 0.48 * s, cy + 0.2 * s);
-  x.bezierCurveTo(cx + 0.46 * s, cy + 0.45 * s, cx + 0.3 * s, cy + 0.5 * s, cx + 0.32 * s, cy + 0.8 * s);
-  x.lineTo(cx + 0.16 * s, cy + 0.62 * s); x.lineTo(cx + 0.08 * s, cy + 0.85 * s); x.lineTo(cx, cy + 0.62 * s);
-  x.lineTo(cx - 0.08 * s, cy + 0.85 * s); x.lineTo(cx - 0.16 * s, cy + 0.62 * s); x.lineTo(cx - 0.32 * s, cy + 0.8 * s);
-  x.bezierCurveTo(cx - 0.3 * s, cy + 0.5 * s, cx - 0.46 * s, cy + 0.45 * s, cx - 0.48 * s, cy + 0.2 * s);
-  x.bezierCurveTo(cx - 0.5 * s, cy + 0.0 * s, cx - 0.55 * s, cy - 0.1 * s, cx - 0.75 * s, cy - 0.25 * s);
-  x.bezierCurveTo(cx - 0.45 * s, cy - 0.45 * s, cx - 0.35 * s, cy - 0.7 * s, cx, cy - 1.0 * s);
+  x.moveTo(cx, cy - 0.52 * s);
+  x.bezierCurveTo(cx + 0.12 * s, cy - 0.52 * s, cx + 0.2 * s, cy - 0.56 * s, cx + 0.26 * s, cy - 0.62 * s);
+  x.lineTo(cx + 0.5 * s, cy - 1.0 * s);                                     // right ear tip
+  x.bezierCurveTo(cx + 0.62 * s, cy - 0.72 * s, cx + 0.66 * s, cy - 0.48 * s, cx + 0.64 * s, cy - 0.3 * s);
+  x.bezierCurveTo(cx + 0.78 * s, cy - 0.12 * s, cx + 0.8 * s, cy + 0.14 * s, cx + 0.68 * s, cy + 0.3 * s);   // cheek ruff
+  x.bezierCurveTo(cx + 0.56 * s, cy + 0.62 * s, cx + 0.26 * s, cy + 0.8 * s, cx, cy + 0.8 * s);              // jaw / chin
+  x.bezierCurveTo(cx - 0.26 * s, cy + 0.8 * s, cx - 0.56 * s, cy + 0.62 * s, cx - 0.68 * s, cy + 0.3 * s);
+  x.bezierCurveTo(cx - 0.8 * s, cy + 0.14 * s, cx - 0.78 * s, cy - 0.12 * s, cx - 0.64 * s, cy - 0.3 * s);
+  x.bezierCurveTo(cx - 0.66 * s, cy - 0.48 * s, cx - 0.62 * s, cy - 0.72 * s, cx - 0.5 * s, cy - 1.0 * s);   // left ear tip
+  x.lineTo(cx - 0.26 * s, cy - 0.62 * s);
+  x.bezierCurveTo(cx - 0.2 * s, cy - 0.56 * s, cx - 0.12 * s, cy - 0.52 * s, cx, cy - 0.52 * s);
   x.closePath();
 }
 function drawAtlas(x) {
@@ -482,7 +485,7 @@ function drawAtlas(x) {
     x.beginPath(); x.moveTo(0, h * 0.62); for (let i = 0; i <= 20; i++) x.lineTo((i / 20) * w, h * 0.62 + Math.sin(i * 0.9) * 22); x.lineTo(w, h * 0.7); for (let i = 20; i >= 0; i--) x.lineTo((i / 20) * w, h * 0.7 + Math.sin(i * 0.9 + 0.8) * 18); x.fill();
     for (const [bx, by, br] of [[70, 120, 34], [160, 200, 22], [110, 250, 14], [190, 90, 16], [60, 330, 18], [180, 400, 28], [90, 450, 12]]) { x.lineWidth = 8; x.strokeStyle = '#fff'; x.beginPath(); x.arc(bx, by, br, 0, TAU); x.stroke(); }
   });
-  // banner emblem: transparent (team colour shows), navy hems, white roundel with a cut-out squid
+  // banner emblem: transparent (team colour shows), navy hems, white roundel with a cut-out shiba head
   region(x, 'emblem', (x, w, h) => {
     x.clearRect(0, 0, w, h);
     x.fillStyle = '#2c2e35'; x.fillRect(0, 0, w, 34); x.fillRect(0, h - 44, w, 44);
@@ -622,6 +625,7 @@ function miniSquid(x, cx, cy, s, body, eye = '#fff', pupil = INK.navy) {
   squidPath(x, cx, cy, s); x.fillStyle = body; x.fill();
   x.fillStyle = eye; x.beginPath(); x.ellipse(cx - 0.2 * s, cy + 0.05 * s, 0.13 * s, 0.17 * s, 0, 0, TAU); x.ellipse(cx + 0.2 * s, cy + 0.05 * s, 0.13 * s, 0.17 * s, 0, 0, TAU); x.fill();
   x.fillStyle = pupil; x.beginPath(); x.arc(cx - 0.18 * s, cy + 0.09 * s, 0.07 * s, 0, TAU); x.arc(cx + 0.22 * s, cy + 0.09 * s, 0.07 * s, 0, TAU); x.fill();
+  x.beginPath(); x.ellipse(cx, cy + 0.4 * s, 0.11 * s, 0.075 * s, 0, 0, TAU); x.fill();   // shiba nose
 }
 function drawStreetPrint(x) {
   const I = INK;
@@ -660,10 +664,10 @@ function drawStreetPrint(x) {
     txt(x, 'LIVE @ THE SHACK · FRI 9PM', w / 2, 350, 13, FT, I.pink, null, 0, w - 24);
     txt(x, '+ THE BARNACLES · FREE', w / 2, 368, 11, FT, '#c9cfe0', null, 0, w - 24);
   });
-  region(x, 'pst2', (x, w, h) => { // LOST SQUID with tear-off tabs
+  region(x, 'pst2', (x, w, h) => { // LOST SHIBA with tear-off tabs
     paperBG(x, w, h, '#f7f5ef', 31, 0.05);
     txt(x, 'LOST', w / 2, 44, 58, FD, I.red, null, 0, w - 30);
-    txt(x, 'SQUID', w / 2, 92, 36, FD, I.navy, null, 0, w - 30);
+    txt(x, 'SHIBA', w / 2, 92, 36, FD, I.navy, null, 0, w - 30);
     x.save(); x.translate(128, 176); x.rotate(-0.035);
     x.fillStyle = '#fff'; x.fillRect(-78, -60, 156, 118); x.fillStyle = '#bfe0ee'; x.fillRect(-70, -52, 140, 96);
     x.fillStyle = '#9fd0e4'; x.fillRect(-70, 20, 140, 24);
@@ -821,9 +825,9 @@ function drawStreetPrint(x) {
     x.fillStyle = I.mustard; splatShape(x, 108, 124, 92, 5, 3);
     x.fillStyle = I.lav; splatShape(x, 420, 70, 50, 9, 1);
     miniSquid(x, 108, 118, 52, I.navy, '#fff', I.navy);
-    txt(x, 'INK THE TOWN', 336, 88, 50, FD, I.navy, null, 0, 300);
-    txt(x, 'TURF WAR · SEASON 3', 336, 140, 26, FD, I.coral, null, 0, 300);
-    txt(x, 'NEW STAGES · NEW GEAR · SAME SQUIDS', 336, 180, 13, FT, I.navy, null, 0, 300);
+    txt(x, 'SHIBA SPLASH', 336, 88, 50, FD, I.navy, null, 0, 300);
+    txt(x, 'PAINT THE TOWN · SEASON 3', 336, 140, 26, FD, I.coral, null, 0, 300);
+    txt(x, 'NEW STAGES · NEW GEAR · SAME GOOD DOGS', 336, 180, 13, FT, I.navy, null, 0, 300);
     x.fillStyle = I.teal; x.fillRect(0, h - 26, w, 26); txt(x, 'KELPLINE TERMINAL NOW OPEN', w / 2, h - 13, 12, FT, I.cream, null, 0, w - 40);
     vignette(x, w, h, 0.14);
   });
@@ -861,7 +865,7 @@ function drawStreetPrint(x) {
     if (sub) txt(x, sub, 226, h / 2 + 30, 14, FT, fg, null, 0, 280);
   });
   header('cart0', '#eba7c0', I.navy, 'CHILLY SCOOPS', 'SOFT SERVE · POPS · FLOATS', (x, cx, cy) => { x.fillStyle = '#c9934f'; x.beginPath(); x.moveTo(cx - 20, cy - 6); x.lineTo(cx + 20, cy - 6); x.lineTo(cx, cy + 44); x.fill(); x.fillStyle = I.cream; x.beginPath(); x.arc(cx, cy - 14, 22, 0, TAU); x.fill(); x.fillStyle = I.pink; x.beginPath(); x.arc(cx + 4, cy - 30, 14, 0, TAU); x.fill(); });
-  header('cart1', I.mustard, I.navy, 'SQUID DOGS', 'GRILLED · SAUCED · LEGENDARY', (x, cx, cy) => { x.fillStyle = '#e8cf95'; x.beginPath(); x.roundRect(cx - 42, cy - 14, 84, 30, 14); x.fill(); x.fillStyle = I.coral; x.beginPath(); x.roundRect(cx - 46, cy - 8, 92, 16, 8); x.fill(); x.strokeStyle = I.mustard; x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 8; i++) x.lineTo(cx - 36 + i * 10, cy + (i % 2 ? -4 : 3)); x.stroke(); });
+  header('cart1', I.mustard, I.navy, 'SHIBA DOGS', 'GRILLED · SAUCED · LEGENDARY', (x, cx, cy) => { x.fillStyle = '#e8cf95'; x.beginPath(); x.roundRect(cx - 42, cy - 14, 84, 30, 14); x.fill(); x.fillStyle = I.coral; x.beginPath(); x.roundRect(cx - 46, cy - 8, 92, 16, 8); x.fill(); x.strokeStyle = I.mustard; x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 8; i++) x.lineTo(cx - 36 + i * 10, cy + (i % 2 ? -4 : 3)); x.stroke(); });
   header('stall0', I.teal, I.cream, 'FRESH CATCH', 'CAUGHT THIS MORNING', (x, cx, cy) => { x.fillStyle = I.cream; x.beginPath(); x.ellipse(cx - 6, cy, 34, 16, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(cx + 24, cy); x.lineTo(cx + 44, cy - 16); x.lineTo(cx + 44, cy + 16); x.fill(); x.fillStyle = I.teal; x.beginPath(); x.arc(cx - 24, cy - 3, 4, 0, TAU); x.fill(); });
   header('stall1', '#8cc49a', I.navy, 'HARBOR GREENS', 'FRUIT · VEG · HERBS', (x, cx, cy) => { x.fillStyle = I.mustard; x.beginPath(); x.ellipse(cx - 12, cy + 4, 20, 16, 0.4, 0, TAU); x.fill(); x.fillStyle = I.coral; x.beginPath(); x.arc(cx + 16, cy + 8, 16, 0, TAU); x.fill(); x.fillStyle = '#4f9a57'; x.beginPath(); x.ellipse(cx + 18, cy - 12, 8, 4, -0.6, 0, TAU); x.fill(); });
   header('stall2', I.lav, I.cream, 'SPLAT MERCH', 'TEES · CAPS · STICKERS', (x, cx, cy) => { x.fillStyle = I.cream; x.beginPath(); x.moveTo(cx - 30, cy - 26); x.lineTo(cx - 12, cy - 30); x.quadraticCurveTo(cx, cy - 22, cx + 12, cy - 30); x.lineTo(cx + 30, cy - 26); x.lineTo(cx + 38, cy - 10); x.lineTo(cx + 24, cy - 6); x.lineTo(cx + 24, cy + 30); x.lineTo(cx - 24, cy + 30); x.lineTo(cx - 24, cy - 6); x.lineTo(cx - 38, cy - 10); x.closePath(); x.fill(); x.fillStyle = I.coral; splatShape(x, cx, cy + 6, 10, 4, 0); });
@@ -870,7 +874,7 @@ function drawStreetPrint(x) {
     const rnd = mulberry32(151); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${0.02 + rnd() * 0.05})`; x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 6 + rnd() * 30, 2 + rnd() * 6, rnd() * PI, 0, TAU); x.fill(); }
     const chalkTxt = (s, cx, cy, px, col, al = 'center', font = FD) => { txt(x, s, cx, cy, px, font, col, null, 0, w - 30, al); };
     chalkTxt('TODAY', w / 2, 34, 32, '#f3efe4');
-    const items = [['SQUID DOG', '3.50'], ['SEA FRIES', '2.00'], ['FISH TACO', '4.00'], ['KELP SHAKE', '3.00'], ['FIZZ', '1.50']];
+    const items = [['SHIBA DOG', '3.50'], ['SEA FRIES', '2.00'], ['FISH TACO', '4.00'], ['KELP SHAKE', '3.00'], ['FIZZ', '1.50']];
     items.forEach(([a, b], i) => {
       const y = 76 + i * 34;
       chalkTxt(a, 18, y, 17, '#f3efe4', 'left', FT);
@@ -942,7 +946,7 @@ function drawStreetPrint(x) {
     x.fillStyle = '#b4b4b4'; x.beginPath(); x.arc(c, c, 40, 0, TAU); x.fill();
     miniSquid(x, c, c + 2, 30, '#e2e2e2', '#8a8a8a', '#e2e2e2');
     x.font = FT(15); x.fillStyle = '#e8e8e8'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const s = 'INKWAVE HARBOR · SEWER · INKWAVE HARBOR · SEWER · ';
+    const s = 'SHIBA SPLASH · SEWER · SHIBA SPLASH · SEWER · ';
     for (let i = 0; i < s.length; i++) { const a = (i / s.length) * TAU - HP; x.save(); x.translate(c + Math.cos(a) * 95, c + Math.sin(a) * 95); x.rotate(a + HP); x.fillText(s[i], 0, 0); x.restore(); }
   });
   region(x, 'gully', (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); x.fillRect(0, 0, 10, h); x.fillRect(w - 10, 0, 10, h); for (let i = 1; i < 8; i++) x.fillRect(i * 16 - 3, 0, 6, h); x.fillRect(0, h / 2 - 4, w, 8); });
@@ -1649,11 +1653,13 @@ D.sign = {
 };
 
 const NEON = {
-  0: { W: 0.9, H: 0.95, paths: () => {
-    const mantle = smoothPts([[0, 0.33], [0.12, 0.2], [0.27, 0.1], [0.16, 0.06], [0.15, -0.1], [0.07, -0.13], [-0.07, -0.13], [-0.15, -0.1], [-0.16, 0.06], [-0.27, 0.1], [-0.12, 0.2]], true, 36);
-    const out = [{ pts: mantle, closed: true, c: 'n_pink' }];
-    for (const ex of [-0.065, 0.065]) out.push({ pts: circlePts(ex, -0.03, 0.042, 11), closed: true, c: 'n_white' });
-    for (const tx of [-0.1, -0.034, 0.034, 0.1]) { const p = []; for (let i = 0; i <= 8; i++) { const t = i / 8; p.push([tx + 0.025 * Math.sin(t * PI * 2 + tx * 20), -0.17 - t * 0.2]); } out.push({ pts: p, closed: false, c: 'n_pink' }); }
+  0: { W: 0.9, H: 0.95, paths: () => {   // SHIBA SPLASH shiba head (ears, cheek ruffs, eyes, nose, smile)
+    const head = smoothPts([[0, 0.17], [0.09, 0.19], [0.17, 0.34], [0.23, 0.16], [0.28, 0.02], [0.21, -0.15], [0.09, -0.23], [0, -0.24],
+      [-0.09, -0.23], [-0.21, -0.15], [-0.28, 0.02], [-0.23, 0.16], [-0.17, 0.34], [-0.09, 0.19]], true, 44);
+    const out = [{ pts: head, closed: true, c: 'n_coral' }];
+    for (const ex of [-0.085, 0.085]) out.push({ pts: circlePts(ex, 0.02, 0.032, 10), closed: true, c: 'n_white' });
+    out.push({ pts: circlePts(0, -0.09, 0.028, 9), closed: true, c: 'n_white' });
+    out.push({ pts: smoothPts([[-0.07, -0.15], [-0.035, -0.17], [0, -0.14], [0.035, -0.17], [0.07, -0.15]], false, 12), closed: false, c: 'n_white' });
     return out;
   } },
   1: { W: 1.2, H: 0.75, paths: () => {
@@ -1683,7 +1689,7 @@ const NEON = {
 const NEON_COL = { n_pink: '#ff86c2', n_white: '#e8f6ff', n_yellow: '#ffd978', n_cyan: '#7ee8ff', n_coral: '#ff9c7a', n_lavender: '#c6a8ff' };
 
 D.neon = {
-  desc: 'Wall neon sign: glass tubes (emissive ×4.5, blooms) on a dark backing board with stand-offs (wall at z=0, pos.y = board bottom). variant 0 squid, 1 sun + waves, 2 fish + bubbles, 3 star badge.',
+  desc: 'Wall neon sign: glass tubes (emissive ×4.5, blooms) on a dark backing board with stand-offs (wall at z=0, pos.y = board bottom). variant 0 shiba head, 1 sun + waves, 2 fish + bubbles, 3 star badge.',
   params: { color: 'override tube colour', scale: 'uniform' }, variants: 4, mount: 'wall',
   build(B, o) {
     B.aoBase = null;

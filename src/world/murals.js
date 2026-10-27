@@ -115,20 +115,23 @@ function blob(g, x, y, r, seed, color) {
   g.fill();
 }
 
-function squid(g, x, y, s, color, eye = CREAM) {
-  // a little squid icon (mantle + fins + tentacles + eyes)
+// The kit's brand icon: a Shiba Inu Company paw print (heel pad + four toe beans), in the footprint the old squid icon
+// had (about ±46 x -60…+48 at s = 1), so every stage mural that calls kit.squid() now shows the paw. `eye` = a soft
+// highlight colour on the heel pad (kept for the old call signature).
+function squid(g, x, y, s, color, eye = null) {
   g.save(); g.translate(x, y); g.scale(s, s);
   g.fillStyle = color;
-  g.beginPath(); g.moveTo(0, -60); g.bezierCurveTo(34, -40, 34, 10, 26, 22); g.lineTo(-26, 22); g.bezierCurveTo(-34, 10, -34, -40, 0, -60); g.fill();
-  g.beginPath(); g.moveTo(-18, -44); g.lineTo(-46, -30); g.lineTo(-22, -22); g.fill();
-  g.beginPath(); g.moveTo(18, -44); g.lineTo(46, -30); g.lineTo(22, -22); g.fill();
-  for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(-20 + i * 10, 34, 5, 14, (i - 2) * 0.15, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = eye; g.beginPath(); g.ellipse(-10, 2, 7, 9, 0, 0, Math.PI * 2); g.ellipse(10, 2, 7, 9, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = NAVY; g.beginPath(); g.arc(-9, 4, 3.5, 0, Math.PI * 2); g.arc(11, 4, 3.5, 0, Math.PI * 2); g.fill();
+  g.beginPath();
+  g.moveTo(0, -4); g.bezierCurveTo(22, -4, 40, 16, 38, 32); g.bezierCurveTo(36, 46, 22, 48, 0, 42);
+  g.bezierCurveTo(-22, 48, -36, 46, -38, 32); g.bezierCurveTo(-40, 16, -22, -4, 0, -4); g.fill();
+  for (const [tx, ty, rx, ry, r] of [[-34, -22, 11, 14, -0.45], [-13, -44, 12, 16, -0.15], [13, -44, 12, 16, 0.15], [34, -22, 11, 14, 0.45]]) {
+    g.beginPath(); g.ellipse(tx, ty, rx, ry, r, 0, Math.PI * 2); g.fill();
+  }
+  if (eye) { g.globalAlpha = 0.28; g.fillStyle = eye; g.beginPath(); g.ellipse(-10, 14, 12, 7, -0.3, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
 
-// Row 0: big "INKWAVE" banner for the back walls
+// Row 0: big "SHIBA SPLASH" banner for the back walls (code-drawn fallback; the Shiba skin ships a painted one)
 function drawBanner(g, y0, font) {
   g.save(); g.translate(0, y0);
   // stripe band
@@ -138,14 +141,17 @@ function drawBanner(g, y0, font) {
   for (let k = 0; k < 2; k++) {
     const ox = k * 1024;
     blob(g, ox + 170, 120, 88, 1 + k, TEAL);
-    squid(g, ox + 170, 128, 1.25, CREAM, NAVY);
+    squid(g, ox + 170, 128, 1.25, CREAM, NAVY);   // kit icon = the Shiba paw
+    const word = 'SHIBA SPLASH';
     g.font = font(150);
+    const fs = Math.min(150, Math.floor(150 * 610 / g.measureText(word).width));
+    g.font = font(fs);
     g.textBaseline = 'alphabetic';
     g.lineJoin = 'round';
-    g.lineWidth = 22; g.strokeStyle = CREAM; g.strokeText('INKWAVE', ox + 300, 186);
-    g.fillStyle = NAVY; g.fillText('INKWAVE', ox + 300, 186);
-    g.fillStyle = CORAL; g.fillText('INKWAVE', ox + 294, 180);
-    g.font = font(34); g.fillStyle = CREAM; g.fillText('TURF RIOT  •  TIDEWATER PLAZA', ox + 320, 205 + 2);
+    g.lineWidth = 22 * fs / 150; g.strokeStyle = CREAM; g.strokeText(word, ox + 300, 186);
+    g.fillStyle = NAVY; g.fillText(word, ox + 300, 186);
+    g.fillStyle = CORAL; g.fillText(word, ox + 294, 180);
+    g.font = font(30); g.fillStyle = CREAM; g.fillText('BY SHIBA INU COMPANY  •  PAINT THE TOWN', ox + 320, 205 + 2);
     // splat accents
     blob(g, ox + 960, 70, 26, 5 + k, MUSTARD);
     blob(g, ox + 925, 110, 12, 7 + k, MUSTARD);
@@ -173,8 +179,9 @@ function drawShop(g, y0, font) {
     g.fillStyle = CORAL; roundRect(g, ox + 40, 30, 944, 150, 40); g.fill();
     g.fillStyle = CREAM; roundRect(g, ox + 54, 44, 916, 122, 30); g.fill();
     g.font = font(92); g.fillStyle = NAVY; g.textBaseline = 'middle';
-    g.fillText('TIDE SNACKS', ox + 250, 108);
-    // ice-cream squid icon
+    g.font = font(Math.min(92, Math.floor(92 * 690 / g.measureText('SHIBA SNACKS').width)));
+    g.fillText('SHIBA SNACKS', ox + 250, 108);
+    // ice-cream cone with a paw scoop
     g.fillStyle = MUSTARD; g.beginPath(); g.moveTo(ox + 140, 150); g.lineTo(ox + 110, 90); g.lineTo(ox + 170, 90); g.closePath(); g.fill();
     squid(g, ox + 140, 86, 0.7, CORAL, CREAM);
     // awning scallops
@@ -190,12 +197,10 @@ function drawShipping(g, y0, font) {
     const ox = k * 1024;
     g.font = font(110); g.textBaseline = 'middle';
     g.fillStyle = 'rgba(251,245,232,0.92)';
-    g.fillText('MARLIN', ox + 140, 110);
+    g.fillText('SHIBA', ox + 140, 110);
     g.font = font(44); g.fillText('LINES  ~  SEA FREIGHT', ox + 150, 190);
-    // tentacle wave
-    g.strokeStyle = 'rgba(251,245,232,0.92)'; g.lineWidth = 16; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(ox + 40, 140); g.bezierCurveTo(ox + 70, 60, ox + 120, 200, ox + 110, 70); g.stroke();
-    g.beginPath(); g.arc(ox + 105, 64, 12, 0, Math.PI * 2); g.stroke();
+    // paw mark
+    squid(g, ox + 78, 120, 0.95, 'rgba(251,245,232,0.92)');
   }
   g.restore();
 }

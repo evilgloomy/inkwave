@@ -87,7 +87,7 @@ function drawDecals(g) {
   at('poster2', (w, h) => poster(g, w, h, 2, rnd));
   at('stencil', (w, h) => { g.fillStyle = PW; g.font = titan(110); g.textBaseline = 'middle'; g.fillText('LOADING DOCK', 18, h / 2 + 6); stencilBreaks(g, w, h, rnd); });
   at('tag0', (w, h) => tag(g, w, h, 'Rook', PB, rnd));
-  at('tag1', (w, h) => tag(g, w, h, 'squidz', PA, rnd));
+  at('tag1', (w, h) => tag(g, w, h, 'shibaz', PA, rnd));
   at('arrow', (w, h) => { g.fillStyle = PW; g.font = titan(96); g.textBaseline = 'middle'; g.fillText('DOCK 2', 20, h / 2 + 4); g.beginPath(); g.moveTo(380, 50); g.lineTo(470, h / 2); g.lineTo(380, h - 50); g.lineTo(380, h / 2 + 18); g.lineTo(330, h / 2 + 18); g.lineTo(330, h / 2 - 18); g.lineTo(380, h / 2 - 18); g.closePath(); g.fill(); stencilBreaks(g, w, h, rnd); });
   at('nopark', (w, h) => { g.fillStyle = mixP(0.9, 0, 0.9); g.font = titan(88); g.textBaseline = 'middle'; g.fillText('NO PARKING', 16, h / 2 + 4); stencilBreaks(g, w, h, rnd); });
   at('throwup', (w, h) => throwup(g, w, h, rnd));
@@ -133,7 +133,7 @@ function poster(g, w, h, kind, rnd) {
     g.fillStyle = PB; g.fillRect(14, 14, w - 28, h * 0.62);
     squidGlyph(g, w / 2, h * 0.36, w * 0.36, PW);
     g.fillStyle = PK; g.font = titan(40); g.textAlign = 'center'; g.fillText('SKATE', w / 2, h * 0.76); g.fillText('SESH', w / 2, h * 0.87);
-    g.fillStyle = PB; g.font = rubik(18); g.fillText('INK & SKATE · BACK LOT', w / 2, h * 0.95);
+    g.fillStyle = PB; g.font = rubik(18); g.fillText('SHIBA & SKATE · BACK LOT', w / 2, h * 0.95);
   } else {
     g.fillStyle = mixP(1, 0, 0.35); g.fillRect(14, 14, w - 28, h - 28);
     g.fillStyle = PK; g.font = titan(54); g.textAlign = 'center';
