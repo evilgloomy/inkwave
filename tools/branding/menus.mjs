@@ -28,7 +28,7 @@ await page.goto(`${BASE}/?${q}`, { waitUntil: 'domcontentloaded', timeout: 30000
 await sleep(1500); await page.screenshot({ path: join(OUT, `${tag}-00-loading.png`) });
 await page.waitForFunction('window.__G && __G.menus && __G.menus.current && __G.menus.current !== "loading"', { timeout: 900000, polling: 500 });
 await sleep(6000); await page.screenshot({ path: join(OUT, `${tag}-01-title.png`) });
-const screens = ['main', 'mode', 'loadout', 'locker', 'settings', 'howto', 'credits', 'online'];
+const screens = ['main', 'mode', 'loadout', 'locker', 'settings', 'howto', 'credits', 'online', 'results'];   // results: the demo result set
 for (const [i, s] of screens.entries()) {
   try { await page.evaluate((s) => __G.menus.show(s, { push: true }), s); } catch (e) { logs.push(`show ${s}: ${e.message}`); }
   await sleep(s === 'credits' ? 9000 : 5000);
