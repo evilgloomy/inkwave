@@ -1,0 +1,26 @@
+{
+ "stage": "terraces",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Paw compass rose, PIAZZETTA SHIBA majolica frieze, Shiba limonata poster, pebble shiba-sun mosaic.",
+ "murals": {
+  "4": {
+   "file": "murals/terraces_mural_04_410x410.png",
+   "w": 410,
+   "h": 410
+  },
+  "6": {
+   "file": "murals/terraces_mural_06_1278x96.png",
+   "w": 1278,
+   "h": 96
+  },
+  "7": {
+   "file": "murals/terraces_mural_07_260x300.png",
+   "w": 260,
+   "h": 300
+  },
+  "9": {
+   "file": "murals/terraces_mural_09_500x500.png",
+   "w": 500,
+   "h": 500
+  }
+ }
+}

@@ -1,7 +1,7 @@
 {
  "id": "shiba",
- "name": "Shiba",
- "about": "Shiba skin pack (art: flat 2D cel). Visual only: murals, poster, band textures, palette, lighting and strip-0 banner. Gameplay, layouts and lightmaps are the base stage's.",
+ "name": "Shiba Splash",
+ "about": "SHIBA SPLASH (Shiba Inu Company) stage branding. Visual only: murals, posters, signs, strips 0-3 (banner, paw chevrons, SHIBA SNACKS kiosk, SHIBA LINES containers), palette and lighting. Gameplay, layouts and lightmaps are the base stage's.",
  "banner": {
   "file": "banner_strip0_2048x256.png",
   "w": 2048,
@@ -9,6 +9,31 @@
  },
  "stages": [
   "tidewater",
-  "crossmarket"
- ]
+  "kelpline",
+  "halyard",
+  "saltpan",
+  "crossmarket",
+  "lockgate",
+  "terraces",
+  "harbour",
+  "rainline",
+  "cargo"
+ ],
+ "strips": {
+  "1": {
+   "file": "shared/strip_1_paw_chevrons_2048x256.png",
+   "w": 2048,
+   "h": 256
+  },
+  "2": {
+   "file": "shared/strip_2_shiba_snacks_2048x256.png",
+   "w": 2048,
+   "h": 256
+  },
+  "3": {
+   "file": "shared/strip_3_shiba_lines_2048x256.png",
+   "w": 2048,
+   "h": 256
+  }
+ }
 }

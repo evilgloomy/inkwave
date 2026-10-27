@@ -188,7 +188,7 @@ const SETTINGS_TABS = [
     { key: 'fov', label: 'Field of view', type: 'slider', min: 65, max: 100, step: 1, fmt: (v) => Math.round(v) + '°', help: 'Wider shows more of the turf around you.' },
     { key: 'shadows', label: 'Shadows', type: 'toggle', help: 'Soft sun shadows. Turn off for extra speed on older machines.' },
     { key: 'bloom', label: 'Bloom glow', type: 'toggle', help: 'A soft glow around bright ink and specials.' },
-    { key: 'stageSkin', label: 'Stage skin', type: 'seg', options: SKIN_OPTIONS, help: 'Re-themes the stages a skin covers (murals, colours, light). Layouts and gameplay stay the same. Applies from the next stage loaded.' },
+    { key: 'stageSkin', label: 'Stage skin', type: 'seg', options: SKIN_OPTIONS, help: 'Shiba Splash dresses every stage in Shiba Inu Company branding (murals, signs, posters, colours); Classic shows the original art. Layouts and gameplay stay the same. Applies from the next stage loaded.' },
     { key: 'showFps', label: 'Show FPS counter', type: 'toggle', help: 'Displays frames per second in the corner during matches.' },
     { key: 'fpsCap', label: 'Frame rate limit', type: 'seg', options: [[0, 'Max'], [60, '60'], [30, '30']], help: 'Max follows your display (up to 120 Hz on ProMotion Macs). A 60 cap gives steadier pacing and longer battery life.' },
     // desktop app only (the Electron preload provides window.inkwaveNative)

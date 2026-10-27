@@ -19,7 +19,7 @@ import { createLevelMaterial, setLevelLamps } from './world/levelMaterial.js';
 import { SwimWake } from './fx/swimWake.js';
 import { Decor } from './world/decor.js';
 import { createMuralTexture } from './world/murals.js';
-import { setActiveSkin, activeSkin, preloadSkin, ensureStageTheme, lightingOverrides, skinLayout, applyStagePalette, applyStageNames } from './world/skins.js';
+import { DEFAULT_SKIN, setActiveSkin, activeSkin, preloadSkin, ensureStageTheme, lightingOverrides, skinLayout, applyStagePalette, applyStageNames } from './world/skins.js';
 import { layoutThumbSVG } from './world/mapThumb.js';
 import { dressingFor } from './world/dressing.js';
 import { inMode, layoutFor, variantKey } from './world/variants.js';
@@ -95,6 +95,9 @@ class Game {
     // `qualityChosen` is set only by the settings screen, so a value the player actually picked always wins; a
     // defaulted one does not. Testing the flag rather than "is quality present" also repairs devices that already
     // had the default persisted by an earlier run.
+    // SHIBA SPLASH: the branded stage skin is the default look. A skin the player never picked (an older save holds
+    // the old 'base' default) moves to it once; a skin chosen in the settings (stageSkinChosen) always wins.
+    if (storedRaw?.stageSkinChosen !== true && this.settings.stageSkin !== DEFAULT_SKIN) { this.settings.stageSkin = DEFAULT_SKIN; saveJSON('inkwave.settings', this.settings); }
     this.touchMode = shouldUseTouch(this.settings);
     if (this.touchMode) {
       // Shadows cost a shadow-map render pass and, more importantly, a shadow variant of every material's program —
@@ -232,7 +235,7 @@ class Game {
     ]);
     this.CharacterClass = charMod.Character;
     // stage skin (skins.js): ?skin= wins over the setting; its themes load before the first stage is built
-    setActiveSkin(params.get('skin') || this.settings.stageSkin || 'base');
+    setActiveSkin(params.get('skin') || this.settings.stageSkin || DEFAULT_SKIN);
     try { await preloadSkin(); } catch (e) { console.warn('[inkwave] skin failed to load', e); setActiveSkin('base'); }
     applyStageNames(MAPS);
     try { this.PropKit = (await import('./world/props.js')).PropKit; } catch (e) { console.error('[inkwave] prop kit failed to load', e); this.PropKit = null; }
@@ -571,6 +574,7 @@ class Game {
     // An explicit pick must outrank the touch-device default (see boot()). Tracked separately per setting: choosing a
     // quality says nothing about whether the player wants shadows.
     if ('quality' in partial) this.settings.qualityChosen = true;
+    if ('stageSkin' in partial) this.settings.stageSkinChosen = true;
     if ('shadows' in partial) this.settings.shadowsChosen = true;
     saveJSON('inkwave.settings', this.settings);
     if ('quality' in partial || 'shadows' in partial || 'bloom' in partial) this.R?.applySettings(this.settings);

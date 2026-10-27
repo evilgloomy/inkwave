@@ -1,0 +1,26 @@
+{
+ "stage": "lockgate",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA ROSE narrowboat livery, SHIBA & SONS ghost sign, SHIBA SPLASH \"PAINT THE TOWN\" brick advert, SHIBA CARRYING Co. wall.",
+ "murals": {
+  "4": {
+   "file": "murals/lockgate_mural_04_1392x228.png",
+   "w": 1392,
+   "h": 228
+  },
+  "5": {
+   "file": "murals/lockgate_mural_05_1520x160.png",
+   "w": 1520,
+   "h": 160
+  },
+  "6": {
+   "file": "murals/lockgate_mural_06_1016x374.png",
+   "w": 1016,
+   "h": 374
+  },
+  "7": {
+   "file": "murals/lockgate_mural_07_1016x190.png",
+   "w": 1016,
+   "h": 190
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "saltpan",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH SALT CO. sheds, SHIBA SALT WORKS brine-pump ring with a paw compass, banner + strips.",
+ "murals": {
+  "4": {
+   "file": "murals/saltpan_mural_04_1100x424.png",
+   "w": 1100,
+   "h": 424
+  },
+  "5": {
+   "file": "murals/saltpan_mural_05_1100x424.png",
+   "w": 1100,
+   "h": 424
+  },
+  "7": {
+   "file": "murals/saltpan_mural_07_700x700.png",
+   "w": 700,
+   "h": 700
+  }
+ }
+}

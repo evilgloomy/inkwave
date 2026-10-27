@@ -1,0 +1,22 @@
+{
+ "stage": "halyard",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH FERRIES livery on the car ferry, paw splat on the car deck, banner + strips.",
+ "murals": {
+  "5": {
+   "file": "murals/halyard_mural_05_1248x240.png",
+   "w": 1248,
+   "h": 240
+  },
+  "6": {
+   "file": "murals/halyard_mural_06_557x240.png",
+   "w": 557,
+   "h": 240
+  },
+  "4": {
+   "file": "murals/halyard_mural_04_2048x640.png",
+   "w": 2048,
+   "h": 640,
+   "mode": "over"
+  }
+ }
+}

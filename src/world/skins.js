@@ -2,25 +2,30 @@
 // display name). A skin never touches gameplay: layouts, colliders, lightmaps, spawns and zones are the base stage's.
 //
 // A skin lives in assets/skins/<id>/:
-//   skin.json                     { id, name, banner?: { file, w, h }, stages: [stageId, …] }
+//   skin.json                     { id, name, banner?: { file, w, h }, strips?: { "1"|"2"|"3": { file } }, stages: [stageId, …] }
+//                                 strips: the shared 2048×256 rows 1–3 of the mural atlas (chevrons / kiosk / shipping)
 //   <stage>/stage-theme.json      asset-kit/schemas/stage-theme.schema.json, plus the keys this loader reads:
 //     displayName, blurb          stage-select name / blurb while the skin is on
-//     murals { "<id>": { file, w, h } }   PNG drawn over that mural slot's atlas rect (ids 4…11; murals.js)
+//     murals { "<id>": { file, w, h, mode? } }   PNG drawn into that mural slot's atlas rect (ids 4…11; murals.js);
+//                                 mode 'over' paints it on top of the code-drawn slot art instead of replacing it
 //     banner { file, w, h }       strip 0 (the shared 2048×256 banner) for this stage; else the skin's banner
 //     lighting { <preset>|day|sunset: { THEMES key: hex } }   environment.js theme overrides (day = the stage's day
 //                                 preset, sunset = its dusk preset, or name the preset itself, e.g. golden)
 //     surfaces { <SURF name>: { tint } }   block colour for every layout block on that stage surface
 //     paletteK { key: hex }       the stage prop pack's local palette (props register it with H.stagePalette)
 //     bannerFaces [{ tag, n }]    layout faces (block tag + outward normal) that show strip 0 under this skin
+//     signs { <signArt key>: file }   replacement sign-board PNGs (signage.js layout.signArt) for this stage
 //   File paths are relative to the stage folder (the skin banner: to the skin folder).
 // The code-drawn murals stay the fallback: a slot without a PNG (or a PNG that fails to load) keeps its procedural art.
 //
-// Pick: settings.stageSkin ('base' | skin id), or ?skin=<id> in the URL (wins, for tools / screenshots).
+// Pick: settings.stageSkin (default DEFAULT_SKIN = 'shiba'; 'base' = Classic), or ?skin=<id> in the URL (wins, for tools / screenshots).
 export const SKINS = {
-  base: { id: 'base', name: 'Original', stages: [] },
-  shiba: { id: 'shiba', name: 'Shiba', root: 'assets/skins/shiba', stages: ['tidewater', 'crossmarket'] },
+  base: { id: 'base', name: 'Classic', stages: [] },
+  shiba: { id: 'shiba', name: 'Shiba Splash', root: 'assets/skins/shiba',
+    stages: ['tidewater', 'kelpline', 'halyard', 'saltpan', 'crossmarket', 'lockgate', 'terraces', 'harbour', 'rainline', 'cargo'] },
 };
-export const SKIN_OPTIONS = Object.values(SKINS).map((s) => [s.id, s.name]);
+export const DEFAULT_SKIN = 'shiba';   // SHIBA SPLASH branding is the default look; 'base' = the Classic (upstream) art
+export const SKIN_OPTIONS = [SKINS.shiba, SKINS.base].map((s) => [s.id, s.name]);   // the brand default first
 
 let active = 'base';
 const themes = new Map();     // `${skin}/${stage}` → loaded theme (or null when it failed)
@@ -48,6 +53,10 @@ async function manifest(skin) {
   const S = SKINS[skin];
   const m = S && S.root ? await fetchJSON(`${S.root}/skin.json`) : null;
   if (m && m.banner && m.banner.file) m.bannerImg = await loadImage(`${S.root}/${m.banner.file}`);
+  if (m && m.strips) {
+    m.stripImgs = {};
+    await Promise.all(Object.entries(m.strips).map(async ([k, d]) => { if (d && d.file) m.stripImgs[k] = await loadImage(`${S.root}/${d.file}`); }));
+  }
   manifests.set(skin, m);
   return m;
 }
@@ -64,6 +73,8 @@ export async function ensureStageTheme(stageId, skin = active) {
     await Promise.all(Object.entries(t.murals || {}).map(async ([id, d]) => { if (d && d.file) imgs[id] = await loadImage(`${dir}/${d.file}`); }));
     t.muralImgs = imgs;
     t.bannerImg = t.banner && t.banner.file ? await loadImage(`${dir}/${t.banner.file}`) : (m && m.bannerImg) || null;
+    t.stripImgs = (m && m.stripImgs) || null;
+    if (t.signs) t.signUrls = Object.fromEntries(Object.entries(t.signs).map(([k, f]) => [k, `${dir}/${f}`]));
   } else console.warn('[inkwave] skin theme missing', key);
   themes.set(key, t || null);
   return t || null;
@@ -93,7 +104,8 @@ export function skinLayout(stageId, layout, SURF) {
   const tint = new Map();
   for (const [name, d] of Object.entries(t.surfaces || {})) if (SURF && SURF[name] != null && d && d.tint) tint.set(SURF[name], d.tint);
   const faces = (t.bannerFaces || []).filter((f) => f && f.tag && Array.isArray(f.n));
-  if (!tint.size && !faces.length) return layout;
+  const signArt = t.signUrls && layout.signArt ? { ...layout.signArt, ...t.signUrls } : null;
+  if (!tint.size && !faces.length) return signArt ? { ...layout, signArt } : layout;
   const re = (list) => (list || []).map((b) => {
     let o = b;
     if (tint.has(b.pattern)) o = { ...o, color: tint.get(b.pattern) };
@@ -101,7 +113,7 @@ export function skinLayout(stageId, layout, SURF) {
     if (fs.length) o = { ...o, mural: [...(b.mural || []).filter((m) => !fs.some((f) => f.n.every((v, i) => v === m.n[i]))), ...fs.map((f) => ({ n: f.n, id: 0 }))] };
     return o;
   });
-  return { ...layout, single: re(layout.single), half: re(layout.half) };
+  return { ...layout, single: re(layout.single), half: re(layout.half), ...(signArt ? { signArt } : {}) };
 }
 
 // --- prop palettes: a stage pack hands its local palette object K over once (H.stagePalette(id, K)); applying a skin

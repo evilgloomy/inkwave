@@ -1,0 +1,9 @@
+{
+ "stage": "rainline",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Neon SHIBA SPLASH hologram, neon paw sign, banner + strips.",
+ "murals": {},
+ "signs": {
+  "holo_nightbloom": "signs/holo_nightbloom_shiba.png",
+  "neon_star": "signs/neon_star_shiba.png"
+ }
+}

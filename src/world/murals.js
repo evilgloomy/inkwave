@@ -57,6 +57,8 @@ export async function createMuralTexture(stageId = 'halyard') {
   const rect = (r) => [r.x / W, r.w / W, 1 - (r.y + r.h) / H, r.h / H];
   const kit = { font, fontB, NAVY, CORAL, TEAL, MUSTARD, CREAM, SKY, squid, blob };
   let cur = null, bannerSkinned = false;
+  const stripSkinned = [false, false, false, false];
+  const STRIP_DRAW = [null, drawChevrons, drawShop, drawShipping];
   // (re)draw the stage region for `id` and rebuild the placement table; call before building the level material.
   // A stage skin (skins.js, loaded beforehand with ensureStageTheme) can swap any slot's art for a PNG and strip 0 for
   // its banner; whatever it does not cover keeps the code-drawn art.
@@ -69,6 +71,12 @@ export async function createMuralTexture(stageId = 'halyard') {
     const banner = theme && theme.bannerImg;
     if (banner) { g.clearRect(0, 0, W, RH); g.drawImage(banner, 0, 0, W, RH); bannerSkinned = true; }
     else if (bannerSkinned) { g.clearRect(0, 0, W, RH); drawBanner(g, 0, font); bannerSkinned = false; }
+    // strips 1–3 (chevrons, kiosk sign, shipping logo): the skin's shared painted rows, or the code-drawn ones back
+    for (let k = 1; k <= 3; k++) {
+      const im = theme && theme.stripImgs && theme.stripImgs[k];
+      if (im) { g.clearRect(0, k * RH, W, RH); g.drawImage(im, 0, k * RH, W, RH); stripSkinned[k] = true; }
+      else if (stripSkinned[k]) { g.clearRect(0, k * RH, W, RH); STRIP_DRAW[k](g, k * RH, font); stripSkinned[k] = false; }
+    }
     g.clearRect(STAGE_R.x, STAGE_R.y, STAGE_R.w, STAGE_R.h);
     const murals = [0, 1, 2, 3].map((k) => ({ rect: [0, 1, 1 - (k + 1) * RH / H, RH / H], place: [0, -8, 0, 0], fx: [0, 0] }));
     let list = [];
@@ -76,7 +84,7 @@ export async function createMuralTexture(stageId = 'halyard') {
       g.save(); g.beginPath(); g.rect(STAGE_R.x, STAGE_R.y, STAGE_R.w, STAGE_R.h); g.clip();
       list = (STAGE_MURALS[id] && STAGE_MURALS[id](g, { ...STAGE_R }, kit)) || [];
     } catch (e) { console.error('[inkwave] stage murals failed', id, e); } finally { g.restore(); }
-    if (theme && theme.muralImgs) drawSkinMurals(g, list, theme.muralImgs);
+    if (theme && theme.muralImgs) drawSkinMurals(g, list, theme.muralImgs, theme.murals);
     for (const m of list) {
       if (!(m.id >= 4 && m.id <= 11)) { console.warn('[inkwave] mural id out of range (4…11)', id, m.id); continue; }
       murals[m.id] = { rect: rect(m), place: m.place || [0, m.m[0], 0, m.m[1]], fx: m.fx || [0.85, 1] };
@@ -91,13 +99,14 @@ export async function createMuralTexture(stageId = 'halyard') {
 // Skin murals: each PNG replaces its slot's art inside the slot's atlas rect (the rect + placement on the face come from
 // the stage's own drawMurals table, so a skin can only re-paint, never move a mural). A PNG of another size is fitted
 // into the rect (the asset kit delivers them at the exact slot size with a 3 % transparent margin).
-function drawSkinMurals(g, list, imgs) {
+function drawSkinMurals(g, list, imgs, defs = {}) {
   for (const m of list) {
     const im = imgs[m.id] || imgs[String(m.id)];
     if (!im) continue;
+    const d = (defs && (defs[m.id] || defs[String(m.id)])) || {};
     g.save();
     g.beginPath(); g.rect(m.x, m.y, m.w, m.h); g.clip();
-    g.clearRect(m.x, m.y, m.w, m.h);
+    if (d.mode !== 'over') g.clearRect(m.x, m.y, m.w, m.h);   // 'over': a decal on top of the code-drawn slot art
     g.drawImage(im, m.x, m.y, m.w, m.h);
     g.restore();
   }

@@ -1,0 +1,28 @@
+{
+ "stage": "cargo",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA LINES / SHIBA EXPRESS container logos, team paw emblems, banner + strips.",
+ "murals": {
+  "9": {
+   "file": "murals/cargo_mural_09_600x150.png",
+   "w": 600,
+   "h": 150
+  },
+  "10": {
+   "file": "murals/cargo_mural_10_600x150.png",
+   "w": 600,
+   "h": 150
+  },
+  "11": {
+   "file": "murals/cargo_mural_11_1020x220.png",
+   "w": 1020,
+   "h": 220,
+   "mode": "over"
+  },
+  "7": {
+   "file": "murals/cargo_mural_07_840x410.png",
+   "w": 840,
+   "h": 410,
+   "mode": "over"
+  }
+ }
+}
