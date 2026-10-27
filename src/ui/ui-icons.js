@@ -634,8 +634,8 @@ export function logoMarkup(title = 'SHIBA SPLASH', subtitle = '', size = 'xl', o
     const src = size === 'sm' ? 'assets/brand/shiba_splash_logo_sm.webp' : 'assets/brand/shiba_splash_logo.webp';
     return `<div class="iw-logo iw-logo--${size} iw-logo--brand">
       <img class="iw-logo__img" src="${src}" alt="${esc(title)}" draggable="false" decoding="async">
-      ${subtitle ? `<div class="iw-logo__sub"><span>${esc(subtitle)}</span></div>` : ''}
-    </div>`;
+      ${subtitle && opt.sub ? `<div class="iw-logo__sub"><span>${esc(subtitle)}</span></div>` : ''}
+    </div>`;   // the artwork already carries "by Shiba Inu Company"; pass { sub: true } to add the pill anyway
   }
   return logoText(title, subtitle, size);
 }
