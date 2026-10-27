@@ -908,7 +908,9 @@ export class Menus {
     const tipText = h('div', { class: 'iw-tip__text' });
     const tip = h('div', { class: 'iw-tip iw-in iw-in--up' }, h('span', { class: 'iw-tip__tag' }, 'TIP'), tipText);
     const blobs = h('div', { class: 'iw-loading__bg' }, [0, 1, 2, 3, 4, 5].map((i) => h('i', { class: `iw-bgblob iw-bgblob--${i}` })));
-    const el = h('div', { class: 'iw-screen iw-loading' }, blobs,
+    // SHIBA SPLASH key art behind the loader (Shiba Inu Company heroines on the promenade), dimmed under a scrim
+    const art = h('div', { class: 'iw-loading__art', 'aria-hidden': 'true' });
+    const el = h('div', { class: 'iw-screen iw-loading' }, art, blobs,
       h('div', { class: 'iw-loading__center' },
         h('div', { class: 'iw-in iw-in--pop', html: logoMarkup(GAME_TITLE, GAME_SUBTITLE, 'md') }),
         h('div', { class: 'iw-progress iw-in iw-in--up' }, h('div', { class: 'iw-progress__track' }, fill), pctEl),
@@ -4339,6 +4341,10 @@ export class Menus {
     const el = h('div', { class: 'iw-screen iw-results' + (win ? ' is-win' : ' is-lose') + (boss ? ' is-boss' : '') },
       h('div', { class: 'iw-res__scrim' }),
       head,
+      // SHIBA SPLASH results ribbon (two painter shibas), centred over the stage between the title and the medals
+      h('div', { class: 'iw-res__brand iw-in iw-in--pop' + (win ? ' is-win' : ' is-lose'), 'aria-hidden': 'true' },
+        h('img', { src: 'assets/brand/results_banner.webp', alt: '', draggable: 'false' }),
+        h('span', { class: 'iw-display' }, boss ? (win ? 'CRAB SUNK!' : 'SO CLOSE!') : win ? 'GOOD DOGS!' : 'SO CLOSE!')),
       h('div', { class: 'iw-res__body' + (boss ? ' is-boss' : '') },
         boss ? bossP.el : cover,
         boss ? h('div', { class: 'iw-res__teams is-boss' }, bossTable(players.slice(0, 4), 0), bossTable(players.slice(4, 8), 4))

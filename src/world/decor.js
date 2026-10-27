@@ -55,6 +55,17 @@ function emblemCanvas(size = 256, ring = true) {
   x.restore();
   return cv;
 }
+// SHIBA SPLASH brand decals (white on alpha, assets/brand): the pad shader / flag cloth tint them in team colour. The
+// code-drawn paw above shows until the PNG arrives (or for good, if it fails), then the canvas is repainted in place.
+const BRAND_DECAL = { pad: 'assets/brand/paw_splat_512.png', flag: 'assets/brand/team_emblem_512.png' };
+function brandDecal(tex, url, paint) {
+  if (typeof Image === 'undefined' || !tex || !tex.image) return;
+  const im = new Image();
+  im.decoding = 'async';
+  im.onload = () => { const cv = tex.image, x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); paint(x, im, cv); tex.needsUpdate = true; };
+  im.onerror = () => console.warn('[inkwave] brand decal missing', url);
+  im.src = url;
+}
 
 // ---------------------------------------------------------------------------------------------- spawn pad shaders
 const PAD_FRAG = /* glsl */`
@@ -205,6 +216,12 @@ export class Decor {
     this.uTime = { value: 0 };
     this.emblem = new THREE.CanvasTexture(emblemCanvas(256, true));
     this.emblem.colorSpace = THREE.SRGBColorSpace; this.emblem.anisotropy = 4;
+    // pad: the ring + a team paw-splat inside it
+    brandDecal(this.emblem, BRAND_DECAL.pad, (x, im, cv) => {
+      const c = cv.width / 2, s = cv.width / 256;
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(c, c, 118 * s, 0, TAU); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(c, c, 104 * s, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over';
+      const d = 180 * s; x.drawImage(im, c - d / 2, c - d / 2 + 2 * s, d, d);
+    });
     this._buildPads();
     this._buildLamps();
     this._buildPalms();
@@ -433,6 +450,11 @@ export class Decor {
       return cv;
     })());
     this.flagTex.colorSpace = THREE.SRGBColorSpace; this.flagTex.anisotropy = 4;
+    brandDecal(this.flagTex, BRAND_DECAL.flag, (x, im) => {   // the Shiba team emblem on the cloth
+      x.drawImage(im, 256 - 124, 160 - 136, 248, 248);
+      x.strokeStyle = '#fff'; x.lineWidth = 7; x.lineCap = 'round';
+      for (const yy of [282, 302]) { x.beginPath(); for (let i = 0; i <= 24; i++) { const px = 120 + (i / 24) * 272; x.lineTo(px, yy + Math.sin(i * 0.9) * 6); } x.stroke(); }
+    });
     const mat = flagMaterial(this.flagTex, this.uTime);
     const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
     const m = new THREE.Matrix4();

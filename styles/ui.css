@@ -279,6 +279,20 @@
   background: radial-gradient(rgba(255, 255, 255, .06) 1.2px, transparent 1.6px) 0 0 / 12px 12px;
   -webkit-mask-image: radial-gradient(ellipse at center, transparent 30%, #000 90%); mask-image: radial-gradient(ellipse at center, transparent 30%, #000 90%); }
 .iw-loading__bg { position: absolute; inset: 0; overflow: hidden; }
+/* SHIBA SPLASH key art behind the loader */
+.iw-loading__art { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 16, 34, .35) 0%, rgba(22, 16, 34, .62) 55%, rgba(14, 10, 22, .9) 100%),
+  url('../assets/brand/key_art_1600x900.jpg') center 35% / cover no-repeat; animation: iw-fade .6s both; }
+.iw-loading .iw-bgblob { opacity: .35; }
+/* full-screen menu scrims: a faint SHIBA SPLASH paw / sakura pattern under the blur */
+.iw-scrim-full::before { content: ''; position: absolute; inset: 0; background: url('../assets/brand/menu_pattern_512.jpg') 0 0 / calc(var(--u) * 22) repeat;
+  opacity: .07; mix-blend-mode: screen; }
+/* results: the SHIBA SPLASH ribbon */
+.iw-res__brand { position: absolute; left: 50%; top: calc(var(--u) * 1.2); width: calc(var(--u) * 30); transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.iw-res__brand img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .4vh .6vh rgba(0, 0, 0, .35)); }
+.iw-res__brand span { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-2deg); font-size: calc(var(--u) * 2.5); color: #2e2b2a; white-space: nowrap; letter-spacing: .02em; }
+.iw-res__brand.is-lose img { filter: saturate(.55) brightness(.85) drop-shadow(0 .4vh .6vh rgba(0, 0, 0, .35)); }
+.iw-results.is-intro .iw-res__brand { opacity: 0; }
+.iw-results .iw-res__brand { transition: opacity .3s; }
 .iw-bgblob { position: absolute; border-radius: 50%; filter: blur(calc(var(--u) * 5)); opacity: .5; animation: iw-float 14s ease-in-out infinite alternate; }
 .iw-bgblob--0 { width: 42vw; height: 42vw; left: -12vw; top: -14vw; background: var(--a); }
 .iw-bgblob--1 { width: 46vw; height: 46vw; right: -14vw; bottom: -20vw; background: var(--b); animation-delay: -4s; }
