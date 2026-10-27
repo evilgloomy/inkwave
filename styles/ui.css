@@ -291,8 +291,6 @@
 .iw-res__brand img { display: block; width: 100%; height: auto; filter: drop-shadow(0 .4vh .6vh rgba(0, 0, 0, .35)); }
 .iw-res__brand span { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-2deg); font-size: calc(var(--u) * 2.5); color: #2e2b2a; white-space: nowrap; letter-spacing: .02em; }
 .iw-res__brand.is-lose img { filter: saturate(.55) brightness(.85) drop-shadow(0 .4vh .6vh rgba(0, 0, 0, .35)); }
-.iw-results.is-intro .iw-res__brand { opacity: 0; }
-.iw-results .iw-res__brand { transition: opacity .3s; }
 .iw-bgblob { position: absolute; border-radius: 50%; filter: blur(calc(var(--u) * 5)); opacity: .5; animation: iw-float 14s ease-in-out infinite alternate; }
 .iw-bgblob--0 { width: 42vw; height: 42vw; left: -12vw; top: -14vw; background: var(--a); }
 .iw-bgblob--1 { width: 46vw; height: 46vw; right: -14vw; bottom: -20vw; background: var(--b); animation-delay: -4s; }
