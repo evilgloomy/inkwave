@@ -1,0 +1,21 @@
+{
+  "_about": "PHASE 1 PROPOSAL. Heroine outfits append to HEROINES[i].outfits in src/game/heroines.js (append-only; heroOutfit index = position). Grey on the concept art = the runtime team-colour slot (never baked, per ART_BIBLE CS slots). Stage skins append to SKINS in src/world/skins.js and ship as assets/skins/<id>/<stage>/stage-theme.json (murals, lighting, scenery, paletteK) - visual only, layouts/gameplay untouched.",
+  "outfits": {
+    "chloe":    [{ "idx": 2, "name": "Drizzle Coat",      "teamSlot": "coat piping + rain boots" }, { "idx": 3, "name": "Bakery Beret",     "teamSlot": "apron straps" }],
+    "bluebell": [{ "idx": 1, "name": "Library Knit",      "teamSlot": "satchel strap" },            { "idx": 2, "name": "Moon Pyjamas",     "teamSlot": "pyjama piping + cap" }],
+    "dumpling": [{ "idx": 1, "name": "Noodle Chef",       "teamSlot": "head towel" },               { "idx": 2, "name": "Puffer Trek",      "teamSlot": "beanie + laces" }],
+    "patch":    [{ "idx": 1, "name": "Garden Dungarees",  "teamSlot": "hat band" },                 { "idx": 2, "name": "Band Tee & Plaid", "teamSlot": "bandana" }],
+    "momo":     [{ "idx": 1, "name": "Lantern Yukata",    "teamSlot": "obi sash" },                 { "idx": 2, "name": "Track Day",        "teamSlot": "jacket stripes + sweatband" }],
+    "mochi":    [{ "idx": 1, "name": "Marshmallow Puffer","teamSlot": "mittens + hood cord" },      { "idx": 2, "name": "Ballet Studio",    "teamSlot": "ribbons" }],
+    "honey":    [{ "idx": 1, "name": "Trail Scout",       "teamSlot": "neckerchief" },              { "idx": 2, "name": "Beach Lifeguard",  "teamSlot": "visor + lanyard" }],
+    "pip":      [{ "idx": 1, "name": "Tiny Rockstar",     "teamSlot": "jacket zip trim" },          { "idx": 2, "name": "Picnic Gingham",   "teamSlot": "bonnet ribbon" }]
+  },
+  "stageSkins": [
+    { "id": "shiba_lantern", "name": "Lantern Festival Night", "lighting": "new 'night' preset (indigo zenith #1f2547, lamp #ffd08a); environment saturation <= 45%, floor luminance kept >= 35% via lamp pools",
+      "dressing": "paper-lantern strings, food stalls (pictogram signs), shiba lantern float, fireworks skybox", "stages": ["tidewater", "crossmarket", "lockgate", "terraces"],
+      "inkRule": "drop aqua/cherry pair if lantern red collides; prefer tangerine/cobalt, lemon/grape" },
+    { "id": "shiba_snow", "name": "Snow Day", "lighting": "overcast 'day' variant (zenith #9fb2c4, sun #f4f1ea); floor slush mid-grey so luminance stays 35-75% (no pure white floors)",
+      "dressing": "snow caps on roofs/props, icicles, shiba snowman, cocoa cart, paw-ornament garlands, falling-snow particles", "stages": ["crossmarket", "harbour", "halyard", "kelpline"],
+      "inkRule": "drop lime/magenta if mint-white snow washes lime; bubblegum/mint and tangerine/cobalt read well" }
+  ]
+}
