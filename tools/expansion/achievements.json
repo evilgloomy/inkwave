@@ -1,0 +1,421 @@
+{
+ "_about": "PHASE 1 PROPOSAL: 40 achievements, 8 categories x 5. 'track' = how it is detected from existing emit() events / actor.stats / match result / profile; 'new' = event or field that does not exist yet (null when fully trackable today). Rewards are Treats (earn-only currency, see DESIGN.md) and cosmetic-only unlocks.",
+ "categories": [
+  {
+   "id": "first",
+   "name": "First Steps",
+   "colour": "#d9853b",
+   "items": [
+    {
+     "id": "fresh_paws",
+     "name": "Fresh Paws",
+     "cond": "Finish your first match.",
+     "reward": "50 Treats",
+     "track": "_judge()/_bossResults() result for the local player",
+     "new": null,
+     "icon": "a small paw print stepping out of a paint puddle"
+    },
+    {
+     "id": "good_dog",
+     "name": "Good Dog!",
+     "cond": "Win your first match.",
+     "reward": "100 Treats",
+     "track": "_judge(): result.winner === local team",
+     "new": null,
+     "icon": "a dog bone with a gold star"
+    },
+    {
+     "id": "first_splash",
+     "name": "First Splash",
+     "cond": "Splat an opponent.",
+     "reward": "50 Treats",
+     "track": "'splatted' {attacker.isLocal} (actor.js:233)",
+     "new": null,
+     "icon": "a single big paint splash with a sparkle"
+    },
+    {
+     "id": "big_moment",
+     "name": "Big Moment",
+     "cond": "Use a special.",
+     "reward": "50 Treats",
+     "track": "'special:use' {actor.isLocal}",
+     "new": null,
+     "icon": "a glowing lightning bolt over a paint drop"
+    },
+    {
+     "id": "dressed_up",
+     "name": "Dressed Up",
+     "cond": "Change your heroine or outfit in the locker.",
+     "reward": "Sticker: Mirror Paw",
+     "track": "profile style setter (main.js ~532-543)",
+     "new": "emit('profile:style') from the style setter",
+     "icon": "a hanger holding a tiny bow"
+    }
+   ]
+  },
+  {
+   "id": "weapons",
+   "name": "Weapons",
+   "colour": "#7fb9c4",
+   "items": [
+    {
+     "id": "toy_box",
+     "name": "Toy Box",
+     "cond": "Win a match with each of the 12 weapons.",
+     "reward": "300 Treats + Title 'Toy Collector'",
+     "track": "_judge() win + local actor.weaponId -> profile set",
+     "new": null,
+     "icon": "an open toy box overflowing with paint toys"
+    },
+    {
+     "id": "eagle_eye",
+     "name": "Eagle Eye",
+     "cond": "3 full-charge splats with the Glint Charger in one match.",
+     "reward": "150 Treats",
+     "track": "'splatted' attacker.weaponId === 'charger'",
+     "new": "add charge fraction to the charger shot so 'splatted' can carry {full:true}",
+     "icon": "a crosshair over a sparkling eye"
+    },
+    {
+     "id": "clean_cut",
+     "name": "Clean Cut",
+     "cond": "10 heavy-slash splats with the Brine Cutlass.",
+     "reward": "150 Treats",
+     "track": "'blade:hit' {heavy} followed by 'splatted' of the same victim",
+     "new": null,
+     "icon": "a crossed paint brush and cutlass with a swoosh"
+    },
+    {
+     "id": "full_draw",
+     "name": "Full Draw",
+     "cond": "Fully draw the Tideline Bow 200 times.",
+     "reward": "150 Treats",
+     "track": "'bow:ring' {ring:2, actor.isLocal} (ring 2 = full draw)",
+     "new": null,
+     "icon": "a drawn bow with a glowing arrow"
+    },
+    {
+     "id": "rain_check",
+     "name": "Rain Check",
+     "cond": "Block 2,000 damage with the Canopy Brolly canopy.",
+     "reward": "150 Treats",
+     "track": "canopy hp loss",
+     "new": "emit('brolly:block', {actor, amount}) when the canopy absorbs damage",
+     "icon": "an open umbrella deflecting paint drops"
+    }
+   ]
+  },
+  {
+   "id": "heroines",
+   "name": "Heroines",
+   "colour": "#e9b7c0",
+   "items": [
+    {
+     "id": "full_house",
+     "name": "Full House",
+     "cond": "Play a match as each of the 8 heroines.",
+     "reward": "200 Treats + Badge frame 'Octet'",
+     "track": "_judge() + profile.style.hero -> profile set",
+     "new": null,
+     "icon": "eight tiny paw prints in a ring"
+    },
+    {
+     "id": "best_friend",
+     "name": "Best Friend",
+     "cond": "Play 25 matches as the same heroine.",
+     "reward": "Heroine nameplate (per heroine)",
+     "track": "_judge() + profile.style.hero counter",
+     "new": null,
+     "icon": "a heart-shaped friendship locket"
+    },
+    {
+     "id": "fashionista",
+     "name": "Fashionista",
+     "cond": "Own 10 outfits.",
+     "reward": "200 Treats",
+     "track": "profile.inventory outfit count",
+     "new": "profile.inventory (new, see DESIGN.md)",
+     "icon": "a tiny dress on a mannequin with sparkles"
+    },
+    {
+     "id": "cat_crew",
+     "name": "Cat Crew",
+     "cond": "Win 5 matches as a cat heroine.",
+     "reward": "Sticker: Whisker Wink",
+     "track": "_judge() win + HERO_BY_ID[hero].kind === 'cat'",
+     "new": null,
+     "icon": "a cat face with whiskers winking"
+    },
+    {
+     "id": "dog_pack",
+     "name": "Dog Pack",
+     "cond": "Win 5 matches as a dog heroine.",
+     "reward": "Sticker: Happy Tail",
+     "track": "_judge() win + HERO_BY_ID[hero].kind === 'dog'",
+     "new": null,
+     "icon": "a dog face with floppy ears smiling"
+    }
+   ]
+  },
+  {
+   "id": "maps",
+   "name": "Maps",
+   "colour": "#8fb38a",
+   "items": [
+    {
+     "id": "tourist",
+     "name": "Tourist",
+     "cond": "Play on all 10 Shiba stages.",
+     "reward": "200 Treats + Title 'Tourist'",
+     "track": "_judge() + current stage id -> profile set",
+     "new": "pass stage id into the result object (main.js knows it; result does not)",
+     "icon": "a folded map with a paw-pin"
+    },
+    {
+     "id": "local_hero",
+     "name": "Local Hero",
+     "cond": "Win 10 matches on one stage.",
+     "reward": "Stage sticker (per stage)",
+     "track": "as Tourist, per-stage win counter",
+     "new": "same stage id field",
+     "icon": "a little house with a heart"
+    },
+    {
+     "id": "night_owl",
+     "name": "Night Owl",
+     "cond": "Win a match at dusk.",
+     "reward": "100 Treats",
+     "track": "_judge() win + main.time === 'dusk'",
+     "new": null,
+     "icon": "a crescent moon with a sleepy owl"
+    },
+    {
+     "id": "wall_crawler",
+     "name": "Wall Crawler",
+     "cond": "Climb painted walls 300 times.",
+     "reward": "100 Treats",
+     "track": "'actor:climb' {on:true, actor.isLocal} count (actor.js:730)",
+     "new": null,
+     "icon": "a paw climbing a painted wall"
+    },
+    {
+     "id": "home_turf",
+     "name": "Home Turf",
+     "cond": "Paint 100,000 turf points in total.",
+     "reward": "300 Treats + Badge frame 'Painter'",
+     "track": "profile.totalTurf (exists)",
+     "new": null,
+     "icon": "a paint roller rolling a wide stripe"
+    }
+   ]
+  },
+  {
+   "id": "modes",
+   "name": "Modes",
+   "colour": "#b9a3d6",
+   "items": [
+    {
+     "id": "turf_tactician",
+     "name": "Turf Tactician",
+     "cond": "Win 10 Turf matches.",
+     "reward": "150 Treats",
+     "track": "_judge() result.mode !== 'zones' and win",
+     "new": null,
+     "icon": "a flag planted in a paint splat"
+    },
+    {
+     "id": "zone_keeper",
+     "name": "Zone Keeper",
+     "cond": "Win a Zone Control match by knockout.",
+     "reward": "150 Treats",
+     "track": "'zones:end' {reason:'knockout', winner: local team} (zones.js:274/367)",
+     "new": null,
+     "icon": "a square zone marker with a paw stamp"
+    },
+    {
+     "id": "overtime_hero",
+     "name": "Overtime Hero",
+     "cond": "Win a Zone Control match that went to overtime.",
+     "reward": "150 Treats",
+     "track": "'zones:overtime' seen, then 'zones:end' winner = local team",
+     "new": null,
+     "icon": "a stopwatch with a plus sign"
+    },
+    {
+     "id": "giant_tamer",
+     "name": "Giant Tamer",
+     "cond": "Defeat the boss.",
+     "reward": "200 Treats + Title 'Giant Tamer'",
+     "track": "'boss:defeat' (boss.js:181)",
+     "new": null,
+     "icon": "a big friendly crab claw holding a white flag"
+    },
+    {
+     "id": "weak_spot",
+     "name": "Weak Spot",
+     "cond": "20 weak-point hits in one boss fight.",
+     "reward": "150 Treats",
+     "track": "local actor.stats.weakHits at _bossResults()",
+     "new": null,
+     "icon": "a target sticker on a shell"
+    }
+   ]
+  },
+  {
+   "id": "social",
+   "name": "Social & Match",
+   "colour": "#e8c15a",
+   "items": [
+    {
+     "id": "photo_finish",
+     "name": "Photo Finish",
+     "cond": "Win a PHOTO FINISH match (under 3% margin).",
+     "reward": "100 Treats",
+     "track": "MATCH_TAGS 'close' (menu-art.js) + win",
+     "new": null,
+     "icon": "an old camera with a flash burst"
+    },
+    {
+     "id": "landslide",
+     "name": "Landslide",
+     "cond": "Win by 20% or more.",
+     "reward": "100 Treats",
+     "track": "MATCH_TAGS 'landslide' + win",
+     "new": null,
+     "icon": "a wave of paint rolling downhill"
+    },
+    {
+     "id": "say_hi",
+     "name": "Say Hi!",
+     "cond": "Use 10 emotes.",
+     "reward": "Emote: Tail Wag",
+     "track": "'emote' {id === myId}",
+     "new": null,
+     "icon": "a speech bubble with a waving paw"
+    },
+    {
+     "id": "squad_up",
+     "name": "Squad Up",
+     "cond": "Finish 5 online matches.",
+     "reward": "150 Treats",
+     "track": "_judge() while a net session is active",
+     "new": "result.online flag (net session known in main.js)",
+     "icon": "three paws stacked in a team high-five"
+    },
+    {
+     "id": "squad_hop",
+     "name": "Squad Hop",
+     "cond": "Super jump to a teammate 30 times.",
+     "reward": "Sticker: Hop Hop",
+     "track": "'superjump:land' {actor.isLocal} count (actor.js:831)",
+     "new": null,
+     "icon": "a paw arcing through the air over a dotted line"
+    }
+   ]
+  },
+  {
+   "id": "mastery",
+   "name": "Mastery",
+   "colour": "#2e2b2a",
+   "items": [
+    {
+     "id": "turf_king",
+     "name": "Turf Champion",
+     "cond": "Earn the Turf King award 10 times.",
+     "reward": "Title 'Turf Champion'",
+     "track": "computeAwards() 'turf' for local player",
+     "new": null,
+     "icon": "a crown made of paint drips"
+    },
+    {
+     "id": "untouchable",
+     "name": "Untouchable",
+     "cond": "Win a match with 0 deaths.",
+     "reward": "200 Treats",
+     "track": "local actor.stats.deaths === 0 at _judge()",
+     "new": null,
+     "icon": "a shield with a sparkle"
+    },
+    {
+     "id": "top_dog",
+     "name": "Top Dog",
+     "cond": "Reach player level 20.",
+     "reward": "Badge frame 'Top Dog'",
+     "track": "profile.level (exists)",
+     "new": null,
+     "icon": "a trophy cup with a dog bone handle"
+    },
+    {
+     "id": "hot_streak",
+     "name": "Hot Streak",
+     "cond": "Win 5 matches in a row.",
+     "reward": "250 Treats",
+     "track": "_judge() win/lose sequence",
+     "new": "profile.winStreak field",
+     "icon": "a flame shaped like a paw"
+    },
+    {
+     "id": "paint_storm",
+     "name": "Paint Storm",
+     "cond": "10 splats in a single match.",
+     "reward": "200 Treats",
+     "track": "local actor.stats.splats at _judge()",
+     "new": null,
+     "icon": "a tornado of paint drops"
+    }
+   ]
+  },
+  {
+   "id": "secret",
+   "name": "Secret",
+   "colour": "#6f7f99",
+   "items": [
+    {
+     "id": "doggy_paddle",
+     "name": "Doggy Paddle",
+     "cond": "Fall into the water 10 times.",
+     "reward": "Sticker: Life Ring",
+     "track": "'splatted' {victim.isLocal, cause:'water'} (actor.js:233)",
+     "new": null,
+     "icon": "a life ring floating on waves"
+    },
+    {
+     "id": "midnight_snack",
+     "name": "Midnight Snack",
+     "cond": "Finish a match between midnight and 4 am.",
+     "reward": "Sticker: Moon Biscuit",
+     "track": "local clock at _judge()",
+     "new": null,
+     "icon": "a biscuit shaped like a crescent moon"
+    },
+    {
+     "id": "boop",
+     "name": "Boop!",
+     "cond": "Splat an opponent with a Sponge Mitts leap landing.",
+     "reward": "100 Treats",
+     "track": "'mitts:land' then 'splatted' (attacker local) within 0.2 s",
+     "new": null,
+     "icon": "a soft paw mitten with a boop star"
+    },
+    {
+     "id": "clock_watcher",
+     "name": "Clock Watcher",
+     "cond": "Stand on top of the Shiba Bay clock tower.",
+     "reward": "Title 'Clock Watcher'",
+     "track": "position check on tidewater",
+     "new": "trigger volume on the tidewater clock tower top",
+     "icon": "a clock tower with a tiny flag on top"
+    },
+    {
+     "id": "comeback_pup",
+     "name": "Comeback Pup",
+     "cond": "Win after trailing at the one-minute mark.",
+     "reward": "200 Treats",
+     "track": "'match:oneminute' (match.js:210) + coverage snapshot, then win",
+     "new": "snapshot coverage when 'match:oneminute' fires (paint.coverage() exists)",
+     "icon": "a puppy bouncing back up a curved arrow"
+    }
+   ]
+  }
+ ]
+}
