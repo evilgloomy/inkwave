@@ -1,0 +1,182 @@
+[
+ {
+  "id": "shooter",
+  "name": "Spritzer",
+  "kind": "shooter",
+  "stats": {
+   "range": 0.5,
+   "damage": 0.45,
+   "rate": 0.85,
+   "mobility": 0.7,
+   "paint": 0.6
+  },
+  "sub": "bomb",
+  "special": "zooka",
+  "specialCost": 190
+ },
+ {
+  "id": "twins",
+  "name": "Twinfire Pistols",
+  "kind": "twins",
+  "stats": {
+   "range": 0.4,
+   "damage": 0.4,
+   "rate": 0.95,
+   "mobility": 0.9,
+   "paint": 0.55
+  },
+  "sub": "seeker",
+  "special": "bubbler",
+  "specialCost": 180
+ },
+ {
+  "id": "brolly",
+  "name": "Canopy Brolly",
+  "kind": "brolly",
+  "stats": {
+   "range": 0.35,
+   "damage": 0.7,
+   "rate": 0.5,
+   "mobility": 0.6,
+   "paint": 0.55
+  },
+  "sub": "tracer",
+  "special": "bubbler",
+  "specialCost": 180
+ },
+ {
+  "id": "blaster",
+  "name": "Popper Blaster",
+  "kind": "blaster",
+  "stats": {
+   "range": 0.55,
+   "damage": 0.9,
+   "rate": 0.3,
+   "mobility": 0.6,
+   "paint": 0.5
+  },
+  "sub": "burst",
+  "special": "jetpack",
+  "specialCost": 180
+ },
+ {
+  "id": "spinner",
+  "name": "Squall Spinner",
+  "kind": "spinner",
+  "stats": {
+   "range": 0.88,
+   "damage": 0.55,
+   "rate": 1,
+   "mobility": 0.4,
+   "paint": 0.7
+  },
+  "sub": "curtain",
+  "special": "crab",
+  "specialCost": 200
+ },
+ {
+  "id": "charger",
+  "name": "Glint Charger",
+  "kind": "charger",
+  "stats": {
+   "range": 1,
+   "damage": 1,
+   "rate": 0.25,
+   "mobility": 0.35,
+   "paint": 0.45
+  },
+  "sub": "mine",
+  "special": "sonar",
+  "specialCost": 180
+ },
+ {
+  "id": "bow",
+  "name": "Tideline Bow",
+  "kind": "bow",
+  "stats": {
+   "range": 0.85,
+   "damage": 0.6,
+   "rate": 0.45,
+   "mobility": 0.5,
+   "paint": 0.6
+  },
+  "sub": "waddle",
+  "special": "strike",
+  "specialCost": 190
+ },
+ {
+  "id": "roller",
+  "name": "Swell Roller",
+  "kind": "roller",
+  "stats": {
+   "range": 0.35,
+   "damage": 0.95,
+   "rate": 0.3,
+   "mobility": 0.55,
+   "paint": 0.95
+  },
+  "sub": "sticky",
+  "special": "kraken",
+  "specialCost": 170
+ },
+ {
+  "id": "brush",
+  "name": "Swish Brush",
+  "kind": "brush",
+  "stats": {
+   "range": 0.2,
+   "damage": 0.35,
+   "rate": 1,
+   "mobility": 1,
+   "paint": 0.5
+  },
+  "sub": "mist",
+  "special": "stamp",
+  "specialCost": 170
+ },
+ {
+  "id": "blade",
+  "name": "Brine Cutlass",
+  "kind": "blade",
+  "stats": {
+   "range": 0.35,
+   "damage": 0.85,
+   "rate": 0.75,
+   "mobility": 0.85,
+   "paint": 0.55
+  },
+  "sub": "shaker",
+  "special": "zipcaster",
+  "specialCost": 180
+ },
+ {
+  "id": "mitts",
+  "name": "Sponge Mitts",
+  "kind": "mitts",
+  "stats": {
+   "range": 0.3,
+   "damage": 0.75,
+   "rate": 0.9,
+   "mobility": 0.9,
+   "paint": 0.5
+  },
+  "sub": "boomerang",
+  "special": "slam",
+  "specialCost": 180
+ },
+ {
+  "id": "bucket",
+  "name": "Bilge Bucket",
+  "kind": "bucket",
+  "stats": {
+   "range": 0.5,
+   "damage": 0.8,
+   "rate": 0.35,
+   "mobility": 0.6,
+   "paint": 0.7
+  },
+  "sub": "sprinkler",
+  "special": "blower",
+  "specialCost": 180
+ }
+]
