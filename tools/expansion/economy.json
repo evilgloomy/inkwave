@@ -1,0 +1,43 @@
+{
+  "_about": "PHASE 1 placeholder numbers for DESIGN.md. Treats = the single earn-only soft currency (a dog-biscuit icon, never a coin). Cannot be bought, traded or cashed out.",
+  "login7": [
+    { "day": 1, "reward": "50 Treats" }, { "day": 2, "reward": "Sticker (weekly rotation)" }, { "day": 3, "reward": "75 Treats" },
+    { "day": 4, "reward": "Pass XP +1,000" }, { "day": 5, "reward": "100 Treats" }, { "day": 6, "reward": "Badge frame tint (weekly)" },
+    { "day": 7, "reward": "250 Treats + pick 1 of 3 shown stickers" }
+  ],
+  "login28": [
+    "25 Treats", "Sticker: Paw Hello", "25 Treats", "Pass XP +500", "50 Treats", "Sticker: Sleepy Shiba", "MILESTONE: Badge frame of the month",
+    "25 Treats", "Pass XP +500", "50 Treats", "Sticker: Bone Toss", "25 Treats", "Pass XP +500", "MILESTONE: Title of the month",
+    "50 Treats", "Sticker: Splash Cat", "25 Treats", "Pass XP +500", "50 Treats", "Sticker: Tail Wag", "MILESTONE: Emote of the month",
+    "50 Treats", "Pass XP +500", "50 Treats", "Sticker: Sakura Paw", "75 Treats", "Pass XP +1,000", "MILESTONE: Outfit of the month (one heroine, rotates)"
+  ],
+  "earn": [
+    { "source": "Match win", "treats": 60, "passXp": 300, "cap": "full for first 15 matches / day, then 50% to 30, then 0 Treats (XP continues)" },
+    { "source": "Match loss / draw", "treats": 30, "passXp": 150, "cap": "same as win" },
+    { "source": "First win of the day", "treats": 100, "passXp": 500, "cap": "1 / day" },
+    { "source": "Bot / practice match", "treats": "50%", "passXp": "50%", "cap": "counts toward the same 15 / day" },
+    { "source": "Boss fight clear", "treats": 80, "passXp": 400, "cap": "3 / day full value" },
+    { "source": "Daily challenge (x3)", "treats": 50, "passXp": 300, "cap": "3 / day, 1 free reroll" },
+    { "source": "Weekly challenge (x3)", "treats": 250, "passXp": 1500, "cap": "3 / week" },
+    { "source": "7-day login (week total)", "treats": 475, "passXp": 1000, "cap": "1 claim / calendar day" },
+    { "source": "Achievements (all 40, one-off)", "treats": 4350, "passXp": 0, "cap": "one-off" },
+    { "source": "Idle / AFK match", "treats": 0, "passXp": 0, "cap": "turf < 300 and no damage dealt = no reward" }
+  ],
+  "prices": [
+    { "item": "Sticker", "treats": 300 }, { "item": "Title", "treats": 600 }, { "item": "Badge frame", "treats": 1000 },
+    { "item": "Emote", "treats": 1200 }, { "item": "Weapon wrap (paint pattern on a weapon)", "treats": 1500 },
+    { "item": "Outfit (store rotation)", "treats": 2000 }, { "item": "Deluxe outfit (store rotation)", "treats": 3500 }
+  ],
+  "players": [
+    { "type": "Casual (~30 min/day, 6 matches, 50% wins, 3 dailies, login)", "treatsPerDay": 588, "outfitDays": 3.4 },
+    { "type": "Regular (~60 min/day, 12 matches)", "treatsPerDay": 858, "outfitDays": 2.3 },
+    { "type": "Grinder (3 h/day, 36 matches)", "treatsPerDay": 1330, "outfitDays": 1.5 }
+  ],
+  "paid": [
+    { "sku": "Season Pass (Premium track)", "price": "US$4.99 (placeholder)", "contents": "Premium track: 30 cosmetic rewards incl. 8 outfits (one per heroine), 6 weapon wraps, 4 emotes, 4 frames, 8 stickers/titles" },
+    { "sku": "Season Pass + 10 tiers", "price": "US$9.99", "contents": "Same pass, starts 10 tiers in (cosmetic track only)" },
+    { "sku": "Outfit pair bundle", "price": "US$3.99", "contents": "One heroine's 2 themed outfits + matching sticker, shown in full before buying" },
+    { "sku": "Season wardrobe (all 8 heroines)", "price": "US$14.99", "contents": "8 themed outfits + frame; items you already own are deducted from the price" },
+    { "sku": "Starter Supporter pack", "price": "US$1.99", "contents": "Title 'Supporter', supporter badge frame, 2 stickers - one per account" }
+  ]
+}
