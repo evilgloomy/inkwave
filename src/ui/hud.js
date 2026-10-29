@@ -53,7 +53,8 @@ const NB = 10;
 const slotKey = (i) => String((i + 1) % 10);
 // reticle family for weapons that share another kind's crosshair: our twins / spinner / bucket wear upstream's dualies /
 // splatling / slosher reticles (the retired weapons they replaced), the brush the roller's brackets
-const RETICLE_OF = { bucket: 'slosher', spinner: 'splatling', twins: 'dualies', brush: 'roller' };
+const RETICLE_OF = { bucket: 'slosher', spinner: 'splatling', twins: 'dualies', brush: 'roller',
+  mallet: 'roller', fetch: 'slosher' };   // (Shiba expansion: hose / disc / pointer / wand use the plain shooter reticle)
 
 // ------------------------------------------------------------------ HUD-only art
 const K = '#15121c';

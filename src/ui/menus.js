@@ -13,7 +13,7 @@ import {
   richText, logoMarkup, mapThumb, RULE_ART, weaponIcon, specialIcon,
 } from './ui-icons.js';
 import {
-  GAME_TITLE, GAME_SUBTITLE, VERSION, WEAPONS, WEAPON_ORDER, SPECIALS, SUB, MAPS, DIFFICULTY, MATCH, QUALITY,
+  GAME_TITLE, GAME_SUBTITLE, VERSION, WEAPONS, WEAPON_ORDER, weaponLocked, SPECIALS, SUB, MAPS, DIFFICULTY, MATCH, QUALITY,
   DEFAULT_SETTINGS, TEAM_PALETTES, COLORBLIND_PALETTE, PROGRESSION, BOT_NAMES, TEAM_NAMES, ZONES,
   mapNoBots, mapBossOk, bossFallbackMap, noBotsStartBlock,
 } from '../config.js';
@@ -1858,18 +1858,21 @@ export class Menus {
     const cards = order.map((id, i) => {
       const w = Ws[id];
       const isNew = !seen.has(id);
-      const c = h('button', { class: 'iw-wcard iw-in iw-in--pop' + (id === equipped ? ' is-equipped' : '') + (isNew ? ' is-new' : ''), style: { '--tilt': `${[-1.5, 1, -0.8, 1.4, -1.1][i % 5]}deg` } },
+      const locked = weaponLocked(id, prof.level);   // Shiba expansion weapons unlock with level (offline loadout only)
+      const c = h('button', { class: 'iw-wcard iw-in iw-in--pop' + (id === equipped ? ' is-equipped' : '') + (isNew && !locked ? ' is-new' : '') + (locked ? ' is-locked' : ''), style: { '--tilt': `${[-1.5, 1, -0.8, 1.4, -1.1][i % 5]}deg` } },
         h('span', { class: 'iw-wcard__ink' }),
         h('span', { class: 'iw-wcard__blob', html: splatSVG({ seed: 40 + i * 3, cls: 'iw-fa', r: 58, arms: 8, drops: 0 }) }),
         h('span', { class: 'iw-wcard__icon', html: weaponIcon(w.kind || id) }),
         h('span', { class: 'iw-wcard__name' }, w.name),
         h('span', { class: 'iw-wcard__kind' }, classOf(w)),
         h('span', { class: 'iw-wcard__eq', html: GLYPHS.check }),
-        isNew ? h('span', { class: 'iw-wcard__new' }, 'NEW!') : null,
+        isNew && !locked ? h('span', { class: 'iw-wcard__new' }, 'NEW!') : null,
+        locked ? h('span', { class: 'iw-wcard__lock' }, h('i', { html: GLYPHS.lock || '🔒' }), `LV ${w.unlockLevel}`) : null,
         h('span', { class: 'iw-wcard__glare' }));
       c.dataset.cur = 'own';
       this._fx(c, { tilt: 14 });
       this._bind(c, { id: 'w-' + id, accept: () => {
+        if (locked) { this._sfx('ui_error'); restartAnim(c, 'is-pick'); render(id); this.toast(`${w.name} unlocks at level ${w.unlockLevel} (online lobbies: open to everyone)`, { icon: GLYPHS.lock || GLYPHS.star }); return; }
         if (equipped === id) { this._sfx('ui_click'); restartAnim(c, 'is-pick'); return; }
         equipped = id;
         safeCall(() => this.api.setLoadout && this.api.setLoadout({ weapon: id }));

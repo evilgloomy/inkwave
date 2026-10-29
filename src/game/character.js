@@ -448,6 +448,8 @@ const ANIM_OF = { twins: 'shooter', brush: 'roller', sp_blower: 'shooter', sp_je
 const NO_TWIRL = { roller: true, charger: true, spinner: true, bucket: true, sp_zooka: true, sp_stamp: true };
 // ---- Canopy Brolly (kits/brolly.js): held and aimed like a shooter
 ANIM_OF.brolly = 'shooter';
+// ---- Shiba expansion arsenal (kits/expansion-models.js): every one borrows an existing pose family
+Object.assign(ANIM_OF, { hose: 'spinner', disc: 'shooter', pointer: 'shooter', fetch: 'shooter', mallet: 'roller', wand: 'shooter' });
 // ---- Sponge Mitts (kits/mitts.js): a sponge boxing glove in each fist (dual wield), a boxer's guard in front of the
 // face; punches / leap-charge crouch / leap / wall cling are layered on by _poseMitts
 HOLD.mitts = {

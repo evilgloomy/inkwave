@@ -1544,6 +1544,14 @@ circle.iw-ico-cut { fill: var(--cut, #fff); }
 @keyframes iw-new { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
 .iw-wcard.was-new .iw-wcard__new { animation: iw-new-out .35s var(--in) forwards; }
 @keyframes iw-new-out { to { opacity: 0; scale: .3; rotate: 30deg; } }
+/* Shiba expansion: level-locked weapon cards (offline loadout) */
+.iw-wcard.is-locked .iw-wcard__icon, .iw-wcard.is-locked .iw-wcard__blob { filter: grayscale(1) brightness(.75); opacity: .55; }
+.iw-wcard.is-locked .iw-wcard__name { opacity: .7; }
+.iw-wcard__lock { position: absolute; top: calc(var(--u) * .45); right: calc(var(--u) * .45); display: inline-flex; align-items: center; gap: .3em; padding: .3em .55em .28em;
+  border-radius: calc(var(--u) * .4); background: #2e2b2a; color: #f6ead6; font: 400 calc(var(--u) * .74) / 1 'Titan One', sans-serif; letter-spacing: .04em;
+  box-shadow: 0 0 0 2px #f6ead6; }
+.iw-wcard__lock i { display: inline-block; width: 1em; height: 1em; }
+.iw-wcard__lock i svg { width: 100%; height: 100%; }
 .iw-wd { grid-template-columns: 1.1fr 1fr; gap: calc(var(--u) * .7) calc(var(--u) * 1.8); padding: calc(var(--u) * 1.25) calc(var(--u) * 1.6) calc(var(--u) * 1.35); }
 .iw-wd__title { min-width: 0; }
 .iw-wd__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--u) * 2.5); padding: .05em .1em .12em 0; }

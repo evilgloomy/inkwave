@@ -274,6 +274,64 @@ export const WEAPONS = {
     clingDrain: 8,
     special: 'slam', specialCost: 180, sub: 'boomerang',
   },
+  // ---- Shiba expansion arsenal (Phase 2; design: tools/expansion/DESIGN.md + weapons_proposal.json). Each lives in its
+  // own kit module (src/game/kits/<kind>.js: trigger, projectiles, bot hooks; <kind>-model.js: the held model + icon;
+  // expansion-sfx.js: the synthesized sounds). unlockLevel gates the offline loadout only — online lobbies allow all.
+  hose: {
+    id: 'hose', name: 'Hydrant Hose', kind: 'hose', class: 'Stream', anim: 'spinner', unlockLevel: 6,
+    blurb: 'Twist the brass valve and hold the line with a steady jet of paint. It takes a moment to reach full pressure.',
+    stats: { range: 0.45, damage: 0.5, rate: 1.0, mobility: 0.45, paint: 0.85 },
+    range: 9.5, tick: 0.05, damage: 12, rampUp: 0.25, rampMin: 0.45,   // the jet reaches rampMin → 1 of its reach over rampUp s
+    inkPerSecond: 16, projSpeed: 26, straightTime: 0.2, spread: 1.6,
+    impactRadius: 0.55, trailRadius: 0.5, trailEvery: 0.8,
+    moveSpeedFiring: 3.6,
+    special: 'storm', specialCost: 195, sub: 'sticky',
+  },
+  disc: {
+    id: 'disc', name: 'Zoomie Disc', kind: 'disc', class: 'Disc', anim: 'shooter', unlockLevel: 8,
+    blurb: 'Fling a paint-soaked frisbee that skims level and bounces off one wall. Walls are just a second chance.',
+    stats: { range: 0.6, damage: 0.6, rate: 0.45, mobility: 0.7, paint: 0.5 },
+    range: 14, fireInterval: 0.45, projSpeed: 22, ricochets: 1, damageDirect: 50, damageBounce: 35,
+    inkPerShot: 4, trailRadius: 0.5, trailEvery: 1.1, bounceSplat: 1.2, endSplat: 1.0, hitR: 0.32,
+    moveSpeedFiring: 4.8,
+    special: 'wail', specialCost: 185, sub: 'torpedo',
+  },
+  pointer: {
+    id: 'pointer', name: 'Pointer Burst', kind: 'pointer', class: 'Burst', anim: 'shooter', unlockLevel: 4,
+    blurb: 'Three quick pellets, nose-first. Point, burst, done. Misses cost you the pause between bursts.',
+    stats: { range: 0.78, damage: 0.7, rate: 0.5, mobility: 0.6, paint: 0.35 },
+    range: 19, pellets: 3, damage: 34, burstGap: 0.06, cooldown: 0.55, spread: 1.5, projSpeed: 40, straightTime: 0.32,
+    inkPerBurst: 6, impactRadius: 0.6, trailRadius: 0.32, trailEvery: 1.6,
+    moveSpeedFiring: 4.2,
+    special: 'barrage', specialCost: 190, sub: 'scan',
+  },
+  fetch: {
+    id: 'fetch', name: 'Fetch Launcher', kind: 'fetch', class: 'Arc', anim: 'shooter', unlockLevel: 10,
+    blurb: 'Lob a paint ball up and over cover. It bounces once, then splashes. Up close it is clumsy (4 m minimum).',
+    stats: { range: 0.7, damage: 0.55, rate: 0.3, mobility: 0.55, paint: 0.65 },
+    minRange: 4, range: 18, fireInterval: 0.9, apex: 4.5, bounces: 1, fuse: 0.35,
+    splashRadius: 2.4, damageCentre: 80, damageEdge: 35, splashPaint: 2.2, inkPerShot: 9, ballR: 0.16,
+    moveSpeedFiring: 4.0,
+    special: 'cheerorb', specialCost: 190, sub: 'mine',
+  },
+  mallet: {
+    id: 'mallet', name: 'Squeaky Mallet', kind: 'mallet', class: 'Mallet', anim: 'roller', unlockLevel: 12,
+    blurb: 'Tap to bonk what is in front of you. Hold to wind up (it squeaks!) and release for a ground slam that leaves a paw print of paint.',
+    stats: { range: 0.25, damage: 0.9, rate: 0.35, mobility: 0.5, paint: 0.7 },
+    range: 3.2, reach: 3.2, arc: 70, swingInterval: 0.5, swingDamage: 60, swingPaint: 1.3,
+    slamCharge: 0.6, slamDamage: 140, slamRadius: 1.6, shockRadius: 4.5, shockMax: 50, shockMin: 30, pawSplat: 3.5,
+    inkPerSwing: 5, inkPerSlam: 14, moveSpeedCharging: 2.6, moveSpeedFiring: 4.6,
+    special: 'kraken', specialCost: 180, sub: 'beacon',
+  },
+  wand: {
+    id: 'wand', name: 'Suds Wand', kind: 'wand', class: 'Wand', anim: 'shooter', unlockLevel: 14,
+    blurb: 'Blow drifting paint bubbles that pop on anyone who touches them. A zone-control tool, not a duelist. Bubbles can be shot down.',
+    stats: { range: 0.5, damage: 0.45, rate: 0.6, mobility: 0.75, paint: 0.6 },
+    range: 10, fireInterval: 0.3, launchSpeed: 6, drift: 3, life: 2.5, maxBubbles: 6,
+    popRadius: 1.6, popDamage: 45, bubbleHp: 20, bubbleR: 0.32, popPaint: 1.4, inkPerBubble: 3.5,
+    moveSpeedFiring: 5.2,
+    special: 'bubbler', specialCost: 180, sub: 'curtain',
+  },
   // ---- upstream's arsenal (retired from the roster — see WEAPON_ORDER; dualies ≈ twins, slosher ≈ bucket, splatling ≈ spinner)
   dualies: {
     id: 'dualies', name: 'Twinfin Dualies', kind: 'dualies', class: 'Dualies', sub: 'bomb',
@@ -312,7 +370,10 @@ export const WEAPONS = {
 };
 // the roster (upstream's dualies / splatling / slosher were A/B-tested against ours and retired: twins, spinner and
 // bucket kept, wearing upstream's reticles + spin-up feedback — the defs above stay for old saves and the HUD kinds)
-export const WEAPON_ORDER = ['shooter', 'twins', 'brolly', 'blaster', 'spinner', 'charger', 'bow', 'roller', 'brush', 'blade', 'mitts', 'bucket'];
+export const WEAPON_ORDER = ['shooter', 'twins', 'brolly', 'blaster', 'spinner', 'charger', 'bow', 'roller', 'brush', 'blade', 'mitts', 'bucket',
+  'pointer', 'hose', 'disc', 'fetch', 'mallet', 'wand'];   // (append-only: the Shiba expansion six, in unlock order)
+// offline loadout gate: a weapon with unlockLevel needs that profile level (online lobbies allow everything)
+export const weaponLocked = (id, level) => !!(WEAPONS[id] && WEAPONS[id].unlockLevel && (level | 0) < WEAPONS[id].unlockLevel);
 // retired weapon → the one that replaced it (saved loadouts, links)
 export const WEAPON_SUCCESSOR = { dualies: 'twins', splatling: 'spinner', slosher: 'bucket' };
 // effective reach (m) for aim assist, the in-range reticle and bots

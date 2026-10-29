@@ -8,7 +8,7 @@ import { refreshPadGlyphs } from './ui/ui-icons.js';
 import { padifyPrompt } from './ui/pad-prompts.js';
 import { TouchControls, shouldUseTouch, isTouchDevice } from './core/touch.js';
 import { mapTheme,
-  DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, legacyId, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
+  DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, legacyId, weaponLocked, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
   MAPS, mapPalettes, paletteForMap, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
 } from './config.js';
 import { Level } from './world/level.js';
@@ -901,7 +901,7 @@ class Game {
     this.mapDef = map;
     this._setPalette(this._pickPalette());
     const m = (this.match = G.match = new Match({
-      attract: false, practice, duration: opts.duration, mode: opts.mode, difficulty: opts.difficulty, weapon: this.profile.weapon || 'shooter', sub: this._subFor(this.profile.weapon), special: this._specialFor(this.profile.weapon),
+      attract: false, practice, duration: opts.duration, mode: opts.mode, difficulty: opts.difficulty, weapon: this._offlineWeapon(), sub: this._subFor(this._offlineWeapon()), special: this._specialFor(this._offlineWeapon()),
       playerName: this.profile.name || 'Player', CharacterClass: this.CharacterClass, rig: this.rig, input: this.input,
       autopilot: params.has('autopilot'), style: this.profile.style || null, noBots: mapNoBots(map.id),   // (devstage: a solo walk)
     }));
@@ -941,12 +941,18 @@ class Game {
     G.music?.pause?.();
   }
 
+  // the profile's weapon for an offline match: a Shiba expansion weapon above your level falls back to the Spritzer
+  // (online lobbies skip this gate — everything is open there)
+  _offlineWeapon() {
+    const w = this.profile.weapon || 'shooter';
+    return weaponLocked(w, this.profile.level) ? 'shooter' : w;
+  }
   // equip the profile's loadout on the practising player (called whenever the loadout changes)
   _applyPracticeLoadout() {
     if (!this._inPractice()) return;
     const a = this.match.local;
     if (!a) return;
-    const w = this.profile.weapon || 'shooter', sub = this._subFor(w), sp = this._specialFor(w);
+    const w = this._offlineWeapon(), sub = this._subFor(w), sp = this._specialFor(w);
     if (a.weaponId !== w || a.specialId !== sp) {
       G.specials.end(a, 'swap');
       a.specialActive = null;

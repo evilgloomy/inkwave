@@ -11,6 +11,7 @@ import { countTriangles } from '../src/game/character-geo.js';
 import { TEAM_PALETTES, PLAYER, WEAPON_ORDER } from '../src/config.js';
 import { G } from '../src/core/ctx.js';
 import { preloadHifi } from '../src/game/heroine-hifi.js';
+import '../src/game/kits/expansion-models.js';   // Shiba expansion weapon models (kit kinds register themselves)
 await preloadHifi();
 
 const params = new URLSearchParams(location.search);

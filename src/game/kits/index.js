@@ -8,3 +8,4 @@ import './waddle.js';
 import './torpedo.js';
 import './tracer.js';
 import './boomerang.js';
+import './expansion.js';
