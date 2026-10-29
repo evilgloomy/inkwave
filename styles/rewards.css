@@ -67,3 +67,9 @@
 @keyframes iw-rtoast-out { to { opacity: 0; translate: 0 calc(var(--u) * -1.5); scale: .92; } }
 @media (prefers-reduced-motion: reduce) { .iw-rtoast, .iw-rtoast.is-out { animation-duration: .01s; } }
 
+/* ---- locker: expansion outfits (locked ones preview only) */
+.iw-ltile__lock { position: absolute; top: calc(var(--u) * .4); left: calc(var(--u) * .4); display: grid; place-items: center; width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); border-radius: 50%;
+  background: rgba(21, 18, 28, .85); color: #f6dfb0; box-shadow: 0 0 0 2px rgba(246, 223, 176, .5); z-index: 2; }
+.iw-ltile__lock svg { width: 62%; height: 62%; }
+.iw-ltile.is-xp:not(.is-locked) .iw-ltile__lock { color: #ffc24a; }
+.iw-ltile.is-locked .iw-ltile__pic { filter: saturate(.35) brightness(.8); }

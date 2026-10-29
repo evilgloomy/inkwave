@@ -1,0 +1,34 @@
+{
+ "id": "shiba_lantern",
+ "name": "Lantern Festival Night",
+ "parent": "shiba",
+ "about": "Lantern Festival Night: a SHIBA SPLASH seasonal stage skin (Phase 2). Visual only: lighting, palette, block tints, names and the banner strip. Murals, signs and strips 1-3 come from the shiba skin. Free for everyone.",
+ "banner": {
+  "file": "banner_strip0_2048x256.png",
+  "w": 2048,
+  "h": 256
+ },
+ "stages": [
+  "tidewater",
+  "crossmarket",
+  "lockgate",
+  "terraces"
+ ],
+ "strips": {
+  "1": {
+   "file": "../shiba/shared/strip_1_paw_chevrons_2048x256.png",
+   "w": 2048,
+   "h": 256
+  },
+  "2": {
+   "file": "../shiba/shared/strip_2_shiba_snacks_2048x256.png",
+   "w": 2048,
+   "h": 256
+  },
+  "3": {
+   "file": "../shiba/shared/strip_3_shiba_lines_2048x256.png",
+   "w": 2048,
+   "h": 256
+  }
+ }
+}

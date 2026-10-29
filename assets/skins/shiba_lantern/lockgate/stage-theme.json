@@ -1,0 +1,183 @@
+{
+ "stage": "lockgate",
+ "displayName": "Lockgate Canals \u00b7 Lantern Night",
+ "blurb": " Tonight: paper lanterns and festival lights.",
+ "murals": {
+  "4": {
+   "file": "../../shiba/lockgate/murals/lockgate_mural_04_1392x228.png",
+   "w": 1392,
+   "h": 228
+  },
+  "5": {
+   "file": "../../shiba/lockgate/murals/lockgate_mural_05_1520x160.png",
+   "w": 1520,
+   "h": 160
+  },
+  "6": {
+   "file": "../../shiba/lockgate/murals/lockgate_mural_06_1016x374.png",
+   "w": 1016,
+   "h": 374
+  },
+  "7": {
+   "file": "../../shiba/lockgate/murals/lockgate_mural_07_1016x190.png",
+   "w": 1016,
+   "h": 190
+  }
+ },
+ "lighting": {
+  "day": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  },
+  "sunset": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  }
+ }
+}

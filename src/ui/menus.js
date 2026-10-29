@@ -31,6 +31,9 @@ import {
 } from '../core/padmap.js';
 import { SKIN_OPTIONS } from '../world/skins.js';
 import { installRewards, treatsChip } from './rewards.js';   // Shiba expansion: REWARDS hub + reward toasts
+import { isExpansionOutfit, outfitId } from '../game/heroines.js';
+import { Progress } from '../game/progress.js';
+import { OUTFIT_BY_ID, outfitSourceText } from '../game/cosmetics.js';
 
 const SCREENS = ['loading', 'title', 'main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'results', 'online', 'lobby', 'rewards'];
 // Transitions that get the full-screen ink wipe (the rest use staggered pop-ins).
@@ -190,7 +193,7 @@ const SETTINGS_TABS = [
     { key: 'fov', label: 'Field of view', type: 'slider', min: 65, max: 100, step: 1, fmt: (v) => Math.round(v) + '°', help: 'Wider shows more of the turf around you.' },
     { key: 'shadows', label: 'Shadows', type: 'toggle', help: 'Soft sun shadows. Turn off for extra speed on older machines.' },
     { key: 'bloom', label: 'Bloom glow', type: 'toggle', help: 'A soft glow around bright ink and specials.' },
-    { key: 'stageSkin', label: 'Stage skin', type: 'seg', options: SKIN_OPTIONS, help: 'Shiba Splash dresses every stage in Shiba Inu Company branding (murals, signs, posters, colours); Classic shows the original art. Layouts and gameplay stay the same. Applies from the next stage loaded.' },
+    { key: 'stageSkin', label: 'Stage skin', type: 'seg', options: SKIN_OPTIONS, help: 'Shiba Splash dresses every stage in Shiba Inu Company branding (murals, signs, posters, colours); Lantern Night (Season 1) and Snow Day re-light four stages each (free for everyone); Classic shows the original art. Layouts and gameplay stay the same. Applies from the next stage loaded.' },
     { key: 'showFps', label: 'Show FPS counter', type: 'toggle', help: 'Displays frames per second in the corner during matches.' },
     { key: 'fpsCap', label: 'Frame rate limit', type: 'seg', options: [[0, 'Max'], [60, '60'], [30, '30']], help: 'Max follows your display (up to 120 Hz on ProMotion Macs). A 60 cap gives steadier pacing and longer battery life.' },
     // desktop app only (the Electron preload provides window.inkwaveNative)
@@ -1603,6 +1606,8 @@ export class Menus {
     let style = this._style();
     const HEROES = LOOK.HEROINES || [];
     const heroDef = () => HEROES.find((x) => x.id === style.hero) || HEROES[0];
+    // Shiba expansion outfits are earned (REWARDS); a locked one previews on the pedestal but is not worn
+    const outfitLocked = (hero, i) => isExpansionOutfit(hero, i) && !Progress.owns('outfits', outfitId(hero, i));
     const secOf = (k) => {
       if (k === '_presets') return { key: '_presets', title: 'CHOOSE YOUR HEROINE', count: presets.length, art: 'portrait', kind: 'bust', cause: 'preset' };
       if (k === '_heroes') return { key: '_heroes', title: 'CHOOSE YOUR HEROINE', count: HEROES.length, art: 'portrait', kind: 'bust', cause: 'preset', names: HEROES.map((x) => x.name) };
@@ -1678,6 +1683,11 @@ export class Menus {
         sec.art === 'portrait' || sec.key === '_presets' ? h('span', { class: 'iw-ltile__name' }, optName(sec, i)) : null,
         h('span', { class: 'iw-ltile__eq', html: GLYPHS.check }));
       t._sec = sec; t._i = i;
+      if (sec.key === '_houtfit' && isExpansionOutfit(heroDef().id, i)) {
+        const lk = outfitLocked(heroDef().id, i);
+        t.classList.add('is-xp'); t.classList.toggle('is-locked', lk);
+        t.appendChild(h('span', { class: 'iw-ltile__lock', html: lk ? GLYPHS.lock : GLYPHS.sparkle }));
+      }
       t.dataset.cur = 'own';
       this._fx(t, { tilt: 12 });
       this._bind(t, { id: `lt-${sec.key}-${i}`, accept: () => wear(t) });
@@ -1732,7 +1742,8 @@ export class Menus {
       infoSub.textContent = sec.key === '_presets' ? 'HEROINE' : sec.key === '_heroes' ? HEROES[i].breed.toUpperCase() : sec.key === '_houtfit' ? `${heroDef().name.toUpperCase()} · OUTFIT ${i + 1}` : sec.title;
       infoName.textContent = optName(sec, i);
       infoText.textContent = sec.key === '_presets' ? (presets[i].blurb || '') : sec.key === '_heroes' ? (HEROES[i].blurb || '')
-        : sec.key === '_houtfit' ? (sec.count > 1 ? `${i + 1} of ${sec.count}` : 'Her signature look — more outfits later') : `${i + 1} of ${sec.count}`;
+        : sec.key === '_houtfit' ? (isExpansionOutfit(heroDef().id, i) ? (outfitLocked(heroDef().id, i) ? `LOCKED · ${outfitSourceText(OUTFIT_BY_ID[outfitId(heroDef().id, i)])}` : 'Shiba expansion outfit · yours to wear')
+          : sec.count > 1 ? `${i + 1} of ${sec.count}` : 'Her signature look — more outfits later') : `${i + 1} of ${sec.count}`;
       info.classList.toggle('is-on', isOn(t));
       restartAnim(info, 'is-swap');
     };
@@ -1759,6 +1770,7 @@ export class Menus {
     // ---- actions
     const apply = (next, cause, fromEl) => {
       next = resolve(next);
+      if (next.hero && outfitLocked(next.hero, next.heroOutfit | 0)) next = { ...next, heroOutfit: 0 };   // never wear a locked outfit
       if (same(next, style)) { this._sfx('ui_click'); if (fromEl) restartAnim(fromEl, 'is-pick'); return false; }
       style = next;
       this._saveStyle(style);
@@ -1770,7 +1782,16 @@ export class Menus {
       requestPortraits();
       return true;
     };
+    let previewT = 0;
     const wear = (t) => {
+      if (t._sec.key === '_houtfit' && outfitLocked(heroDef().id, t._i)) {
+        // locked: a 3 s preview on the pedestal, then back to what you wear
+        this._sfx('ui_error'); restartAnim(t, 'is-pick');
+        const o = OUTFIT_BY_ID[outfitId(heroDef().id, t._i)];
+        this.toast(`${o ? o.name : 'This outfit'} — ${outfitSourceText(o)}`, { icon: GLYPHS.lock });
+        if (sc && sc.setStyle) { safeCall(() => sc.setStyle(resolve(tileStyle(t)), 'outfit')); clearTimeout(previewT); previewT = setTimeout(() => { if (this.current === 'locker') safeCall(() => sc.setStyle(style, 'outfit')); }, 3000); }
+        return;
+      }
       if (t._sec.key === '_presets') apply(presets[t._i].style, 'preset', t);
       else if (t._sec.key === '_heroes' || t._sec.key === '_houtfit') apply(tileStyle(t), t._sec.cause, t);
       else apply({ ...style, [t._sec.key]: t._i }, t._sec.cause, t);

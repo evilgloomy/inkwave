@@ -1,0 +1,51 @@
+{
+  "_about": "Phase 2 outfit colourways (tools/expansion/outfits.py). Keys X1/X2 = the hero's first/second expansion outfit (heroOutfit index = the hero's base outfit count + 0/1). Colours read off concepts/expansion/skins/outfits_<hero>.png; 'team' = the concept's light-grey runtime team slot.",
+  "chloe": {
+    "X1": { "name": "Drizzle Coat", "team": ["hbow", "tbow", "straps", "shoes"],
+      "meshes": { "cardigan": "#e6cfa2", "skirt": { "c": "#dcc394", "mode": "flat" }, "blouse": "#f4efe4", "socks": { "c": "#55585e", "mode": "flat" } } },
+    "X2": { "name": "Bakery Beret", "team": ["hbow", "tbow", "straps"],
+      "meshes": { "cardigan": { "c": "#f2e8d6", "pat": ["stripes_h", "#6e4c3c", 22, 9] }, "skirt": { "c": "#8c6650", "mode": "flat" }, "blouse": "#f4efe4", "socks": { "c": "#2f2f33", "mode": "flat" }, "shoes": { "c": "#5a3c2c", "mode": "flat" } } }
+  },
+  "bluebell": {
+    "X1": { "name": "Library Knit", "team": ["hbow", "straps"],
+      "meshes": { "blouse": { "c": "#ece1cb", "pat": ["stripes_v", "#d9ccb2", 14, 4] }, "skirt": { "c": "#8b6c58", "mode": "flat" }, "shoes": "#efe6d8" } },
+    "X2": { "name": "Moon Pyjamas", "team": ["hbow", "straps"],
+      "meshes": { "blouse": { "c": "#f1e9d8", "pat": ["moons", "#cdb890", 46, 10] }, "skirt": { "c": "#efe6d3", "mode": "flat", "pat": ["moons", "#cdb890", 46, 10] }, "shoes": { "c": "#e6dccb", "mode": "flat" } } }
+  },
+  "dumpling": {
+    "X1": { "name": "Noodle Chef", "team": ["hbow"],
+      "meshes": { "blouse": "#f7f6f2", "skirt": { "c": "#44464c", "mode": "flat" }, "straps": { "c": "#f2f1ec", "mode": "flat" }, "shoes": { "c": "#2c2c2e", "mode": "flat" } } },
+    "X2": { "name": "Puffer Trek", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#e8ddc6", "pat": ["quilt", "#c9bb9e", 34, 5] }, "skirt": { "c": "#b6a078", "mode": "flat" }, "straps": { "c": "#b6a078", "mode": "flat" }, "shoes": { "c": "#87674a", "mode": "flat" } } }
+  },
+  "patch": {
+    "X1": { "name": "Garden Dungarees", "team": ["hbow"],
+      "meshes": { "skirt": { "c": "#7d8c58", "mode": "flat" }, "straps": { "c": "#7d8c58", "mode": "flat" }, "blouse": "#f5f4ef", "shoes": { "c": "#a6b597", "mode": "flat" } } },
+    "X2": { "name": "Band Tee & Plaid", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#2f3034", "mode": "flat" }, "skirt": { "c": "#7a5846", "mode": "flat", "pat": ["plaid", "#4b3328", 40, 8] }, "shoes": { "c": "#29292b", "mode": "flat" } } }
+  },
+  "momo": {
+    "X1": { "name": "Lantern Yukata", "team": ["straps"],
+      "meshes": { "tee": { "c": "#f3eadb", "mode": "flat", "pat": ["sakura", "#e2b49c", 54, 9] }, "skirt": { "c": "#efe4d0", "mode": "flat", "pat": ["sakura", "#e2b49c", 54, 9] }, "socks": { "c": "#f6f2ea", "mode": "flat" }, "shoes": { "c": "#4c3729", "mode": "flat" } } },
+    "X2": { "name": "Track Day", "team": ["hbow", "straps"],
+      "meshes": { "tee": { "c": "#46484f", "mode": "flat" }, "skirt": { "c": "#3c3e45", "mode": "flat" }, "socks": { "c": "#f4f4f2", "mode": "flat" }, "shoes": { "c": "#efefed", "mode": "flat" } } }
+  },
+  "mochi": {
+    "X1": { "name": "Marshmallow Puffer", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#eee6d6", "mode": "flat", "pat": ["quilt", "#d3c8b2", 30, 4] }, "skirt": { "c": "#e8dfcd", "mode": "flat" }, "shoes": { "c": "#dcd2c0", "mode": "flat" } } },
+    "X2": { "name": "Ballet Studio", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#d8b5ac", "mode": "flat" }, "skirt": { "c": "#e9cbc2", "mode": "flat" }, "socks": { "c": "#efd9d2", "mode": "flat" }, "shoes": { "c": "#d6a79e", "mode": "flat" } } }
+  },
+  "honey": {
+    "X1": { "name": "Trail Scout", "team": ["hbow"],
+      "meshes": { "cardigan": { "c": "#86875a", "mode": "flat" }, "blouse": "#eee2c3", "skirt": { "c": "#5e6a3e", "mode": "flat" }, "shoes": { "c": "#684830", "mode": "flat" } } },
+    "X2": { "name": "Beach Lifeguard", "team": ["hbow"],
+      "meshes": { "cardigan": { "c": "#efe3c8", "mode": "flat" }, "blouse": "#f4ead2", "skirt": { "c": "#3b5079", "mode": "flat" }, "shoes": { "c": "#ae8961", "mode": "flat" } } }
+  },
+  "pip": {
+    "X1": { "name": "Tiny Rockstar", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#2d2d31", "mode": "flat" }, "skirt": { "c": "#3b3b41", "mode": "flat" }, "shoes": { "c": "#eeeeec", "mode": "flat" } } },
+    "X2": { "name": "Picnic Gingham", "team": ["hbow"],
+      "meshes": { "blouse": { "c": "#efe2c7", "mode": "flat", "pat": ["gingham", "#b39a78", 30, 13] }, "skirt": { "c": "#efe2c7", "mode": "flat", "pat": ["gingham", "#b39a78", 30, 13] }, "shoes": { "c": "#2b2b2d", "mode": "flat" } } }
+  }
+}

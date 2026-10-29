@@ -14,7 +14,20 @@ import { heroTankGeo } from './heroine-geo.js';
 export const HIFI = { chloe: [0], momo: [0], honey: [0], bluebell: [0], dumpling: [0], patch: [0], mochi: [0], pip: [0] };
 const LETTER = ['A', 'B'];
 const BASE = new URL('../../assets/characters/', import.meta.url).href;
-const assetUrl = (hero, o, file) => `${BASE}${hero}/${hero}_${LETTER[o]}${file}`;
+// Shiba expansion outfits (Phase 2): new cel texture sets (<hero>_X<n>_base / _mask.png, tools/expansion/outfits.py)
+// on the locked A meshes — same tris, same face. heroOutfit index → texture key; the meshes come from outfit 0.
+export const OUTFIT_VARIANTS = {
+  chloe: { 2: 'X1', 3: 'X2' }, momo: { 1: 'X1', 2: 'X2' }, bluebell: { 1: 'X1', 2: 'X2' }, dumpling: { 1: 'X1', 2: 'X2' },
+  patch: { 1: 'X1', 2: 'X2' }, mochi: { 1: 'X1', 2: 'X2' }, honey: { 1: 'X1', 2: 'X2' }, pip: { 1: 'X1', 2: 'X2' },
+};
+for (const [hero, V] of Object.entries(OUTFIT_VARIANTS)) for (const o of Object.keys(V)) HIFI[hero].push(+o);
+/** the outfit whose meshes / procedural build an outfit uses (a texture variant → its base outfit 0) */
+export const baseOutfit = (hero, o) => (OUTFIT_VARIANTS[hero]?.[o] ? 0 : o);
+const assetUrl = (hero, o, file) => {
+  const v = OUTFIT_VARIANTS[hero]?.[o];
+  if (v && /_(base|mask)\.png$/.test(file)) return `${BASE}${hero}/${hero}_${v}${file}`;
+  return `${BASE}${hero}/${hero}_${LETTER[baseOutfit(hero, o)]}${file}`;
+};
 const _maps = new Map();    // `${hero}|${outfit}` → { base, mask: THREE.Texture, data: { base, mask: ImageData } }
 
 /** The cel base-colour + mask textures of an authored heroine asset (stable objects; filled in when loaded). */
@@ -64,8 +77,19 @@ const HEAD_INK = { mochi: { w: 1.6, dark: 0.55 } };
 /** Hi-fi geometry for a heroine / outfit / LOD tier, or null (not authored, not loaded yet, or far tier). */
 export function getHifiGeo(hero, outfit, tier) {
   if (tier === 'far') return null;
-  return _geo.get(`${hero}|${outfit}|${tier === 'hero' ? 'hero' : 'game'}`) || null;
+  const t = tier === 'hero' ? 'hero' : 'game', k = `${hero}|${outfit}|${t}`;
+  let g = _geo.get(k);
+  // an expansion outfit converts on first use (its maps preload in the background; the parsed GLB is shared with outfit 0)
+  if (!g && OUTFIT_VARIANTS[hero]?.[outfit]) {
+    const src = _gltf.get(`${hero}|${t}`), M = hifiMaps(hero, outfit);
+    if (src && M.data) { try { g = convert(src, hero, outfit, t, M); _geo.set(k, g); } catch (e) { console.warn('[hifi] outfit convert failed', hero, outfit, e?.message || e); _geo.set(k, null); } }
+  }
+  return g || null;
 }
+let _variantsReady = 0;
+/** how many expansion outfit texture sets are loaded (tests / the locker wait on it) */
+export const variantsReady = () => _variantsReady;
+const _gltf = new Map();    // `${hero}|hero|game` → the parsed outfit-0 GLB (expansion outfits re-skin it)
 
 /** Load every authored GLB (once). Resolves when done; failures are logged and leave the procedural model in place. */
 export function preloadHifi() {
@@ -73,14 +97,21 @@ export function preloadHifi() {
   const loader = new GLTFLoader();
   const jobs = [];
   for (const [hero, outfits] of Object.entries(HIFI)) for (const o of outfits) {
+    if (OUTFIT_VARIANTS[hero]?.[o]) continue;   // expansion outfits: maps after the base set (below), meshes on first use
     const maps = loadMaps(hero, o).catch((e) => { console.warn('[hifi] could not load maps for', hero, e?.message || e); return null; });
     for (const tier of ['hero', 'game']) {
       const url = assetUrl(hero, o, tier === 'game' ? '_game.glb' : '.glb');
-      jobs.push(Promise.all([loader.loadAsync(url), maps]).then(([g, M]) => { _geo.set(`${hero}|${o}|${tier}`, convert(g, hero, o, tier, M)); })
+      jobs.push(Promise.all([loader.loadAsync(url), maps]).then(([g, M]) => { if (o === 0) _gltf.set(`${hero}|${tier}`, g); _geo.set(`${hero}|${o}|${tier}`, convert(g, hero, o, tier, M)); })
         .catch((e) => console.warn('[hifi] could not load', url, e?.message || e)));
     }
   }
   _loading = Promise.all(jobs);
+  // the expansion outfits' texture sets, in the background once the base set is in
+  _loading.then(() => {
+    for (const [hero, V] of Object.entries(OUTFIT_VARIANTS)) for (const o of Object.keys(V)) {
+      loadMaps(hero, +o).then(() => { _variantsReady++; }).catch((e) => console.warn('[hifi] could not load outfit maps', hero, o, e?.message || e));
+    }
+  });
   return _loading;
 }
 
@@ -160,7 +191,7 @@ function convert(gltf, hero, outfit, tier, maps) {
     body.n += cnt;
   });
   // procedural tank (caps, rails, nozzle, back plate) — straps are modelled in the GLB
-  const T = heroTankGeo(hero, outfit, tier);
+  const T = heroTankGeo(hero, baseOutfit(hero, outfit), tier);
   appendGeo(body, T.body, true, TANK_OFFSET[hero]);
   return { ...finish(body, T, hero), face, tris: body.idx.length / 3 };
 }

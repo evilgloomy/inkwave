@@ -30,7 +30,7 @@ import { getWeaponDef, getSubDef, FIST_OFFSET, GRIP_HOLE_L, WEAPON_KINDS, makeLa
 import { heroOf, heroOutfitOf } from './heroines.js';
 import { getHeroineGeo, heroRest, heroGripSlide, HERO_LOOK } from './heroine-geo.js';
 import { makeToonMaterial, makeLineMaterial, addHeroUniforms, makeHifiToonMaterial, makeHifiLineMaterial, makeHifiFaceMaterial } from './heroine-mats.js';
-import { HIFI, getHifiGeo, tankOffset, hifiMaps } from './heroine-hifi.js';
+import { HIFI, getHifiGeo, tankOffset, hifiMaps, baseOutfit } from './heroine-hifi.js';
 import { getFaceAtlas } from './heroine-face.js';
 import { TAIL_N } from './character-geo.js';
 import { registerHeroMesh, unregisterHeroMesh } from './hero-outline.js';
@@ -939,7 +939,7 @@ export class Character {
         if (h.face) parts.push({ key: 'face', geo: h.face, mat: 'hifiFace', shadow: false, order: 1 });
         return parts;
       }
-      const g = getHeroineGeo(this.hero, this.heroOutfit, tn);
+      const g = getHeroineGeo(this.hero, baseOutfit(this.hero, this.heroOutfit), tn);   // expansion outfits: the base build
       return [
         { key: 'toon', geo: g.body, mat: 'toon', shadow: true },
         { key: 'line', geo: g.line, mat: t === T_FAR ? 'lineFar' : 'line', shadow: false },

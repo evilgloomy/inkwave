@@ -1,0 +1,245 @@
+{
+ "stage": "crossmarket",
+ "displayName": "ShibaOS Market \u00b7 Lantern Night",
+ "blurb": "Narrow shop streets and an iron gallery close in on the glass Market Hall, where the Shiba tram waits under the clock. Tonight: paper lanterns and festival lights.",
+ "murals": {
+  "4": {
+   "file": "../../shiba/crossmarket/murals/crossmarket_mural_04_480x580.png",
+   "w": 480,
+   "h": 580
+  },
+  "5": {
+   "file": "../../shiba/crossmarket/murals/crossmarket_mural_05_500x520.png",
+   "w": 500,
+   "h": 520
+  },
+  "6": {
+   "file": "../../shiba/crossmarket/murals/crossmarket_mural_06_480x580.png",
+   "w": 480,
+   "h": 580
+  },
+  "7": {
+   "file": "../../shiba/crossmarket/murals/crossmarket_mural_07_512x96.png",
+   "w": 512,
+   "h": 96
+  }
+ },
+ "bannerFaces": [
+  {
+   "tag": "spawn-terrace-body",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "lighting": {
+  "day": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  },
+  "sunset": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  }
+ },
+ "paletteK": {
+  "iron": "#45403d",
+  "ironDk": "#302c2a",
+  "ironLt": "#6a6460",
+  "gold": "#c4a36e",
+  "goldDk": "#977b50",
+  "black": "#2e2b2a",
+  "frame": "#efe9de",
+  "frameDk": "#dad1c2",
+  "glass": "#3e4b52",
+  "glassLt": "#5b6c74",
+  "glassWarm": "#4f483d",
+  "lit": "#ffd9a0",
+  "stone": "#e0d4be",
+  "stoneDk": "#c0b298",
+  "stoneLt": "#ebe3d4",
+  "mortar": "#d6cdbd",
+  "brickDk": "#8c6450",
+  "slate": "#a8765a",
+  "slateDk": "#8c624b",
+  "tile": "#b5835c",
+  "tileDk": "#956a4b",
+  "lead": "#8a817b",
+  "zinc": "#9c9fa0",
+  "verdigris": "#86aeb3",
+  "chim": "#b08068",
+  "pot": "#ad7c62",
+  "gutter": "#45403d",
+  "canvas": "#ece4d4",
+  "red": "#d9553f",
+  "green": "#6f8c72",
+  "blue": "#6a8c9a",
+  "ochre": "#c4a06a",
+  "plum": "#8a6670",
+  "teal": "#6f9ea6",
+  "wood": "#b08a64",
+  "woodDk": "#87674a",
+  "woodLt": "#cfb48f",
+  "bread": "#bf9466",
+  "breadDk": "#93704e"
+ },
+ "surfaces": {
+  "setts": {
+   "tint": "#a99e92"
+  },
+  "ashlar": {
+   "tint": "#cdbfa6"
+  },
+  "tramway": {
+   "tint": "#9a9189"
+  }
+ }
+}

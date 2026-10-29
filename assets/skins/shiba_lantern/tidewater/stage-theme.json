@@ -1,0 +1,269 @@
+{
+ "stage": "tidewater",
+ "displayName": "Shiba Bay \u00b7 Lantern Night",
+ "blurb": "A sunny Shiba seaside square: fight round the clock tower, under the colonnade and along the promenade. Tonight: paper lanterns and festival lights.",
+ "murals": {
+  "4": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_04_512x512.png",
+   "w": 512,
+   "h": 512
+  },
+  "5": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_05_384x384.png",
+   "w": 384,
+   "h": 384
+  },
+  "6": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_06_1024x116.png",
+   "w": 1024,
+   "h": 116
+  },
+  "7": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_07_448x314.png",
+   "w": 448,
+   "h": 314
+  },
+  "8": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_08_256x246.png",
+   "w": 256,
+   "h": 246
+  },
+  "9": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_09_224x261.png",
+   "w": 224,
+   "h": 261
+  },
+  "10": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_10_1024x116.png",
+   "w": 1024,
+   "h": 116
+  },
+  "11": {
+   "file": "../../shiba/tidewater/murals/tidewater_mural_11_300x260.png",
+   "w": 300,
+   "h": 260
+  }
+ },
+ "bannerFaces": [
+  {
+   "tag": "balcony-body",
+   "n": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "lighting": {
+  "day": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  },
+  "sunset": {
+   "sunAz": 140,
+   "sunEl": 40,
+   "sunColor": "#c9c6ee",
+   "sunIntensity": 3.6,
+   "skySun": 0.9,
+   "hemiSky": "#8e94cc",
+   "hemiGround": "#a07a6a",
+   "hemiGroundK": 1.9,
+   "hemiIntensity": 2.6,
+   "envK": 1.2,
+   "zenith": "#1f2547",
+   "skyMid": "#2e3360",
+   "horizon": "#4a3f66",
+   "ground": "#22253a",
+   "horizonGlow": "#ff9a5a",
+   "horizonGlowK": 0.45,
+   "glowColor": "#ffd08a",
+   "glow": [
+    700,
+    1.2,
+    4.0,
+    0.22
+   ],
+   "sunDisk": "#f1f0ff",
+   "sunDiskK": 7,
+   "sunRadius": 1.1,
+   "cloudLit": "#5e6090",
+   "cloudLitK": 0.55,
+   "cloudShade": "#1c1f36",
+   "cloud": [
+    0.3,
+    1.0,
+    0.7,
+    0.4
+   ],
+   "seaDeep": "#0c1428",
+   "seaShallow": "#1c3050",
+   "seaCrest": "#6a6fa8",
+   "foam": "#e8d8cc",
+   "seaAmbientK": 0.45,
+   "sunSpec": 0.8,
+   "waveStrength": 0.8,
+   "haze": [
+    0.0011111111111111111,
+    0.9,
+    200
+   ],
+   "fog": [
+    25,
+    700
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 1.42,
+    "uSat": 1.0,
+    "uVib": 0.1,
+    "uContrast": 1.04,
+    "uLift": 0.035,
+    "uVignette": 0.3,
+    "uShadowTint": [
+     0.92,
+     0.95,
+     1.12
+    ],
+    "uHighTint": [
+     1.06,
+     1.0,
+     0.92
+    ],
+    "bloom": [
+     0.7,
+     0.62,
+     1.2
+    ]
+   }
+  }
+ },
+ "paletteK": {
+  "stucco": "#ebe3d4",
+  "stuccoDk": "#d8cab4",
+  "trim": "#f3eee6",
+  "stone": "#e3dacb",
+  "stoneDk": "#c6bcab",
+  "granite": "#a8a29a",
+  "graniteDk": "#86807a",
+  "iron": "#4a4543",
+  "ironDk": "#33302e",
+  "ironLt": "#6d6764",
+  "navy": "#3b4a52",
+  "coral": "#d9553f",
+  "coralDk": "#a8402f",
+  "gold": "#c4a36e",
+  "bronze": "#8a6d4a",
+  "glass": "#3e4b52",
+  "glassLt": "#5d6f78",
+  "slate": "#b5835c",
+  "slateDk": "#9a6c4a",
+  "lead": "#8a7f78",
+  "copper": "#86aeb3",
+  "copperDk": "#668f95",
+  "brick": "#b88a6c",
+  "pot": "#b07a5c",
+  "wood": "#a8805e",
+  "woodLt": "#c4a07c",
+  "lamp": "#ffd08a",
+  "blind": "#ebe2d1",
+  "mint": "#d3e2df",
+  "pink": "#e9b7a8",
+  "butter": "#e9e0c8",
+  "sky": "#d5e3e6",
+  "white": "#f5f1ea",
+  "ink": "#2e2b2a",
+  "leaf": "#5f8456",
+  "leafDk": "#476a45",
+  "leafLt": "#86a26e",
+  "red": "#d9553f",
+  "yellow": "#ffd08a",
+  "purple": "#8f7fa6",
+  "water": "#6fa3ab",
+  "club": "#3b4a52",
+  "clubGold": "#c4a36e"
+ },
+ "surfaces": {
+  "herringbone": {
+   "tint": "#b88a6c"
+  },
+  "terrazzo": {
+   "tint": "#cbbfac"
+  },
+  "stucco": {
+   "tint": "#ebe3d4"
+  }
+ }
+}

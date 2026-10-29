@@ -23,9 +23,15 @@ export const SKINS = {
   base: { id: 'base', name: 'Classic', stages: [] },
   shiba: { id: 'shiba', name: 'Shiba Splash', root: 'assets/skins/shiba',
     stages: ['tidewater', 'kelpline', 'halyard', 'saltpan', 'crossmarket', 'lockgate', 'terraces', 'harbour', 'rainline', 'cargo'] },
+  // Shiba expansion seasonal skins (Phase 2, tools/expansion/stage_skins.py) — free for everyone. A child skin re-themes
+  // its own stages and falls back to its parent (shiba) on every other stage.
+  shiba_lantern: { id: 'shiba_lantern', name: 'Lantern Night', root: 'assets/skins/shiba_lantern', parent: 'shiba', season: 1,
+    stages: ['tidewater', 'crossmarket', 'lockgate', 'terraces'] },
+  shiba_snow: { id: 'shiba_snow', name: 'Snow Day', root: 'assets/skins/shiba_snow', parent: 'shiba', season: 2,
+    stages: ['crossmarket', 'harbour', 'halyard', 'kelpline'] },
 };
 export const DEFAULT_SKIN = 'shiba';   // SHIBA SPLASH branding is the default look; 'base' = the Classic (upstream) art
-export const SKIN_OPTIONS = [SKINS.shiba, SKINS.base].map((s) => [s.id, s.name]);   // the brand default first
+export const SKIN_OPTIONS = [SKINS.shiba, SKINS.shiba_lantern, SKINS.shiba_snow, SKINS.base].map((s) => [s.id, s.name]);   // the brand default first
 
 let active = 'base';
 const themes = new Map();     // `${skin}/${stage}` → loaded theme (or null when it failed)
@@ -34,7 +40,12 @@ const palettes = new Map();   // stageId → { K, base } (prop-pack palettes reg
 
 export const activeSkin = () => active;
 export function setActiveSkin(id) { active = SKINS[id] ? id : 'base'; return active; }
-export const skinCovers = (stageId, skin = active) => !!SKINS[skin]?.stages.includes(stageId);
+/** the skin that actually dresses a stage under `skin`: itself, else its parent chain (seasonal skins → shiba), else null */
+export function skinOwner(stageId, skin = active) {
+  for (let s = skin, n = 0; s && SKINS[s] && n < 4; s = SKINS[s].parent, n++) if (SKINS[s].stages.includes(stageId)) return s;
+  return null;
+}
+export const skinCovers = (stageId, skin = active) => !!skinOwner(stageId, skin);
 
 const loadImage = (url) => new Promise((res) => {
   if (typeof Image === 'undefined') { res(null); return; }
@@ -62,8 +73,9 @@ async function manifest(skin) {
 }
 
 // Load (once) the active skin's theme for a stage; resolves to the theme or null (base skin / stage not covered).
-export async function ensureStageTheme(stageId, skin = active) {
-  if (!skinCovers(stageId, skin)) return null;
+export async function ensureStageTheme(stageId, skin0 = active) {
+  const skin = skinOwner(stageId, skin0);
+  if (!skin) return null;
   const key = `${skin}/${stageId}`;
   if (themes.has(key)) return themes.get(key);
   const S = SKINS[skin], dir = `${S.root}/${stageId}`;
@@ -79,9 +91,12 @@ export async function ensureStageTheme(stageId, skin = active) {
   themes.set(key, t || null);
   return t || null;
 }
-export async function preloadSkin(skin = active) { await Promise.all((SKINS[skin]?.stages || []).map((id) => ensureStageTheme(id, skin))); }
+export async function preloadSkin(skin = active) {
+  const ids = new Set(); for (let s = skin, n = 0; s && SKINS[s] && n < 4; s = SKINS[s].parent, n++) for (const id of SKINS[s].stages) ids.add(id);
+  await Promise.all([...ids].map((id) => ensureStageTheme(id, skin)));
+}
 // Synchronous lookup (after ensureStageTheme / preloadSkin): the active skin's theme for a stage, or null.
-export const stageTheme = (stageId) => (skinCovers(stageId) && themes.get(`${active}/${stageId}`)) || null;
+export const stageTheme = (stageId) => { const o = skinOwner(stageId); return (o && themes.get(`${o}/${stageId}`)) || null; };
 
 // --- lighting: overrides for environment.js THEMES, keyed by preset name, for this stage under the active skin
 export function lightingOverrides(stageId, times = {}) {

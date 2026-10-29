@@ -1,0 +1,147 @@
+{
+ "stage": "kelpline",
+ "displayName": "Kelpline Terminal \u00b7 Snow Day",
+ "blurb": " Today: fresh snow and cocoa weather.",
+ "murals": {
+  "9": {
+   "file": "../../shiba/kelpline/murals/kelpline_mural_09_600x150.png",
+   "w": 600,
+   "h": 150
+  },
+  "10": {
+   "file": "../../shiba/kelpline/murals/kelpline_mural_10_600x150.png",
+   "w": 600,
+   "h": 150
+  },
+  "11": {
+   "file": "../../shiba/kelpline/murals/kelpline_mural_11_1020x220.png",
+   "w": 1020,
+   "h": 220,
+   "mode": "over"
+  },
+  "7": {
+   "file": "../../shiba/kelpline/murals/kelpline_mural_07_840x410.png",
+   "w": 840,
+   "h": 410,
+   "mode": "over"
+  }
+ },
+ "lighting": {
+  "day": {
+   "sunColor": "#f4f1ea",
+   "sunIntensity": 2.5,
+   "skySun": 2.2,
+   "hemiSky": "#d6e0ea",
+   "hemiGround": "#b9c0c8",
+   "hemiGroundK": 1.6,
+   "hemiIntensity": 0.9,
+   "envK": 0.6,
+   "zenith": "#9fb2c4",
+   "skyMid": "#b9c7d3",
+   "horizon": "#e1e6ea",
+   "ground": "#9aa5ae",
+   "horizonGlow": "#f4f1ea",
+   "horizonGlowK": 0.08,
+   "glowColor": "#f4f1ea",
+   "cloudLit": "#f3f5f7",
+   "cloudLitK": 0.92,
+   "cloudShade": "#a7b2bd",
+   "cloud": [
+    0.68,
+    1.0,
+    1.0,
+    0.62
+   ],
+   "seaDeep": "#3a5566",
+   "seaShallow": "#5b7f8c",
+   "seaCrest": "#9fbcc6",
+   "foam": "#f2f5f7",
+   "haze": [
+    0.0014285714285714286,
+    0.9,
+    220
+   ],
+   "fog": [
+    25,
+    650
+   ],
+   "night": 0,
+   "grade": {
+    "uExposure": 0.92,
+    "uSat": 0.94,
+    "uVib": 0.06,
+    "uContrast": 1.05,
+    "uLift": 0.01,
+    "uVignette": 0.18,
+    "uShadowTint": [
+     0.94,
+     0.98,
+     1.08
+    ],
+    "uHighTint": [
+     1.0,
+     1.0,
+     1.01
+    ]
+   }
+  },
+  "sunset": {
+   "sunColor": "#ffd2b0",
+   "sunIntensity": 2.8,
+   "skySun": 2.2,
+   "hemiSky": "#d6e0ea",
+   "hemiGround": "#b9c0c8",
+   "hemiGroundK": 1.6,
+   "hemiIntensity": 0.9,
+   "envK": 0.6,
+   "zenith": "#55627e",
+   "skyMid": "#8a8fa8",
+   "horizon": "#e4c3b2",
+   "ground": "#9aa5ae",
+   "horizonGlow": "#f4f1ea",
+   "horizonGlowK": 0.08,
+   "glowColor": "#f4f1ea",
+   "cloudLit": "#f3f5f7",
+   "cloudLitK": 0.92,
+   "cloudShade": "#a7b2bd",
+   "cloud": [
+    0.68,
+    1.0,
+    1.0,
+    0.62
+   ],
+   "seaDeep": "#3a5566",
+   "seaShallow": "#5b7f8c",
+   "seaCrest": "#9fbcc6",
+   "foam": "#f2f5f7",
+   "haze": [
+    0.0014285714285714286,
+    0.9,
+    220
+   ],
+   "fog": [
+    25,
+    650
+   ],
+   "night": 1,
+   "grade": {
+    "uExposure": 0.92,
+    "uSat": 0.94,
+    "uVib": 0.06,
+    "uContrast": 1.05,
+    "uLift": 0.01,
+    "uVignette": 0.18,
+    "uShadowTint": [
+     0.94,
+     0.98,
+     1.08
+    ],
+    "uHighTint": [
+     1.0,
+     1.0,
+     1.01
+    ]
+   }
+  }
+ }
+}
