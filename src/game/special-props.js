@@ -1,5 +1,5 @@
-// INKWAVE — procedural world props for the specials: Kraken, Howl Box speaker, Vortex Strike missile, Ink Jet pack
-// and the Crab Rig. Same toy-plastic language as the held weapons (character-weapons.js): every geometry carries vertex
+// INKWAVE — procedural world props for the specials: Kraken, Howl Box speaker, Vortex Strike missile, Hover Pack pack
+// and the Shell Walker. Same toy-plastic language as the held weapons (character-weapons.js): every geometry carries vertex
 // colours + the `aMat` surface class, so `body` renders with getPlasticMaterial(), `ink` (and other *Ink parts) with
 // getInkMaterial(teamColor), `glow` with an emissive team material (lit parts always sit on an opaque socket).
 //
@@ -230,8 +230,8 @@ function buildMissile() {
     tail: new V3(0, 0, -0.672), nose: new V3(0, 0, 0.655), radius: R, length: 1.327,
   };
 }
-// ---------------------------------------------------------------------------------------------- jetpack (Ink Jet)
-/** Ink Jet pack, authored in the INK TANK's local frame (tank capsule axis +Y through the origin, +Z toward the kid's
+// ---------------------------------------------------------------------------------------------- jetpack (Hover Pack)
+/** Hover Pack pack, authored in the INK TANK's local frame (tank capsule axis +Y through the origin, +Z toward the kid's
  *  back, see _buildTank / getKidShared().tank): add it to the tank group's parent with the tank group's position +
  *  rotation. A cream housing encloses the tank hardware (caps, collars, rails, gauge — they are part of the skinned
  *  cloth mesh and stay put) with a team ink window + squid decal on its back; two cream thruster pods with team bands,
@@ -278,7 +278,7 @@ function buildJetpack() {
 }
 
 // ---------------------------------------------------------------------------------------------- crab rig
-/** Crab Rig: a squat armoured crab walker the kid rides (standing in the top hatch, waist at the rim).
+/** Shell Walker: a squat armoured crab walker the kid rides (standing in the top hatch, waist at the rim).
  *  Hull (`body`/`ink`, incl. the two big front claws, eye stalks, gatling mount, hatch + open lid): cream carapace 1.3 wide
  *  with team stripes and a squid emblem, dark underbelly, top at ~1.12 (hatch rim 1.16).
  *  `legs`: 6 × { body, ink, at (hip pivot), side (+1 = left/+X), index (0 front … 2 back) }, prop space.

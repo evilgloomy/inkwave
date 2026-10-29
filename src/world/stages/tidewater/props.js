@@ -1042,7 +1042,7 @@ export function register(D, H) {
       B.lathe('paint', K.stucco, [[R + 0.15, 0], [R - 0.2, 0.25], [R * 0.72, 0.9], [R * 0.42, 1.5], [R * 0.2, 1.95], [0.5, 2.05], [0, 2.08]], 0, RY + 0.32, 0, { seg: 8, ry: PI / 8 });
       for (let k = 0; k < 8; k++) { const a = PI / 8 + (k * PI) / 4, ca = Math.cos(a), sa = Math.sin(a); B.tube('gloss', K.coral, [[R + 0.15, 0], [R - 0.2, 0.25], [R * 0.72, 0.9], [R * 0.42, 1.5], [R * 0.2, 1.95], [0.5, 2.05]].map(([r, y]) => P3(ca * (r + 0.03), RY + 0.33 + y, sa * (r + 0.03))), 0.05, { radial: 4 }); }
       B.lathe('paint', K.ironDk, [[0, 0], [R * 0.95, 0], [R * 0.95, 0.02], [0, 0.02]], 0, RY - 0.01, 0, { seg: 8, ry: PI / 8 });
-      COL(B, -2.7, RY, -2.7, 2.7, RY + 2.3, 2.7, { roof: true });   // the roof: off limits (Ink Jet / Zipline landings slide off)
+      COL(B, -2.7, RY, -2.7, 2.7, RY + 2.3, 2.7, { roof: true });   // the roof: off limits (Hover Pack / Zipline landings slide off)
       const CY = RY + 2.35;
       for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; B.cyl('gloss', c, 0.03, 0.6, Math.cos(a) * 0.42, CY + 0.3, Math.sin(a) * 0.42, { seg: 5 }); }
       B.lathe(NS('glow'), K.lamp, [[0, 0], [0.36, 0.02], [0.36, 0.55], [0, 0.57]], 0, CY, 0, { seg: 6, glow: 0.7 });

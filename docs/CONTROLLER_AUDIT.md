@@ -41,7 +41,7 @@ Button numbers are the W3C *standard* mapping (0 = A/Cross … 16 = Guide).
    not used.
 10. **Desktop shell is macOS-first.** `use-angle=metal` is forced on every OS, the app menu is a macOS app menu (on
     Windows/Linux it shows as a menu bar), no Alt+Enter, and there is no Windows / Linux packaging.
-11. **Splatoon-flavoured strings** in the touched UI: emote label "BOOYAH!", "Swim · squid form", "squidkid" wording.
+11. **Splatoon-flavoured strings** in the touched UI: emote label "CHEER!", "Swim · squid form", "squidkid" wording.
 
 ## Not gaps (deliberately unchanged)
 

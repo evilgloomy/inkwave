@@ -1,6 +1,6 @@
 // Map diorama overlay. While the map is held, the camera rig swoops the RENDERED view up into a tilted overhead shot of
 // the real stage (the live scene with its live ink — nothing is rebuilt; see CameraRig.mapK / _diorama). This layer
-// pins the people and places onto that view, Splatoon-style:
+// pins the people and places onto that view, arena-style:
 //   · you (arrow = facing), your three teammates (weapon badge, name, [1]–[3]; greyed with a countdown while splatted),
 //     your base ([4]) and your team's Hop Beacons ([5]–[9], [0], oldest first) — enemies are not shown
 //   · a virtual map cursor (pointer stays locked: mouse deltas / right stick) that snaps to pins and tilts the diorama a
@@ -290,7 +290,7 @@ export class DioramaOverlay {
       // dash period 15 px (2 on / 13 off); flowing toward the landing at 40 px/s
       const off = done > 0 ? qLen(x0, y0, cx, cy, x1, y1, 0, done) : 0;
       S.i.style.strokeDashoffset = ((((off - t * 40) % 15) + 15) % 15).toFixed(1);
-      // landing ring on the floor (none for an Ink Jet / Zipline jump home: its beacon marks the spot)
+      // landing ring on the floor (none for an Hover Pack / Zipline jump home: its beacon marks the spot)
       let ring = '';
       if (!J.home) {
         const pulse = 0.5 + 0.5 * Math.sin(t * 9);

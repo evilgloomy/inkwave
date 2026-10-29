@@ -749,7 +749,7 @@ export class Actor {
   }
 
   // ------------------------------------------------------------------ super jump
-  // Where a teammate super jumping to this actor lands: here — or, mid Ink Jet / Zipline, the take-off point; or, while
+  // Where a teammate super jumping to this actor lands: here — or, mid Hover Pack / Zipline, the take-off point; or, while
   // this actor is itself in a super jump's flight, where that jump comes down (never a point up in the sky)
   jumpAnchor() {
     const s = this.specialActive;
@@ -760,7 +760,7 @@ export class Actor {
   canSuperJump() { return this.alive && !this.superJumpState && !this.specialActive && G.match?.playing(); }
 
   // Launch toward an ally (or a fixed point). Charge in place as a glowing squid, then arc through the sky.
-  // opts.instant: skip the ~0.75 s crouch charge and launch on the next frame; opts.home: an Ink Jet / Zipline jump
+  // opts.instant: skip the ~0.75 s crouch charge and launch on the next frame; opts.home: an Hover Pack / Zipline jump
   // back to its take-off beacon (the beacon itself marks the landing, so no separate landing marker)
   superJump(target, opts) {
     if (!this.canSuperJump()) return false;
@@ -787,7 +787,7 @@ export class Actor {
         s.from.copy(this.pos);
         if (isActor) {
           // land just short of the teammate (on their side facing us) instead of on top of them — or, while they're up
-          // on an Ink Jet / Zipline, at the point they took off from (where they'll jump back to)
+          // on an Hover Pack / Zipline, at the point they took off from (where they'll jump back to)
           const tp = tgt.jumpAnchor();
           s.to.copy(tp);
           const dx = this.pos.x - tp.x, dz = this.pos.z - tp.z, d = Math.hypot(dx, dz) || 1;

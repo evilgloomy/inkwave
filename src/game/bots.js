@@ -843,13 +843,13 @@ export class BotBrain {
         case 'blower': return dist < 14;
         case 'jetpack': return dist > 5 && dist < 22;
         case 'stamp': return dist < 9;
-        case 'booyah': return dist > 9 && dist < 26 && r < 0.03;
+        case 'cheerorb': return dist > 9 && dist < 26 && r < 0.03;
         case 'zipcaster': return dist < 16;
         case 'crab': return dist < 20;
       }
       return false;
     }
-    const turf = { storm: 1, strike: 1, booyah: 1, barrage: 1, sonar: 1, kraken: 1, crab: 1, zooka: 1, blower: 1, stamp: 1 };
+    const turf = { storm: 1, strike: 1, cheerorb: 1, barrage: 1, sonar: 1, kraken: 1, crab: 1, zooka: 1, blower: 1, stamp: 1 };
     if (!turf[id] || r > 0.012) return false;
     const st = G.paint.regionStats(a.pos.x, a.pos.y, a.pos.z, 6, a.team, _stats);
     return st.own < 0.55;
@@ -859,8 +859,8 @@ export class BotBrain {
   _specialCtl(dt, it, move, dist, vis) {
     const a = this.a, s = a.specialActive;
     // cheer on a teammate's charging Cheer Orb
-    if ((!s || s.id !== 'booyah') && Math.random() < dt * 1.3) {
-      for (const o of G.actors) { const os = o.specialActive; if (o !== a && o.team === a.team && os && os.id === 'booyah' && !os.thrown) { it.cheer = true; break; } }
+    if ((!s || s.id !== 'cheerorb') && Math.random() < dt * 1.3) {
+      for (const o of G.actors) { const os = o.specialActive; if (o !== a && o.team === a.team && os && os.id === 'cheerorb' && !os.thrown) { it.cheer = true; break; } }
     }
     // don't waste shots or bombs into a Mega Stamp's swing from the front (its guard deflects them)
     const ts = this.target && this.target.specialActive;
@@ -934,7 +934,7 @@ export class BotBrain {
         if (this.blowT > 1.4) this.blowT = 0;
         it.squid = false;
         break;
-      case 'booyah':
+      case 'cheerorb':
         it.squid = false;
         it.fire = s.charge >= 1 && Math.random() < dt * 3;
         break;
@@ -1221,7 +1221,7 @@ export class BotBrain {
     const id = SPECIALS[a.specialId]?.kind || a.specialId;
     if ((id === 'sonar' || id === 'bubbler' || id === 'wail' || id === 'zooka' || id === 'stamp' || id === 'crab') && !foes) return false;
     // thrown / aimed ones go where we look: only while facing the zone or standing on it (fights: _wantSpecial's aim)
-    const thrown = id === 'storm' || id === 'barrage' || id === 'booyah' || id === 'zooka' || id === 'wail' || id === 'blower';
+    const thrown = id === 'storm' || id === 'barrage' || id === 'cheerorb' || id === 'zooka' || id === 'wail' || id === 'blower';
     if (thrown && !fighting && dz > I.R * 0.7 && Math.abs(angleDiff(this.aimYaw, Math.atan2(c[0] - a.pos.x, c[2] - a.pos.z))) > 0.6) { this.zFace = 0.8; return false; }
     const go = Math.random() < (fighting ? 0.03 : W.state === 'push' ? 0.2 : 0.08);
     if (go && W.state === 'push') P.spNext[t] = G.time + 2.2 + Math.random() * 0.8;

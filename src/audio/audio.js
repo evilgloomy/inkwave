@@ -1039,7 +1039,7 @@ def('super_jump', {
 
 /* ---- Special weapons ----
  * Loop pitch conventions: tornado pitch ≈ intensity (1..2); blower_inflate pitch ≈ bubble size (1..2);
- * booyah_charge pitch = 1 + charge (1..2, rises an octave); crab_move / crab_roll pitch ≈ speed factor (≈0.5..1.6);
+ * cheerorb_charge pitch = 1 + charge (1..2, rises an octave); crab_move / crab_roll pitch ≈ speed factor (≈0.5..1.6);
  * wail_blast / jet_loop pitch ≈ 1 (small variations ok). */
 // struck metal: inharmonic free-bar partials + a contact click
 function clank(v, t, f, peak, d, p = 1, n = 4, to) {
@@ -1532,7 +1532,7 @@ def('stamp_throw', {
     v.tone({ f: 110 * p, f1: 70 * p, sw: 0.06, a: 0.002, d: 0.08, peak: 0.4 });
   },
 });
-def('booyah_charge', {
+def('cheerorb_charge', {
   gain: 0.25, max: 2, jitter: 0, reverb: 0.25, oneShot: 1.5,
   loop(v, p) {
     const T = v.t, notes = [48, 55, 60, 64, 67];
@@ -1561,7 +1561,7 @@ def('booyah_charge', {
     };
   },
 });
-def('booyah_cheer', {
+def('cheerorb_cheer', {
   gain: 0.27, max: 3, jitter: 0.04, reverb: 0.12, minGap: 0.06,
   build(v, p) {
     const T = v.t, D = 0.34, f0 = 330 * p;
@@ -1574,7 +1574,7 @@ def('booyah_cheer', {
     bell(v, T + 0.02, mtof(88) * p, 0.08, { d: 0.25 });
   },
 });
-def('booyah_throw', {
+def('cheerorb_throw', {
   gain: 0.55, max: 2, jitter: 0.03, reverb: 0.2,
   build(v, p) {
     const T = v.t;
@@ -1587,7 +1587,7 @@ def('booyah_throw', {
     [79, 84, 88].forEach((m, i) => bell(v, T + 0.04 + i * 0.05, mtof(m) * p, 0.08, { d: 0.35 }));
   },
 });
-def('booyah_blast', {
+def('cheerorb_blast', {
   gain: 0.4, max: 2, jitter: 0.02, reverb: 0.38,
   build(v, p) {
     const T = v.t;
@@ -2488,8 +2488,8 @@ export const SFX_GROUPS = {
   Specials: ['special_ending', 
     'special_end', 'shield_up', 'shield_hit', 'shield_pop', 'sonar_ping', 'sonar_mark', 'strike_launch', 'strike_whistle', 'strike_impact',
     'tornado', 'zooka_fire', 'wail_charge', 'wail_blast', 'kraken_on', 'kraken_jump', 'kraken_slam', 'blower_inflate', 'bubble_release',
-    'bubble_pop', 'bubble_blast', 'jet_loop', 'jet_fire', 'jet_end', 'stamp_swing', 'stamp_slam', 'stamp_throw', 'booyah_charge',
-    'booyah_cheer', 'booyah_throw', 'booyah_blast', 'zip_fire', 'zip_latch', 'zip_pull', 'crab_move', 'crab_gatling', 'crab_cannon',
+    'bubble_pop', 'bubble_blast', 'jet_loop', 'jet_fire', 'jet_end', 'stamp_swing', 'stamp_slam', 'stamp_throw', 'cheerorb_charge',
+    'cheerorb_cheer', 'cheerorb_throw', 'cheerorb_blast', 'zip_fire', 'zip_latch', 'zip_pull', 'crab_move', 'crab_gatling', 'crab_cannon',
     'crab_roll', 'crab_hit', 'crab_break',
   ],
   Match: ['ready', 'go_horn', 'countdown_tick', 'one_minute', 'final_count', 'times_up', 'judge_drumroll', 'judge_reveal', 'victory_fanfare', 'defeat_jingle', 'xp_tick', 'level_up'],

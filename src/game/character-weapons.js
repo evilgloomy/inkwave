@@ -1046,7 +1046,7 @@ function buildZooka() {
   };
 }
 
-/** Bubble Blower: chubby cream toy gun with a fan pod on its back; a flared team nozzle feeds a big wand ring
+/** Foam Globes: chubby cream toy gun with a fan pod on its back; a flared team nozzle feeds a big wand ring
  *  (Ø 0.28, a soaked team-ink cord inside a cream frame, drips hanging off it) held by four spokes. An upside-down
  *  soap bottle plugs in underneath: its rubber-sleeved neck is the left hand's foregrip. Muzzle = ring centre. */
 function buildBlower() {
@@ -1108,7 +1108,7 @@ function buildBlower() {
   };
 }
 
-/** Ink Jet hand cannon: fat cream pressure chamber (team ink windows on both flanks) between two dark intake pods,
+/** Hover Pack hand cannon: fat cream pressure chamber (team ink windows on both flanks) between two dark intake pods,
  *  cooling fins on top, a gunmetal barrel ending in a flared afterburner nozzle (dark petals, team ring). A corrugated
  *  rubber hose leaves the dark rear cap and curls down behind the grip to a quick coupler (`hoseAt` = rear port,
  *  `hoseEnd` = coupler tip, where a longer hose can continue). Horizontal foregrip under the barrel (blaster pose). */

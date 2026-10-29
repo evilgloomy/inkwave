@@ -31,7 +31,7 @@ G.net.setMe({ name, weapon, sub, special, style, ready, team })   // any subset;
 G.net.setSettings({ map, time, duration, bots, difficulty, mode })   // host only (Zone Control always runs 5:00 + overtime)
 G.net.canStart()                  // host: true when everyone present is ready (host counts as ready)
 G.net.start()                     // host only → state 'starting' for everyone, then 'match'
-G.net.emote(name)                 // 'booyah' | 'wave' | 'dance' | 'flex' — shown on your lobby character for everyone
+G.net.emote(name)                 // 'cheer' | 'wave' | 'dance' | 'flex' — shown on your lobby character for everyone
 G.net.on(event, fn) → unsubscribe
 //   'state'  { state }                 any state change
 //   'lobby'  { lobby }                 settings / players changed (fires after join / leave / setMe / setSettings)

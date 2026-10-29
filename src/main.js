@@ -8,7 +8,7 @@ import { refreshPadGlyphs } from './ui/ui-icons.js';
 import { padifyPrompt } from './ui/pad-prompts.js';
 import { TouchControls, shouldUseTouch, isTouchDevice } from './core/touch.js';
 import { mapTheme,
-  DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
+  DEFAULT_SETTINGS, QUALITY, TEAM_PALETTES, COLORBLIND_PALETTE, TEAM_NAMES, WEAPONS, WEAPON_ORDER, WEAPON_SUCCESSOR, legacyId, ZONES, SUB, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER,
   MAPS, mapPalettes, paletteForMap, DIFFICULTY, PLAYER, PROGRESSION, VERSION, MATCH, OFFLINE_MAPS, mapOfflineOk, mapNoBots, mapBossOk,
 } from './config.js';
 import { Level } from './world/level.js';
@@ -124,6 +124,7 @@ class Game {
     if (qOverride && QUALITY[qOverride]) this.settings.quality = qOverride;
     this.profile = loadJSON('inkwave.profile', DEFAULT_PROFILE);
     if (WEAPON_SUCCESSOR[this.profile.weapon]) this.profile.weapon = WEAPON_SUCCESSOR[this.profile.weapon];   // retired weapons
+    if (this.profile.special) this.profile.special = legacyId('special', this.profile.special);   // renamed ids (RENAMES.md)
     const app = document.getElementById('app');
     this.uiRoot = document.getElementById('ui-root');
     this.fadeEl = document.getElementById('fade');
@@ -539,7 +540,7 @@ class Game {
           self.profile.weapon = weapon;
         }
         if (sub !== undefined) self.profile.sub = SUBS[sub] ? sub : null;
-        if (special !== undefined) self.profile.special = SPECIALS[special] ? special : null;
+        if (special !== undefined) { special = special && legacyId('special', special); self.profile.special = SPECIALS[special] ? special : null; }
         saveJSON('inkwave.profile', self.profile);
         if (self.menus?.current === 'loadout' && weapon !== undefined) self.showcase.showLoadout(weapon, G.teamColors[0], self.profile.style);
         self._applyPracticeLoadout();   // in practice the new kit is in your hands straight away
@@ -1350,7 +1351,7 @@ class Game {
     if (m && m.controller && m.state === 'playing') m.controller.computeAim?.();
     // bomb arc preview
     const loc = m?.local;
-    const orbReady = !!(loc && loc.specialActive && loc.specialActive.id === 'booyah' && loc.specialActive.charge >= 1);
+    const orbReady = !!(loc && loc.specialActive && loc.specialActive.id === 'cheerorb' && loc.specialActive.charge >= 1);
     G.projectiles.updateArc(loc, !!(loc && loc.alive && (loc.weaponRunner.aimingSub || orbReady) && m.state === 'playing' && !m.paused));
     const tB = performance.now();
     // paint → atlas, shader uniforms
@@ -1634,7 +1635,7 @@ class Game {
       this.minimap.toCanvas(d.x, d.z, t); d.mx = t.x / this.minimap.w; d.my = t.y / this.minimap.h;
     }
     if (a.specialActive && m.state === 'playing' && a.alive) prompt = G.specials.prompt(a) || prompt;
-    else if (m.state === 'playing' && a.alive && m.actors.some((o) => o !== a && o.team === a.team && o.specialActive?.id === 'booyah' && !o.specialActive.thrown)) prompt = 'A teammate is charging a Cheer Orb — press C to cheer it on!';
+    else if (m.state === 'playing' && a.alive && m.actors.some((o) => o !== a && o.team === a.team && o.specialActive?.id === 'cheerorb' && !o.specialActive.thrown)) prompt = 'A teammate is charging a Cheer Orb — press C to cheer it on!';
     // Built once. The HUD wants [your team, theirs], and this used to get there by calling teamSummary() a second
     // time and reversing that — two filtered, mapped, allocated summaries of the same eight actors every frame just
     // to swap two entries.

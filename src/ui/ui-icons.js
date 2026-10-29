@@ -377,7 +377,7 @@ export const SPECIAL_ICONS = {
     <ellipse cx="22.5" cy="38.5" rx="3.3" ry="4.2" fill="${K}"/><ellipse cx="41.5" cy="38.5" rx="3.3" ry="4.2" fill="${K}"/>
     <circle cx="23.8" cy="36.6" r="1.3" fill="#fff"/><circle cx="42.8" cy="36.6" r="1.3" fill="#fff"/>
     <path d="M24 15 Q28 10 31 9" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>`),
-  // Bubble Blower: bubble wand (soapy ring on a handle) with bubbles floating off
+  // Foam Globes: bubble wand (soapy ring on a handle) with bubbles floating off
   blower: svg(`<g stroke-linecap="round"><path d="M13 47 L4.5 59.5" stroke="${K}" stroke-width="10"/><path d="M13 47 L4.5 59.5" stroke="${DK}" stroke-width="4.5"/></g>
     <circle cx="20" cy="36" r="12" fill="currentColor" fill-opacity=".3" stroke="${K}" stroke-width="9"/>
     <circle cx="20" cy="36" r="12" fill="none" stroke="${LT}" stroke-width="4"/>
@@ -386,7 +386,7 @@ export const SPECIAL_ICONS = {
     <g fill="none" stroke="currentColor" stroke-width="2"><circle cx="43" cy="21" r="9.2"/><circle cx="54" cy="43" r="4.6"/></g>
     <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.6"><path d="M36.5 16 Q38.5 12.5 42 12"/><path d="M50.5 40 Q51.5 38.5 53 38.2"/></g>
     <path d="M13 31 Q14.5 28 17.5 27.2" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
-  // Ink Jet: jetpack from behind — ink tank between two thrusters blasting ink flames
+  // Hover Pack: jetpack from behind — ink tank between two thrusters blasting ink flames
   jetpack: svg(`<g ${O}>
       <path d="M11 48 Q6 55 15 63 Q24 55 19 48 Z M45 48 Q40 55 49 63 Q58 55 53 48 Z" fill="currentColor"/>
     </g>
@@ -412,7 +412,7 @@ export const SPECIAL_ICONS = {
     <path d="M13 32 L28 32" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
     <circle cx="29.5" cy="7.5" r="2" fill="#fff"/>`),
   // Cheer Orb: a glowing orb with a "!" held up in two little hands, burst rays and sparkles
-  booyah: svg(`<g stroke-linecap="round">${[-150, -120, -90, -60, -30].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<path d="M${(32 + c * 22).toFixed(1)} ${(28 + sn * 22).toFixed(1)} L${(32 + c * 28.5).toFixed(1)} ${(28 + sn * 28.5).toFixed(1)}" stroke="${K}" stroke-width="6.5"/><path d="M${(32 + c * 22).toFixed(1)} ${(28 + sn * 22).toFixed(1)} L${(32 + c * 28.5).toFixed(1)} ${(28 + sn * 28.5).toFixed(1)}" stroke="currentColor" stroke-width="2.8"/>`; }).join('')}</g>
+  cheerorb: svg(`<g stroke-linecap="round">${[-150, -120, -90, -60, -30].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<path d="M${(32 + c * 22).toFixed(1)} ${(28 + sn * 22).toFixed(1)} L${(32 + c * 28.5).toFixed(1)} ${(28 + sn * 28.5).toFixed(1)}" stroke="${K}" stroke-width="6.5"/><path d="M${(32 + c * 22).toFixed(1)} ${(28 + sn * 22).toFixed(1)} L${(32 + c * 28.5).toFixed(1)} ${(28 + sn * 28.5).toFixed(1)}" stroke="currentColor" stroke-width="2.8"/>`; }).join('')}</g>
     <circle cx="32" cy="30" r="19.5" fill="currentColor" fill-opacity=".22"/>
     <g stroke-linecap="round"><path d="M6 63 L16.5 46 M58 63 L47.5 46" stroke="${K}" stroke-width="10"/><path d="M6 63 L16.5 46 M58 63 L47.5 46" stroke="${LT}" stroke-width="4.6"/></g>
     <g ${O}>
@@ -434,7 +434,7 @@ export const SPECIAL_ICONS = {
       <path d="M39 3 L42 -3 L45 3 Z" fill="${LT}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
       <path d="M39 21 L45 21" stroke="currentColor" stroke-width="2.6"/>
     </g>`),
-  // Crab Rig: crab tank head-on — armoured dome with a team stripe, raised claws, eye stalks, stubby legs
+  // Shell Walker: crab tank head-on — armoured dome with a team stripe, raised claws, eye stalks, stubby legs
   crab: svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 46 L9 51 L8 60 M23 49 L19 55 L19 61 M47 46 L55 51 L56 60 M41 49 L45 55 L45 61 M16 38 L9 30 M48 38 L55 30" stroke="${K}" stroke-width="7.5"/>
       <path d="M17 46 L9 51 L8 60 M23 49 L19 55 L19 61 M47 46 L55 51 L56 60 M41 49 L45 55 L45 61 M16 38 L9 30 M48 38 L55 30" stroke="${LT}" stroke-width="3.2"/>
       <path d="M26 27 L24.5 17 M38 27 L39.5 17" stroke="${K}" stroke-width="6"/><path d="M26 27 L24.5 17 M38 27 L39.5 17" stroke="${LT}" stroke-width="2.4"/></g>
@@ -518,7 +518,7 @@ export const GLYPHS = {
   plus: svg(`<path d="M32 12 L32 52 M12 32 L52 32" ${G} stroke-width="8.5"/>`),
   key: svg(`<circle cx="21" cy="32" r="13" fill="currentColor"/><circle cx="18" cy="32" r="4.5" fill="var(--k, #15121c)"/><path d="M33 32 L57 32 M48 32 L48 42 M56 32 L56 40" ${G} stroke-width="6"/>`),
   smile: svg(`<circle cx="32" cy="32" r="26" fill="currentColor"/><circle cx="23.5" cy="27" r="4" fill="var(--k, #15121c)"/><circle cx="40.5" cy="27" r="4" fill="var(--k, #15121c)"/><path d="M20 38 Q32 50 44 38" fill="none" stroke="var(--k, #15121c)" stroke-width="4.5" stroke-linecap="round"/>`),
-  booyah: svg(`<path d="M10 26 L28 22 L48 9 L48 55 L28 42 L10 38 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M18 40 L22 55 L30 55 L27 42" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M54 24 L60 20 M55 32 L62 32 M54 40 L60 44" ${G} stroke-width="4"/>`),
+  cheerorb: svg(`<path d="M10 26 L28 22 L48 9 L48 55 L28 42 L10 38 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M18 40 L22 55 L30 55 L27 42" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M54 24 L60 20 M55 32 L62 32 M54 40 L60 44" ${G} stroke-width="4"/>`),
   hand: svg(`<path d="M22 56 Q12 50 11 38 L10 30 Q10 26 13.5 26 Q17 26 17.5 30 L18 36 L18 13 Q18 9 21.5 9 Q25 9 25 13 L25 30 L25 8 Q25 4 28.5 4 Q32 4 32 8 L32 30 L32 11 Q32 7 35.5 7 Q39 7 39 11 L39 31 L39 17 Q39 13 42.5 13 Q46 13 46 17 L46 40 Q46 54 36 57 Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 8 Q57 12 58 20 M53 3 Q62 8 63 17" ${G} stroke-width="3.5" opacity=".8"/>`),
   note: svg(`<path d="M24 46 L24 12 L52 6 L52 40" ${G} stroke-width="6"/><ellipse cx="17" cy="47" rx="9" ry="7" fill="currentColor" transform="rotate(-18 17 47)"/><ellipse cx="45" cy="41" rx="9" ry="7" fill="currentColor" transform="rotate(-18 45 41)"/><path d="M24 21 L52 15" ${G} stroke-width="6"/>`),
   flex: svg(`<path d="M14 54 Q8 40 16 30 L24 20 Q22 14 26 10 Q32 6 37 10 L40 14 Q36 18 33 18 L30 24 Q38 22 46 26 Q56 32 54 44 Q52 54 40 56 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M30 36 Q38 32 46 38" fill="none" stroke="var(--k, #15121c)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>`),

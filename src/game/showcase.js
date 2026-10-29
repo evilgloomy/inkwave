@@ -72,7 +72,7 @@ const PLATE_H = 1.64;         // nameplate anchor above the feet (m): just over 
 const SWIM = { v: 10, acc: 26, brake: 13, lift: 0.1, gap: 0.07, leap: 2.3, T: 0.5, H: 0.62 };
 // lobby emotes → character dances (danceVar forces the variant; t0 starts mid-dance)
 const LOB_EMOTES = {
-  booyah: { dance: 'victory', v: 0, dur: 2.9, hop: 0.32 },
+  cheer: { dance: 'victory', v: 0, dur: 2.9, hop: 0.32 },
   wave: { dance: 'victory', v: 2, dur: 2.35, hop: 0 },
   dance: { dance: 'victory', v: 1, dur: 3.4, hop: 0 },
   flex: { dance: 'victory', v: 0, t0: 2.86, dur: 1.55, hop: 0.12, trig: 'hairflip' },

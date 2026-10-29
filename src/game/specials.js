@@ -382,7 +382,7 @@ export class SpecialSystem {
   remaining(a) {
     const s = a.specialActive;
     if (!s) return 0;
-    if (s.id === 'booyah') return s.thrown ? 0 : 1;   // held: stays full until thrown
+    if (s.id === 'cheerorb') return s.thrown ? 0 : 1;   // held: stays full until thrown
     if (s.id === 'blower') return Math.max(0, 1 - (s.count || 0) / s.def.max) * (s.dur ? Math.max(0, 1 - s.t / s.dur) : 1);
     if (s.id === 'crab') return Math.min(Math.max(0, 1 - s.t / s.dur), Math.max(0, s.hp / s.def.hp));
     if (s.dur) return Math.max(0, 1 - s.t / s.dur);
@@ -399,9 +399,9 @@ export class SpecialSystem {
       case 'wail': return 'Aim the speaker · click to set it down and blast';
       case 'kraken': return 'Undertow! LMB to pounce';
       case 'blower': return `Hold LMB to blow a bubble (${s.def.max - (s.count || 0)} left) · shoot bubbles to blast them`;
-      case 'jetpack': return 'Ink Jet! Fire with LMB';
+      case 'jetpack': return 'Hover Pack! Fire with LMB';
       case 'stamp': return 'LMB to stamp · jump + LMB to slam · RMB to throw';
-      case 'booyah': return s.charge >= 1 ? 'Charged! LMB to throw' : 'Charging… teammates press C to cheer!';
+      case 'cheerorb': return s.charge >= 1 ? 'Charged! LMB to throw' : 'Charging… teammates press C to cheer!';
       case 'zipcaster': return s.hang > 0 ? 'Clinging — SPACE to jump off' : 'RMB / E to zip to a wall';
       case 'crab': return s.roll ? 'Rolling (release SHIFT to stop)' : 'LMB gatling · RMB cannon · hold SHIFT to roll';
     }
@@ -510,13 +510,13 @@ export class SpecialSystem {
   cheer(a) {
     if (!a.alive || G.time - (a._cheerT || -9) < 0.4) return;
     a._cheerT = G.time;
-    if (hearable(a)) play('booyah_cheer', { pos: a.isLocal ? undefined : a.pos, volume: a.isLocal ? 0.7 : 0.5, pitch: 0.95 + Math.random() * 0.15 });
+    if (hearable(a)) play('cheerorb_cheer', { pos: a.isLocal ? undefined : a.pos, volume: a.isLocal ? 0.7 : 0.5, pitch: 0.95 + Math.random() * 0.15 });
     this.cheers.push({ a, t: 0 });
-    const d = SPECIALS.booyah;
+    const d = SPECIALS.cheerorb;
     let helped = false;
     for (const o of G.actors) {
       const s = o.specialActive;
-      if (o.team !== a.team || !o.alive || !s || s.id !== 'booyah' || s.thrown) continue;
+      if (o.team !== a.team || !o.alive || !s || s.id !== 'cheerorb' || s.thrown) continue;
       s.charge = Math.min(1, (s.charge || 0) + d.cheer);
       s.cheered = 0.35;
       helped = true;
@@ -609,7 +609,7 @@ export class SpecialSystem {
         c.globalAlpha = 1;
       } else if (w.kind === 'orb') {
         mm.toCanvas(w.pos.x, w.pos.z, tc);
-        const r = (w.phase === 'fuse' ? SPECIALS.booyah.radius * clamp(w.t / SPECIALS.booyah.fuse, 0.2, 1) : 1) * s;
+        const r = (w.phase === 'fuse' ? SPECIALS.cheerorb.radius * clamp(w.t / SPECIALS.cheerorb.fuse, 0.2, 1) : 1) * s;
         c.globalAlpha = 0.35; c.fillStyle = col; c.beginPath(); c.arc(tc.x, tc.y, r, 0, TAU); c.fill(); c.globalAlpha = 1;
         c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.stroke();
       }
@@ -653,7 +653,7 @@ export class SpecialSystem {
 }
 
 // ================================================================================================ world objects
-// Where an Ink Jet / Zipline user took off: they super jump back here when the special ends, so it's marked for
+// Where an Hover Pack / Zipline user took off: they super jump back here when the special ends, so it's marked for
 // everyone (both teams — the other side can camp it) until they land or are splatted. The beacon carries the special's
 // icon in the owner's colour; once they take off for home it wipes round to grey like a clock, reaching full grey the
 // instant they land — a countdown to time your attack by.
@@ -1018,7 +1018,7 @@ class Speaker {
   dispose() { this.sys.scene.remove(this.group, this.beam); this.beam.material.dispose(); this.loop?.stop?.(0.2); }
 }
 
-// Bubble Blower bubble: floats, walls off enemies, soaks up enemy fire; team fire sets it off
+// Foam Globes bubble: floats, walls off enemies, soaks up enemy fire; team fire sets it off
 class Bubble {
   constructor(sys, a) {
     const d = SPECIALS.blower;
@@ -1152,7 +1152,7 @@ class ThrownStamp {
   dispose() { this.sys.scene.remove(this.mesh); }
 }
 
-// Crab Rig mortar shell
+// Shell Walker mortar shell
 class Shell {
   constructor(sys, a, from, vel) {
     this.sys = sys; this.kind = 'shell'; this.owner = a; this.team = a.team;
@@ -1201,7 +1201,7 @@ class Orb {
     sys.scene.add(this.mesh, this.halo);
   }
   update(dt) {
-    const d = SPECIALS.booyah;
+    const d = SPECIALS.cheerorb;
     this.t += dt;
     const hu = this.halo.material.uniforms; hu.uTime.value = this.t;
     if (this.phase === 'fly') {
@@ -1223,7 +1223,7 @@ class Orb {
     return true;
   }
   _blast() {
-    const d = SPECIALS.booyah, c = this.pos;
+    const d = SPECIALS.cheerorb, c = this.pos;
     const g = groundBelow(c, 6);
     const base = (g || c).clone().setY((g || c).y + 0.3);
     paint(this.owner, base, d.radius * 0.72, this.team);
@@ -1233,10 +1233,10 @@ class Orb {
       if (gg) paint(this.owner, gg.setY(gg.y + 0.2), 1.3 + Math.random() * 0.7, this.team);
     }
     G.fx?.explosion(c, this.owner.color, d.radius);
-    play('booyah_blast', { pos: c, volume: 1 });
+    play('cheerorb_blast', { pos: c, volume: 1 });
     emit('shake', { pos: c.clone(), amount: 1.2 });
     emit('special:slam', { actor: this.owner, pos: c.clone(), radius: d.radius });
-    blast(this.owner, this.team, c, d.radius, d.damageMax, d.damageMin, 'booyah', d.killRadius);
+    blast(this.owner, this.team, c, d.radius, d.damageMax, d.damageMin, 'cheerorb', d.killRadius);
   }
   dispose() { this.sys.scene.remove(this.mesh, this.halo); this.mesh.material.dispose(); this.halo.material.dispose(); }
 }
@@ -1468,7 +1468,7 @@ const IMPL = {
     },
   },
 
-  // ---------------------------------------------------------------------------------------------- Bubble Blower
+  // ---------------------------------------------------------------------------------------------- Foam Globes
   blower: {
     start(a, s) { s.count = 0; s.cur = null; s.aimFace = true; s.noSquid = true; this._swapWeapon(a, 'sp_blower'); },
     weapon(a, s, dt, inp) {
@@ -1508,7 +1508,7 @@ const IMPL = {
     },
   },
 
-  // ---------------------------------------------------------------------------------------------- Ink Jet
+  // ---------------------------------------------------------------------------------------------- Hover Pack
   jetpack: {
     start(a, s) {
       Object.assign(s, { body: true, origin: a.pos.clone(), jumpBack: true, cd: 0.3, paintT: 0, fx: 0, boostCd: 0, boostT: 0, jumpWas: true });
@@ -1714,15 +1714,15 @@ const IMPL = {
   },
 
   // ---------------------------------------------------------------------------------------------- Cheer Orb
-  booyah: {
+  cheerorb: {
     start(a, s) {
       // `bomb` gives the throw-arc preview the orb's launch speed (the orb flies with the same gravity as bombs)
-      Object.assign(s, { charge: 0, fullT: 0, speed: s.def.moveSpeed, noSquid: true, aimFace: true, thrown: false, cheered: 0, bomb: { kind: 'booyah', throwSpeed: s.def.throwSpeed } });
+      Object.assign(s, { charge: 0, fullT: 0, speed: s.def.moveSpeed, noSquid: true, aimFace: true, thrown: false, cheered: 0, bomb: { kind: 'cheerorb', throwSpeed: s.def.throwSpeed } });
       a.character.subPropHidden = true;
       s.ball = new THREE.Mesh(this.sphereGeo, new THREE.MeshBasicMaterial({ color: a.color.clone().multiplyScalar(2) }));
       s.halo = new THREE.Mesh(this.sphereGeo, bubbleMat(a.color));
       this._add(s.ball, s.halo);
-      s.loop = hearable(a) ? loop('booyah_charge', { pos: a.isLocal ? undefined : a.pos, volume: a.isLocal ? 0.55 : 0.4 }) : null;
+      s.loop = hearable(a) ? loop('cheerorb_charge', { pos: a.isLocal ? undefined : a.pos, volume: a.isLocal ? 0.55 : 0.4 }) : null;
     },
     weapon(a, s, dt, inp) {
       const d = s.def;
@@ -1730,7 +1730,7 @@ const IMPL = {
       if (s.charge >= 1) {
         s.fullT += dt;
         if ((inp.firePressed && s.fullT > 0.05) || s.fullT > d.autoThrow) {
-          IMPL.booyah.throwIt.call(this, a, s);
+          IMPL.cheerorb.throwIt.call(this, a, s);
           return true;
         }
       }
@@ -1757,7 +1757,7 @@ const IMPL = {
       this._spawn(a, new Orb(this, a, from, vel), 'or', [...v3(from), ...v3(vel)]);
       s.raise = false;
       a.character.trigger('throw');
-      if (hearable(a)) play('booyah_throw', { pos: a.isLocal ? undefined : a.pos, volume: 0.9 });
+      if (hearable(a)) play('cheerorb_throw', { pos: a.isLocal ? undefined : a.pos, volume: 0.9 });
       this.end(a, 'throw');
     },
     end(a, s) {
@@ -1904,7 +1904,7 @@ const IMPL = {
     end(a, s) { this._remove(s.line, s.aura); s.line.material.dispose(); s.line.geometry.dispose(); s.aura?.material.dispose(); s.hang = 0; },
   },
 
-  // ---------------------------------------------------------------------------------------------- Crab Rig
+  // ---------------------------------------------------------------------------------------------- Shell Walker
   crab: {
     start(a, s) {
       const d = s.def;
@@ -2081,9 +2081,9 @@ const GHOST = {
       if (near(at, 40)) { G.fx?.explosion(_v2.copy(at).setY(at.y + 0.3), a.color, d[5]); play('stamp_slam', { pos: at, volume: 0.85 }); }
     },
   },
-  booyah: {
-    start(a, s) { IMPL.booyah.start.call(this, a, s); s.raise = true; },   // (arm up, the orb overhead)
-    tick(a, s, dt) { if (!s.netCharge) s.charge = Math.min(1, s.t / s.def.charge); IMPL.booyah.tick.call(this, a, s, dt); },
+  cheerorb: {
+    start(a, s) { IMPL.cheerorb.start.call(this, a, s); s.raise = true; },   // (arm up, the orb overhead)
+    tick(a, s, dt) { if (!s.netCharge) s.charge = Math.min(1, s.t / s.def.charge); IMPL.cheerorb.tick.call(this, a, s, dt); },
   },
   zipcaster: {
     tick: IMPL.zipcaster.tick,   // aura + tether (the zip itself is the owner's movement)
@@ -2125,14 +2125,14 @@ export function specialNetState(a) {
   const s = a.specialActive;
   if (!s || s.ghost || !s.def) return 0;
   if (s.kind === 'crab') return (s.roll ? 1 : 0) | (s.firing > 0 ? 2 : 0) | ((Math.round((((s.hull % TAU) + TAU) % TAU) / TAU * 255) & 255) << 2);
-  if (s.kind === 'booyah') return Math.round(clamp(s.charge || 0, 0, 1) * 63);
+  if (s.kind === 'cheerorb') return Math.round(clamp(s.charge || 0, 0, 1) * 63);
   return 0;
 }
 export function specialNetApply(a, v) {
   const s = a.specialActive;
   if (!s || !s.ghost) return;
   if (s.kind === 'crab') s.net = { roll: !!(v & 1), firing: !!(v & 2), hull: ((v >> 2) & 255) / 255 * TAU };
-  else if (s.kind === 'booyah') { s.netCharge = true; s.charge = (v & 63) / 63; }
+  else if (s.kind === 'cheerorb') { s.netCharge = true; s.charge = (v & 63) / 63; }
 }
 
 KIT_GHOSTS.sp = { ghost: (a, d) => G.specials?.netGhost(a, d), netHurt: (gid, dmg) => G.specials?.netHurtObj(gid, dmg) };

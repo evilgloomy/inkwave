@@ -8,7 +8,7 @@ FILES = {'hose': 'hydrant_hose', 'disc': 'zoomie_disc', 'pointer': 'pointer_burs
 # baked-in AI labels to paint out (fractions of the image box)
 MASKS = {'hose': [(0, .85, 1, .95)], 'disc': [(0, .03, 1, .12), (.05, .89, .3, .97)]}
 SUBN = {'sticky': 'Cling Charge', 'torpedo': 'Tide Torpedo', 'scan': 'Echo Orb', 'mine': 'Lurk Mine', 'beacon': 'Hop Beacon', 'curtain': 'Drip Curtain'}
-SPN = {'storm': 'Ink Tempest', 'wail': 'Howl Box', 'barrage': 'Bomb Barrage', 'booyah': 'Cheer Orb', 'kraken': 'Undertow', 'bubbler': 'Bubble Guard'}
+SPN = {'storm': 'Ink Tempest', 'wail': 'Howl Box', 'barrage': 'Bomb Barrage', 'cheerorb': 'Cheer Orb', 'kraken': 'Undertow', 'bubbler': 'Bubble Guard'}
 STATS = ['range', 'damage', 'rate', 'mobility', 'paint']
 def art(w):
     im = Image.open(f"{RAW}/weapon_{FILES[w['id']]}.jpg").convert('RGB')

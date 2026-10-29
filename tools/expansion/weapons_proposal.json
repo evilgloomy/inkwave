@@ -31,7 +31,7 @@
       "stats": { "range": 0.7, "damage": 0.55, "rate": 0.3, "mobility": 0.55, "paint": 0.65 },
       "numbers": { "minRange": 4, "range": 18, "fireInterval": 0.9, "arcApex": 4.5, "bounces": 1, "fuseAfterLand": 0.35, "splashRadius": 2.4, "damageCentre": 80, "damageEdge": 35, "inkPerShot": 9, "moveSpeedFiring": 4.0 },
       "ttk": "Never one-shots; 2 centre hits = 0.9 s",
-      "sub": "mine", "special": "booyah", "specialCost": 190,
+      "sub": "mine", "special": "cheerorb", "specialCost": 190,
       "counterplay": "4 m minimum range, slow fuse can be walked out of, telegraphed landing marker." },
     { "id": "mallet", "name": "Squeaky Mallet", "class": "Mallet", "kind": "mallet", "hero": "patch",
       "role": "Heavy melee bruiser with a ground slam. Different from Brine Cutlass (fast cuts) and Sponge Mitts (punch/leap): slow, area shockwave.",

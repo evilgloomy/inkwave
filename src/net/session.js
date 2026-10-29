@@ -5,7 +5,7 @@
 // sends one roster to everyone; every client builds the stage, reports ready, and the host says go — so intros start
 // together. In the match NetMatch (netmatch.js) does the replication.
 import { G, emit } from '../core/ctx.js';
-import { MAPS, WEAPONS, WEAPON_ORDER, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER, MATCH, ZONES, BOT_NAMES, TEAM_PALETTES, mapNoBots, mapBossOk, bossFallbackMap, noBotsStartBlock } from '../config.js';
+import { MAPS, WEAPONS, WEAPON_ORDER, SUBS, SUB_ORDER, SPECIALS, SPECIAL_ORDER, MATCH, ZONES, BOT_NAMES, TEAM_PALETTES, mapNoBots, mapBossOk, legacyId, bossFallbackMap, noBotsStartBlock } from '../config.js';
 import { randomStyle } from '../game/character-style.js';
 import { assignDistinctHeroes } from '../game/heroines.js';
 import { Transport } from './transport.js';
@@ -16,7 +16,7 @@ import { NetMatch } from './netmatch.js';
 const CODE_CHARS = 'BCEFGHJKLMNPQRTUVXYZ23456789';
 const TEAM = 4;
 // a loadout's sub / special: a known id, or null (= the weapon's own)
-const subOf = (id) => (SUBS[id] ? id : null), specialOf = (id) => (SPECIALS[id] ? id : null);
+const subOf = (id) => (SUBS[id] ? id : null), specialOf = (id) => { id = legacyId('special', id); return SPECIALS[id] ? id : null; };
 
 export class NetSession {
   constructor() {
@@ -372,7 +372,7 @@ export class NetSession {
         }
         break;
       case 'me': if (this.isHost) this._applyMe(from, d); break;
-      case 'emote': this._emit('emote', { id: from, name: d.n }); break;
+      case 'emote': this._emit('emote', { id: from, name: legacyId('emote', d.n) }); break;
       case 'start': if (from === this.hostId && this.state === 'lobby') this._begin(d); break;
       case 'ready': if (this.isHost && this._startCfg && d.id === this._startCfg.id) this._markReady(from); break;
       case 'go': if (from === this.hostId && this.state === 'starting') this._launch(); break;

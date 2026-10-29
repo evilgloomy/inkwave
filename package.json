@@ -2,7 +2,7 @@
   "name": "inkwave",
   "productName": "SHIBA SPLASH",
   "version": "1.1.0",
-  "description": "An original Splatoon-style 4v4 turf-war shooter for the browser, built on three.js.",
+  "description": "An original 4v4 paint turf-war shooter for the browser, built on three.js.",
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -33,7 +33,6 @@
     "three.js",
     "webgl",
     "shooter",
-    "splatoon",
     "turf-war",
     "browser-game"
   ],
