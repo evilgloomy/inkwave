@@ -30,7 +30,7 @@ import {
   padFamily, padName, FAMILY_NAME, FIXED,
 } from '../core/padmap.js';
 import { SKIN_OPTIONS } from '../world/skins.js';
-import { installRewards, treatsChip } from './rewards.js';   // Shiba expansion: REWARDS hub + reward toasts
+import { installRewards, treatsChip, profileFlair, rewardsDot } from './rewards.js';   // Shiba expansion: REWARDS hub + reward toasts
 import { isExpansionOutfit, outfitId } from '../game/heroines.js';
 import { Progress } from '../game/progress.js';
 import { OUTFIT_BY_ID, outfitSourceText } from '../game/cosmetics.js';
@@ -972,7 +972,7 @@ export class Menus {
         badge: h('span', { class: 'iw-btn__live' }, h('i'), 'LIVE') },
       { id: 'loadout', label: 'LOADOUT', icon: weaponIcon(W.kind || lo.weapon), cls: 'iw-btn--menu', accept: () => this._go('loadout') },
       { id: 'locker', label: 'LOCKER', icon: GLYPHS.hanger, cls: 'iw-btn--menu', accept: () => this._go('locker') },
-      { id: 'rewards', label: 'REWARDS', icon: GLYPHS.crown, cls: 'iw-btn--menu', accept: () => this._go('rewards'), badge: treatsChip() },
+      { id: 'rewards', label: 'REWARDS', icon: GLYPHS.crown, cls: 'iw-btn--menu', accept: () => this._go('rewards'), badge: h('span', { class: 'iw-rwbadge' + (rewardsDot() ? ' has-dot' : '') }, treatsChip()) },
       { id: 'settings', label: 'SETTINGS', icon: GLYPHS.gear, cls: 'iw-btn--menu', accept: () => this._go('settings') },
       { id: 'howto', label: 'HOW TO PLAY', icon: GLYPHS.question, cls: 'iw-btn--menu', accept: () => this._go('howto') },
       { id: 'credits', label: 'CREDITS', icon: GLYPHS.star, cls: 'iw-btn--menu', accept: () => this._go('credits') },
@@ -990,13 +990,16 @@ export class Menus {
     const tier = rankTier(prof.level);
     const rank = RANK_TIERS[tier];
     const nextRank = RANK_TIERS[tier + 1];
+    const flair = profileFlair();   // Shiba expansion: equipped title / badge frame (REWARDS · COLLECTION)
     const avatar = h('div', { class: 'iw-profile__avatar' }, h('span', { class: 'iw-profile__avblob', html: splatSVG({ seed: 17, cls: 'iw-fa', r: 62, arms: 8, drops: 0 }) }), h('span', { class: 'iw-profile__squid', html: SQUID }));
     this._portraitInto(avatar, { kind: 'head', size: 160 });
+    if (flair.frame) { avatar.classList.add('has-frame'); avatar.style.setProperty('--fa', flair.frame[0]); avatar.style.setProperty('--fb', flair.frame[1]); }
     this._preloadStages();
     const profile = this._panel('iw-profile iw-in iw-in--right',
       avatar,
       h('div', { class: 'iw-profile__info' },
         h('div', { class: 'iw-profile__name' }, prof.name),
+        flair.title ? h('div', { class: 'iw-profile__title' }, flair.title) : null,
         h('div', { class: `iw-profile__rank ${rank.cls}` }, h('i', { class: 'iw-profile__emblem', html: rankEmblem(tier) }), h('span', null, rank.name))),
       h('div', { class: 'iw-profile__xp' },
         h('span', { class: 'iw-lvl' }, h('small', null, 'LV'), String(prof.level)),
