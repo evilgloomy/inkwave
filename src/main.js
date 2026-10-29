@@ -36,6 +36,7 @@ import { Showcase } from './game/showcase.js';
 import { ZoneMarks } from './fx/zoneMarks.js';
 import { BOSS_MODE } from './boss/bossMode.js';
 import { installAchievements } from './game/achievements.js';   // Shiba expansion: achievements (progress.js save)
+import { installF2P } from './game/f2p.js';   // Shiba expansion: Treats, login calendars, challenges, Paw Pass, store (offline)
 
 const params = new URLSearchParams(location.search);
 // dev-only: ?devstage lets an online-only stage (config onlineOnly — Cargo Terminal) boot as the backdrop and be walked
@@ -50,6 +51,7 @@ function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); 
 // expansion hooks never break the match flow: a throwing listener is logged, not fatal
 const safeEmit = (name, payload) => { try { emit(name, payload); } catch (e) { console.warn('[expansion]', name, e); } };
 installAchievements();
+installF2P();
 const DEFAULT_PROFILE = { name: 'Player', level: 1, xp: 0, wins: 0, matches: 0, totalTurf: 0, weapon: 'shooter' };
 
 // Modules that may fall back to a stub when their file is missing. Written as literal import() calls on purpose: a
