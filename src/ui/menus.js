@@ -18,7 +18,7 @@ import {
   mapNoBots, mapBossOk, bossFallbackMap, noBotsStartBlock,
 } from '../config.js';
 import * as LOOK from '../game/character-style.js';
-import { G } from '../core/ctx.js';
+import { G, emit } from '../core/ctx.js';
 import {
   computeAwards, medalMarkup, awardBadge, awardIcon, rankEmblem, rankTier, RANK_TIERS, inkBurst, InkWipe, createPreview,
   sweepEdge, sweepClip, splatClip, splatCover, skinSwatch, irisSwatch, outfitIcon, tagArt, inkBand, dripsSVG, computeBossAwards,
@@ -30,12 +30,13 @@ import {
   padFamily, padName, FAMILY_NAME, FIXED,
 } from '../core/padmap.js';
 import { SKIN_OPTIONS } from '../world/skins.js';
+import { installRewards, treatsChip } from './rewards.js';   // Shiba expansion: REWARDS hub + reward toasts
 
-const SCREENS = ['loading', 'title', 'main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'results', 'online', 'lobby'];
+const SCREENS = ['loading', 'title', 'main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'results', 'online', 'lobby', 'rewards'];
 // Transitions that get the full-screen ink wipe (the rest use staggered pop-ins).
 const WIPES = new Set(['loading>title', 'title>main', 'results>main', 'pause>main', 'results>null', 'pause>title', 'online>lobby', 'lobby>online', 'lobby>main', 'results>lobby', 'pause>online']);
 // Pushes/pops between these get the light ink swipe (decorative — the swap itself is immediate).
-const LIGHT = new Set(['main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'online', 'lobby']);
+const LIGHT = new Set(['main', 'mode', 'loadout', 'setup', 'locker', 'settings', 'controller', 'howto', 'credits', 'pause', 'online', 'lobby', 'rewards']);
 // ?netmock=1 → an offline stand-in for G.net (src/net/mock.js) so the online screens work without the relay
 const NETMOCK = typeof location !== 'undefined' && new URLSearchParams(location.search).get('netmock') === '1';
 // room codes (the session generates them from this set: no O/0, I/1)
@@ -166,6 +167,7 @@ const MENU_DESC = {
   online: 'Private rooms for up to 8 friends — create one or join with a room code',
   loadout: 'Choose your weapon, sub and special — or practice with it',
   locker: 'Choose your heroine and her outfit',
+  rewards: 'Daily login, challenges, the Paw Pass, the Treats store and your badges',
   settings: 'Controls, video, audio and gameplay options',
   howto: 'The rules in 30 seconds, plus every control',
   credits: 'The heroines and code behind SHIBA SPLASH',
@@ -967,6 +969,7 @@ export class Menus {
         badge: h('span', { class: 'iw-btn__live' }, h('i'), 'LIVE') },
       { id: 'loadout', label: 'LOADOUT', icon: weaponIcon(W.kind || lo.weapon), cls: 'iw-btn--menu', accept: () => this._go('loadout') },
       { id: 'locker', label: 'LOCKER', icon: GLYPHS.hanger, cls: 'iw-btn--menu', accept: () => this._go('locker') },
+      { id: 'rewards', label: 'REWARDS', icon: GLYPHS.crown, cls: 'iw-btn--menu', accept: () => this._go('rewards'), badge: treatsChip() },
       { id: 'settings', label: 'SETTINGS', icon: GLYPHS.gear, cls: 'iw-btn--menu', accept: () => this._go('settings') },
       { id: 'howto', label: 'HOW TO PLAY', icon: GLYPHS.question, cls: 'iw-btn--menu', accept: () => this._go('howto') },
       { id: 'credits', label: 'CREDITS', icon: GLYPHS.star, cls: 'iw-btn--menu', accept: () => this._go('credits') },
@@ -3324,6 +3327,7 @@ export class Menus {
       emoteBtn.style.setProperty('--cd', '1');
       restartAnim(emoteBtn, 'is-cd');
       safeCall(() => net.emote(id));
+      safeCall(() => emit('player:emote', { name: id }));   // achievements (Say Hi!)
       this._sfx('ui_confirm', 0.05);
     };
     const openEmotes = () => {
@@ -4545,3 +4549,5 @@ export class Menus {
     };
   }
 }
+
+installRewards(Menus);

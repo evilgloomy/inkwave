@@ -35,6 +35,7 @@ import { Minimap } from './game/minimap.js';
 import { Showcase } from './game/showcase.js';
 import { ZoneMarks } from './fx/zoneMarks.js';
 import { BOSS_MODE } from './boss/bossMode.js';
+import { installAchievements } from './game/achievements.js';   // Shiba expansion: achievements (progress.js save)
 
 const params = new URLSearchParams(location.search);
 // dev-only: ?devstage lets an online-only stage (config onlineOnly — Cargo Terminal) boot as the backdrop and be walked
@@ -46,6 +47,9 @@ const REFRESH_RATES = [30, 48, 50, 60, 75, 90, 100, 120, 144, 165, 240]; // comm
 // ------------------------------------------------------------------------------------------ persistence
 function loadJSON(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v ? { ...def, ...v } : { ...def }; } catch { return { ...def }; } }
 function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } }
+// expansion hooks never break the match flow: a throwing listener is logged, not fatal
+const safeEmit = (name, payload) => { try { emit(name, payload); } catch (e) { console.warn('[expansion]', name, e); } };
+installAchievements();
 const DEFAULT_PROFILE = { name: 'Player', level: 1, xp: 0, wins: 0, matches: 0, totalTurf: 0, weapon: 'shooter' };
 
 // Modules that may fall back to a stub when their file is missing. Written as literal import() calls on purpose: a
@@ -532,7 +536,11 @@ class Game {
       },
       setProfileName: (n) => { self.profile.name = String(n || 'Player').slice(0, 16); saveJSON('inkwave.profile', self.profile); },
       // locker look ({ hair, skin, outfit, eyes, hat, brows, … } — indices into character-style.js tables)
-      setProfileStyle: (st) => { self.profile.style = { ...(st || {}) }; saveJSON('inkwave.profile', self.profile); },
+      setProfileStyle: (st) => {
+        const prev = self.profile.style || {};
+        self.profile.style = { ...(st || {}) }; saveJSON('inkwave.profile', self.profile);
+        if (prev.hero !== self.profile.style.hero || prev.heroOutfit !== self.profile.style.heroOutfit) emit('profile:style', { style: self.profile.style });
+      },
       getLoadout: () => ({ weapon: self.profile.weapon || 'shooter', sub: self._subFor(self.profile.weapon), special: self._specialFor(self.profile.weapon) }),
       setLoadout: ({ weapon, sub, special }) => {
         if (weapon !== undefined) {
@@ -1171,10 +1179,18 @@ class Game {
     const top = [...m.actors].sort((a1, a2) => (a2.stats.bossDmg || 0) - (a1.stats.bossDmg || 0)).slice(0, 4);
     this.showcase.showResults(0, won, G.teamColors[0], top.map((a) => ({ weapon: a.weaponId, style: a.character.style || { hair: a.slot % 4, skin: (a.slot * 3) % 4 }, name: a.name })));
     if (G.netm) data.online = true;
+    this._emitResults(won, local, data, 'boss');
     this.menus?.showResults(data);
     this.menus?.show('results');
     G.audio?.play(won ? 'victory_fanfare' : 'defeat_jingle');
     if (G.netm && G.net.isHost) this._netEndT = setTimeout(() => { G.netm?.sendEnd(); this.netMatchEnd(); }, 12000);
+  }
+
+  // Shiba expansion: one 'match:results' for achievements / challenges / the pass / match Treats (listeners may add
+  // data.treats / data.unlocks before the results screen is built — the emit is synchronous)
+  _emitResults(won, local, data, mode) {
+    safeEmit('match:results', { won, local, data, mode, stage: this.mapDef?.id, online: !!G.netm, dusk: this.time === 'dusk',
+      hero: this.profile.style?.hero || local?.character?.hero || null, profile: this.profile, practice: !!this.match?.practice });
   }
 
   async _judge() {
@@ -1227,6 +1243,7 @@ class Game {
     const team = m.actors.filter((a) => a.team === myTeam);
     this.showcase.showResults(myTeam, won, G.teamColors[myTeam], team.map((a) => ({ weapon: a.weaponId, style: a.character.style || { hair: a.slot % 4, skin: (a.slot * 3) % 4 }, name: a.name })));
     if (G.netm) data.online = true;   // the results screen builds its online variant (back-to-room countdown) from this
+    this._emitResults(won, local, data, zr ? 'zones' : 'turf');
     this.menus?.showResults(data);
     this.menus?.show('results');
     G.audio?.play(won ? 'victory_fanfare' : 'defeat_jingle');
@@ -1334,6 +1351,7 @@ class Game {
     if (!m || !m.paused) G.fx.update(dt, G.camera);
     if (!m || !m.paused) this.fxHooks?.update?.(dt);
     if (m && !m.paused && !m.attract) this._ageDeathMarks(dt);
+    if (m && !m.attract && !m.paused && m.state === 'playing' && (this._progT = (this._progT || 0) + dt) > 0.25) { this._progT = 0; safeEmit('progress:tick', { match: m, stage: this.mapDef?.id, dt: 0.25 }); }
     this.screenfx?.update?.(dt, this);
     // the TAB map (also while splatted, planning a Super Jump): lift the splatted desaturation + ink flood off the stage
     // so the ink and the pins read

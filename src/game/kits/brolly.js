@@ -204,6 +204,7 @@ function hitShield(s, at, dmg, color, from) {
   const o = hpOf(s);
   if (o.hp <= 0 || !(dmg > 0)) return;
   o.hp -= dmg; o.lastHit = G.time; STATS.blocked++; STATS.blockedDmg += dmg;
+  emit('brolly:block', { actor: s.owner, amount: Math.min(dmg, o.hp + dmg) });   // achievements (Rain Check)
   o.flash = Math.min(1, (o.flash || 0) + 0.3 + dmg / 140);
   o.shake = Math.min(1, (o.shake || 0) + 0.25 + dmg / 120);
   const nearCam = G.camera && G.camera.position.distanceToSquared(at) < 26 * 26;
