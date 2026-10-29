@@ -68,8 +68,8 @@ export function login28(month) {
 export function loginStatus() {
   const L = D().login, today = Progress.today(), month = Progress.thisMonth(), week = Progress.thisWeek();
   const day7 = (L.loop7 % 7) + 1;
-  const mDays = L.month.id === month ? L.month.days : 0;
-  const base = { day7, day28: Math.min(28, mDays + 1), monthDone: mDays >= 28, week, month };
+  const mDays = L.month.id === (month || Progress.shownMonth()) ? L.month.days : 0;
+  const base = { day7, day28: Math.min(28, mDays + 1), monthDone: mDays >= 28, week: week || Progress.shownWeek(), month: month || Progress.shownMonth() };
   if (!today) return { ...base, ok: false, why: 'clock' };
   if (L.lastClaimDay === today) return { ...base, ok: false, why: 'claimed' };
   const dl = Progress.day();
@@ -231,7 +231,7 @@ export const seasonDaysLeft = () => Math.max(0, Math.ceil((new Date(SEASON.end +
 export function storeRotation() {
   const day = Progress.today() || D().challenges.day || dayId(Progress.now()), week = Progress.thisWeek() || D().challenges.week || 'x';
   const r = seeded('s' + day), kinds = ['stickers', 'stickers', 'titles', 'frames'];
-  const daily = kinds.map((k, i) => { const pool = STORE_POOL[k]; let id = pool[Math.floor(r() * pool.length)]; for (let n = 0; n < 6 && i > 0 && id === kinds.slice(0, i).map(() => null)[0]; n++) id = pool[Math.floor(r() * pool.length)]; return { kind: k, id, price: PRICES[k] }; });
+  const daily = []; for (const k of kinds) { const pool = STORE_POOL[k]; let id = pool[Math.floor(r() * pool.length)]; for (let n = 0; n < 8 && daily.some((d) => d.kind === k && d.id === id); n++) id = pool[Math.floor(r() * pool.length)]; daily.push({ kind: k, id, price: PRICES[k] }); }
   // no duplicates within the four
   const seen = new Set(); for (const s of daily) { const pool = STORE_POOL[s.kind]; let n = 0; while (seen.has(s.kind + s.id) && n++ < 20) s.id = pool[Math.floor(r() * pool.length)]; seen.add(s.kind + s.id); }
   const rw = seeded('f' + week), outs = STORE_OUTFITS.slice(), feat = [];
@@ -239,7 +239,8 @@ export function storeRotation() {
   return { daily, featured: feat, day, week };
 }
 export function buy(slot) {
-  if (!slot || Progress.owns(slot.kind, slot.id)) return { ok: false, why: 'owned' };
+  if (!slot || !slot.kind || !slot.id || !(slot.price > 0)) return { ok: false, why: 'bad' };
+  if (Progress.owns(slot.kind, slot.id)) return { ok: false, why: 'owned' };
   if (Progress.treats < slot.price) return { ok: false, why: 'short' };
   if (!Progress.spend(slot.price, `store:${slot.kind}:${slot.id}`)) return { ok: false, why: 'short' };
   Progress.grant(slot.kind, slot.id); Progress.save(); emit('f2p:change', { what: 'buy' });

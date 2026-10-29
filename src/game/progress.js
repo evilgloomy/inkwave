@@ -87,6 +87,9 @@ class ProgressStore {
   today() { return this.touch() ? dayId(this.now()) : null; }
   thisWeek() { return this.touch() ? weekId(this.now()) : null; }
   thisMonth() { return this.touch() ? monthId(this.now()) : null; }
+  /** display-only ids from the latest trusted time (used to draw calendars while the clock is rewound) */
+  shownWeek() { return weekId(this.data.lastSeen || this.now()); }
+  shownMonth() { return monthId(this.data.lastSeen || this.now()); }
 
   // ---- wallet
   get treats() { return this.data.treats | 0; }
