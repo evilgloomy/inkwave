@@ -1,0 +1,5 @@
+eval -> start
+played -> {"turf":592,"w":"hose"}
+eval -> end
+earn -> {"treats":630,"day":{"date":"2026-10-29","matches":1,"wins":1,"firstWin":true,"bossClears":0,"playSec":208.25},"pass":{"season":1,"xp":400,"premium":false,"claimedFree":[],"claimedPremium":[]},"ch":[{"id":"d_class","p":0,"done":false,"claimed":false,"seen":[]},{"id":"d_zones","p":0,"done":false,"claimed":false,"seen":[]},{"id":"d_hero_cat","p":0,"done":false,"claimed":false,"seen":[]}]}
+shot /workspace/scratch/p2/build/dev_results_earn.png

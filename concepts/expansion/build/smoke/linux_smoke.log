@@ -1,0 +1,22 @@
+url app://inkwave/index.html?quality=low&autopilot | version Electron/44.4.5
+boot true title bootMs 43160
+f2p {"treats":0,"season":"Lantern Festival","tiers":"undefined/undefined","daily":["d_class","d_zones","d_hero_cat"],"store":["stickers:paper_fish@300","stickers:cocoa_cup@300","titles:bay_regular@600","frames:biscuit@1000"],"featured":["pip:1@2000","honey:1@2000"],"achievements":40}
+store-buy {"first":{"ok":true},"again":{"ok":false,"why":"owned"},"treats":700,"owned":true}
+clock-guard rewound->clock | restored->play
+tab daily rewards body=1 active=
+tab challenges rewards body=1 active=
+tab pass rewards body=1 active=
+tab store rewards body=1 active=
+tab collection rewards body=1 active=
+tab badges rewards body=1 active=
+weapon pointer true {"state":"playing","local":"pointer","turf":105,"bots":"pointer,fetch,blaster,brolly,shooter,brolly,roller,wand"}
+weapon hose true {"state":"playing","local":"hose","turf":233,"bots":"hose,twins,brolly,charger,wand,shooter,hose,blade"}
+weapon disc true {"state":"playing","local":"disc","turf":379,"bots":"disc,pointer,brolly,twins,disc,roller,blade,pointer"}
+weapon fetch true {"state":"playing","local":"fetch","turf":205,"bots":"fetch,mallet,wand,pointer,mallet,brush,blade,spinner"}
+weapon mallet true {"state":"playing","local":"mallet","turf":119,"bots":"mallet,disc,charger,roller,brush,shooter,twins,pointer"}
+weapon wand true {"state":"playing","local":"wand","turf":38,"bots":"wand,blaster,brolly,spinner,spinner,hose,fetch,mallet"}
+after-matches {"state":"finish","treats":800,"matchesToday":0,"achDone":2}
+console errors (ignoring known swiftshader portrait read-back): [] | ignored: 0
+LINUX SMOKE OK
+CDP_EXIT=0
+SMOKE_DONE
