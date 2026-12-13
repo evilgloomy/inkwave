@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from '../core/ctx.js';
 import { buildSignage } from './signage.js';
+import { buildShibaDressing } from './shiba-dress.js';
 
 const TAU = Math.PI * 2;
 const OUT = /* glsl */`
@@ -206,7 +207,7 @@ function frondMaterial(uTime) {
 }
 
 export class Decor {
-  constructor(scene, level) {
+  constructor(scene, level, stageId = null) {
     this.scene = scene; this.level = level;
     this.group = new THREE.Group();
     this.group.name = 'decor';
@@ -227,6 +228,7 @@ export class Decor {
     this._buildPalms();
     this._buildFlags();
     this.signage = buildSignage(this.group, level.layout);   // stage sign boards / neon (layout.signs)
+    try { const sid = stageId; this.shibaDressing = sid ? buildShibaDressing(this.group, level, sid) : null; } catch (e) { console.warn('[inkwave] shiba dressing', e); }
   }
 
   // ------------------------------------------------------------------ spawn pads

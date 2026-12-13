@@ -29,7 +29,7 @@ sh = Image.new('RGBA', (2400, 1620), S.CREAM); S.header(sh, 'SECTION 1 - CONCEPT
 S.shadowed(sh, S.fit(Image.open(K + '/keyart_1600x900.png'), 1440, 810), (40, 170)); S.label(sh, (40, 990), 'Key art 1600x900', 28)
 S.shadowed(sh, S.fit(Image.open(K + '/hero_banner_2048x683.png'), 860, 287), (1510, 170)); S.label(sh, (1510, 470), 'Hero banner 2048x683', 26)
 S.shadowed(sh, S.fit(Image.open(K + '/hero_banner_1920x1080.png'), 860, 484), (1510, 520)); S.label(sh, (1510, 1015), 'Hero banner 1920x1080 (store page)', 26)
-for i, (n, t) in enumerate([('shiba_bay', 'Shiba Bay (tidewater)'), ('shibaos_market', 'ShibaOS Market (crossmarket)'), ('lockgate', 'Lockgate canal')]):
+for i, (n, t) in enumerate([('shiba_bay', 'Shiba Bay (tidewater)'), ('shibaos_market', 'Shiba Market (crossmarket)'), ('lockgate', 'Lockgate canal')]):
     S.shadowed(sh, S.fit(Image.open(K + f'/stage_mood_{n}_1600x900.png'), 760, 428), (40 + i * 790, 1060)); S.label(sh, (40 + i * 790, 1500), t, 26)
 S.label(sh, (40, 1560), 'Mood paintings only: placeholder shop lettering in the paintings is AI filler and is not final signage.', 24, kind='rubik')
 sh.convert('RGB').save(R + '/sheet_1_concept_art.png')

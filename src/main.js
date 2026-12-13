@@ -422,7 +422,7 @@ class Game {
     this.grateMesh = new THREE.Mesh(gg, this.grateMat);
     this.grateMesh.receiveShadow = true; this.grateMesh.visible = gg.index.count > 0;
     scene.add(this.grateMesh);
-    this.decor = new Decor(scene, level);
+    this.decor = new Decor(scene, level, layoutId);
     G.nav = new NavGraph(level, G.physics);
     this.minimap = new Minimap(level, G.paint);
     if (G.env?.rebuildForArena) G.env.rebuildForArena(level.bounds, this._footprint(level));

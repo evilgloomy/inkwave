@@ -48,7 +48,7 @@
 - Honey: Trail Scout / Beach Lifeguard
 - Pip: Tiny Rockstar / Picnic Gingham
 
-Stage skins: "Lantern Festival Night" (Shiba Bay re-themed with paper lanterns, stalls, fireworks, indigo sky) and "Snow Day" (ShibaOS Market with snow, icicles, a shiba snowman, a cocoa cart; mid-grey slush floor so the paint reads).
+Stage skins: "Lantern Festival Night" (Shiba Bay re-themed with paper lanterns, stalls, fireworks, indigo sky) and "Snow Day" (Shiba Market with snow, icicles, a shiba snowman, a cocoa cart; mid-grey slush floor so the paint reads).
 
 **Section 4: badges.** 8 images, each with "five cute game achievement icons in one single horizontal row, evenly spaced ... chunky sticker-style emblem, thick dark-brown outlines, flat cel colours (Shiba orange, cream, sakura, teal, charcoal), white sticker border, no circles, no text, no coins". The motifs per icon are in `tools/expansion/achievements.json` (`icon`). `make_achievements.py` auto-crops the motifs and frames them in a category-coloured brand ring.
 

@@ -8,7 +8,7 @@ S.shadowed(c, S.fit(O('keyart/keyart_1600x900.png'), 1900, 1069), (40, 180)); S.
 S.shadowed(c, S.fit(O('keyart/hero_banner_2048x683.png'), 1180, 393), (1980, 180)); S.label(c, (1980, 585), '1  Hero banner', 26)
 for i, n in enumerate(['shiba_bay', 'shibaos_market', 'lockgate']):
     S.shadowed(c, S.fit(O(f'keyart/stage_mood_{n}_1600x900.png'), 1180, 200), (1980, 630 + i * 215))
-S.label(c, (1980, 1262), '1  Stage moods: Shiba Bay / ShibaOS Market / Lockgate', 26)
+S.label(c, (1980, 1262), '1  Stage moods: Shiba Bay / Shiba Market / Lockgate', 26)
 S.shadowed(c, S.fit(O('sheet_2_weapons.png'), 1560, int(1560 * 1220 / 2400)), (40, 1320)); S.label(c, (40, 2120), '2  Hydrant Hose, Zoomie Disc, Pointer Burst, Fetch Launcher, Squeaky Mallet, Suds Wand', 28)
 lu = O('skins/outfits_lineup_16.png'); S.shadowed(c, S.fit(lu, 1560, int(1560 * lu.height / lu.width)), (1640, 1320)); S.label(c, (1640, 1320 + int(1560 * lu.height / lu.width) + 12), '3  16 outfits (grey = team slot)', 28)
 S.shadowed(c, S.fit(O('skins/stageskin_festival_night_1600x900.png'), 760, 428), (1640, 2190)); S.shadowed(c, S.fit(O('skins/stageskin_snow_day_1600x900.png'), 760, 428), (2440, 2190))
