@@ -9,8 +9,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 SK = ROOT / 'assets' / 'skins'
 FONT = str(ROOT / 'assets' / 'fonts' / 'TitanOne-latin.woff2')
-BASE_NAMES = {'tidewater': 'Shiba Bay', 'crossmarket': 'ShibaOS Market', 'lockgate': 'Lockgate Canals', 'terraces': 'Terrace Heights',
-              'harbour': 'Harbour Steps', 'halyard': 'Halyard Marina', 'kelpline': 'Kelpline Terminal'}
+BASE_NAMES = {'tidewater': 'Shiba Bay', 'crossmarket': 'Shiba Market', 'lockgate': 'Pawlock Canals', 'terraces': 'Hillpaw Heights',
+              'harbour': 'Steppaw Harbour', 'halyard': 'Tailwind Marina', 'kelpline': 'Pawprint Pier',
+              'saltpan': 'Saltpaw Flats', 'rainline': 'Nightpaw Junction', 'cargo': 'Express Yard'}
 FLOORS = {'herringbone', 'terrazzo', 'setts', 'tramway', 'cobble', 'planks', 'asphalt', 'concrete', 'deck', 'flags'}
 
 LANTERN_LIGHT = {   # festival night: indigo sky, warm lamp pools; hemi + IBL fill kept high so floors stay mid-tone

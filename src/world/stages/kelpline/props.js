@@ -481,7 +481,7 @@ export function register(D, H) {
         B.cyl(NS('paint'), K.ink, 0.1, 1.6, TX, SY + 0.5, sz * 2.4, { seg: 8, rx: HP });
       }
       // the hanging box (full modelled container, see containerBody), along Z
-      containerBody(B, TX, SY - 2.6, 0, 40, K.rust, { logo: 'TIDEBANK', logoC: K.white, bottom: true });
+      containerBody(B, TX, SY - 2.6, 0, 40, K.rust, { logo: 'SHIBA', logoC: K.white, bottom: true });
       // ---- lighting: floods under the girders over the lanes, on the portal, festoon of deck lights
       for (let x = -18; x <= 18; x += 9) for (const sz of [-1, 1]) flood(B, x, YG - 0.2, sz * (GZ + 0.2), { rx: 0.15 * sz, glow: 1.8 });
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) flood(B, sx * (G - 0.9), YP - 0.2, sz * (LZ + 1.3), { rx: -0.5 * sz, ry: 0, glow: 1.6 });
@@ -1429,7 +1429,7 @@ export function register(D, H) {
       for (const sx of [-1, 1]) for (const tz of [4.4, 2.2, -2.2, -3.4]) tyre(B, sx * 1.0, 0.5, tz, 0.5, 0.3);
       pbox(B, 'paint', '#3a3f47', 1.2, 0.35, 12.4, 0, 1.2, -1.2);
       B.pop();
-      containerBody(B, 16.4, 1.35, -7.7, 40, '#3f8580', { bottom: true, logo: 'MARLIN', logoC: K.white });
+      containerBody(B, 16.4, 1.35, -7.7, 40, '#3f8580', { bottom: true, logo: 'EXPRESS', logoC: K.white });
     },
   };
 
@@ -1616,7 +1616,7 @@ export function register(D, H) {
         B.pop();
         const tn = 9, hwn = hullHW(tn, YD - 0.8, Bm, Lb);
         B.push(Bm / 2 + s * (hwn + 0.06), YD - 1.3, -tn, s * HP + (s > 0 ? 0.28 : -0.28) * 0 + (s > 0 ? 0 : 0));
-        letters(B, o.name ?? 'TIDEBANK', { h: 0.9, x: 0, y: 0, z: 0, c: K.white, flat: true, wt: 0.19, track: 0.14 });
+        letters(B, o.name ?? 'SHIBA', { h: 0.9, x: 0, y: 0, z: 0, c: K.white, flat: true, wt: 0.19, track: 0.14 });
         B.pop();
         for (let k = 0; k < 5; k++) { const hw2 = hullHW(1.6, -1.4 + k * 0.9, Bm, Lb); B.push(Bm / 2 + s * (hw2 + 0.03), -1.4 + k * 0.9, -1.6, s * HP); letters(B, String(12 + k), { h: 0.3, x: 0, y: 0, z: 0, c: K.white, flat: true, wt: 0.22 }); B.pop(); }
       }
@@ -1638,7 +1638,7 @@ export function register(D, H) {
       }
       // hull-side line name, big, on the quay side
       B.push(-0.03, 0, -(Lb + (L - Lb) * 0.38), -HP);
-      letters(B, o.line ?? 'TIDEBANK', { h: 3.2, x: 0, y: 0.4, z: 0, c: K.white, flat: true, wt: 0.2, track: 0.16 });
+      letters(B, o.line ?? 'SHIBA', { h: 3.2, x: 0, y: 0.4, z: 0, c: K.white, flat: true, wt: 0.2, track: 0.16 });
       B.pop();
       // ---- deck cargo: bays of 40' boxes behind the breakwater (lashing bridges between bays), stepped silhouette
       const pal = ['#a8583f', '#3d5f8c', '#3f8580', '#c99a3c', '#858c93', '#56794f', '#e4e2da', '#7d3f45', '#34435f', '#c47440', '#b9b3a7', '#5a6f86'];
@@ -1741,7 +1741,7 @@ const Q = P / 4;
 const LOCAL_PLACEMENTS = [
   // K7 at mid, idle between the two berths with its boom raised; the two ships alongside, bows pointing at mid
   { type: 'kelpline_crane', pos: [0, 0, 0], rotY: 0, mirror: false, boom: 80 },
-  { type: 'kelpline_ship', pos: [27.5, 0, -14], rotY: 0, mirror: false, name: 'TIDEBANK', line: 'TIDEBANK', hull: '#2e3f5c', boot: '#a3453a', seed: 11 },
+  { type: 'kelpline_ship', pos: [27.5, 0, -14], rotY: 0, mirror: false, name: 'SHIBA EXPRESS', line: 'SHIBA', hull: '#2e3f5c', boot: '#a3453a', seed: 11 },
   { type: 'kelpline_ship', pos: [-27.5, 0, 14], rotY: P, mirror: false, name: 'CORAL MAXIMA', line: 'CORAL MAX', hull: '#3c4650', boot: '#35598a', seed: 23 },
   // crane rails along both aprons (the gate-side one stops at the water slot; the mirror copies run the Bravo half)
   { type: 'kelpline_rail', pos: [21, 0, -41], rotY: -P / 2, length: 41, stop: true },

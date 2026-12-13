@@ -1,6 +1,6 @@
 {
  "stage": "lockgate",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA ROSE narrowboat livery, SHIBA & SONS ghost sign, SHIBA SPLASH \"PAINT THE TOWN\" brick advert, SHIBA CARRYING Co. wall.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA ROSE narrowboat livery, SHIBA & SONS ghost sign, SHIBA SPLASH \"PAINT THE TOWN\" brick advert, SHIBA CARRYING Co. wall. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "4": {
    "file": "murals/lockgate_mural_04_1392x228.png",
@@ -24,5 +24,46 @@
   }
  },
  "displayName": "Pawlock Canals",
- "blurb": "Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates."
+ "blurb": "Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates.",
+ "lighting": {
+  "day": {
+   "sunColor": "#f0e4d4",
+   "zenith": "#4a5f78",
+   "skyMid": "#7a90a4",
+   "horizon": "#d4c8b8",
+   "ground": "#6a6870",
+   "seaDeep": "#2a4050",
+   "seaShallow": "#3a5868",
+   "seaCrest": "#688898",
+   "foam": "#e8e0d8",
+   "cloudShade": "#9098a8"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#d8c8b8",
+  "trim": "#e8dcd0",
+  "roof": "#706860",
+  "metal": "#3a3838",
+  "wood": "#8a6848",
+  "foliage": "#4a6848",
+  "water": "#3a6070",
+  "accentA": "#c07050",
+  "accentB": "#6a90a0",
+  "lamp": "#ffc878",
+  "stone": "#c0b4a4",
+  "glass": "#2a3038"
+ }
 }

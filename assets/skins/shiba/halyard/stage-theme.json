@@ -1,6 +1,6 @@
 {
  "stage": "halyard",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH FERRIES livery on the car ferry, paw splat on the car deck, banner + strips.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH FERRIES livery on the car ferry, paw splat on the car deck, banner + strips. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "5": {
    "file": "murals/halyard_mural_05_1248x240.png",
@@ -20,5 +20,47 @@
   }
  },
  "displayName": "Tailwind Marina",
- "blurb": "Floating docks, a tug on blocks and a car ferry moored across the middle. Mind the water."
+ "blurb": "Floating docks, a tug on blocks and a car ferry moored across the middle. Mind the water.",
+ "lighting": {
+  "day": {
+   "sunColor": "#ffc878",
+   "zenith": "#4a6a98",
+   "skyMid": "#8aa8c0",
+   "horizon": "#f0d0a8",
+   "ground": "#7a8490",
+   "seaDeep": "#2a4a60",
+   "seaShallow": "#4a7890",
+   "seaCrest": "#88b8c8",
+   "foam": "#f4ebe0",
+   "cloudShade": "#a8b0c0",
+   "cloudLit": "#f0d8b8"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#efe6d6",
+  "trim": "#f6f0e4",
+  "roof": "#a87850",
+  "metal": "#4a4540",
+  "wood": "#b08860",
+  "foliage": "#68885a",
+  "water": "#5a98a8",
+  "accentA": "#e9b7c0",
+  "accentB": "#7fb9c4",
+  "lamp": "#ffd0a0",
+  "stone": "#e0d4be",
+  "glass": "#3e4b52"
+ }
 }

@@ -1,6 +1,6 @@
 {
  "stage": "saltpan",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH SALT CO. sheds, SHIBA SALT WORKS brine-pump ring with a paw compass, banner + strips.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH SALT CO. sheds, SHIBA SALT WORKS brine-pump ring with a paw compass, banner + strips. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "4": {
    "file": "murals/saltpan_mural_04_1100x424.png",
@@ -19,5 +19,46 @@
   }
  },
  "displayName": "Saltpaw Flats",
- "blurb": "An open salt works: sunken pans and boardwalks round a wind pump, with the shed roof and salt heap as high ground."
+ "blurb": "An open salt works: sunken pans and boardwalks round a wind pump, with the shed roof and salt heap as high ground.",
+ "lighting": {
+  "day": {
+   "sunColor": "#fff6e0",
+   "zenith": "#6a9abb",
+   "skyMid": "#a0c4d8",
+   "horizon": "#f2e8d0",
+   "ground": "#c4b898",
+   "seaDeep": "#4a7a88",
+   "seaShallow": "#6a9aaa",
+   "seaCrest": "#a0c8d0",
+   "foam": "#fff8f0",
+   "cloudShade": "#c8d0d8"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#f0e8d8",
+  "trim": "#f8f4ec",
+  "roof": "#c4a070",
+  "metal": "#6a6860",
+  "wood": "#b89870",
+  "foliage": "#7a9a60",
+  "water": "#70a8b0",
+  "accentA": "#d9853b",
+  "accentB": "#a0c8d0",
+  "lamp": "#fff0c8",
+  "stone": "#e8dcc8",
+  "glass": "#5a6870"
+ }
 }

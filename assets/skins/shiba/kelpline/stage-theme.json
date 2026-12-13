@@ -1,6 +1,6 @@
 {
  "stage": "kelpline",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA LINES / SHIBA EXPRESS container logos, team paw emblems on the terminal, SHIBA SPLASH banner + strips.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA LINES / SHIBA EXPRESS container logos, team paw emblems on the terminal, SHIBA SPLASH banner + strips. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "9": {
    "file": "murals/kelpline_mural_09_600x150.png",
@@ -26,5 +26,46 @@
   }
  },
  "displayName": "Pawprint Pier",
- "blurb": "A Shiba Express container pier at shift change: a gantry crane straddles the berth between two moored ships. Mind the water."
+ "blurb": "A Shiba Express container pier at shift change: a gantry crane straddles the berth between two moored ships. Mind the water.",
+ "lighting": {
+  "day": {
+   "sunColor": "#e8f0f4",
+   "zenith": "#3a5f78",
+   "skyMid": "#6f93a8",
+   "horizon": "#c9d6dc",
+   "ground": "#5e6f78",
+   "seaDeep": "#1e3f52",
+   "seaShallow": "#3a6a78",
+   "seaCrest": "#6aa0b0",
+   "foam": "#e8eef0",
+   "cloudShade": "#8fa0ac"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#d8dce0",
+  "trim": "#e8ecf0",
+  "roof": "#6a7078",
+  "metal": "#3a4048",
+  "wood": "#8a7060",
+  "foliage": "#5a7858",
+  "water": "#4a8090",
+  "accentA": "#d9853b",
+  "accentB": "#7fb9c4",
+  "lamp": "#ffd9a0",
+  "stone": "#c8c4bc",
+  "glass": "#2a3840"
+ }
 }

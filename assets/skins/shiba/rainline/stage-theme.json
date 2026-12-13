@@ -1,6 +1,6 @@
 {
  "stage": "rainline",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Neon SHIBA SPLASH hologram, neon paw sign, banner + strips, paw-splat helipad.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Neon SHIBA SPLASH hologram, neon paw sign, banner + strips, paw-splat helipad. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "4": {
    "file": "murals/rainline_mural_04_512x568.png",
@@ -13,5 +13,47 @@
   "neon_star": "signs/neon_star_shiba.png"
  },
  "displayName": "Nightpaw Junction",
- "blurb": "A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley."
+ "blurb": "A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley.",
+ "lighting": {
+  "day": {
+   "sunColor": "#c8c8f0",
+   "zenith": "#141828",
+   "skyMid": "#242848",
+   "horizon": "#3a3058",
+   "ground": "#181820",
+   "seaDeep": "#0a1020",
+   "seaShallow": "#182838",
+   "seaCrest": "#485878",
+   "foam": "#d0d0e0",
+   "cloudShade": "#1c2038",
+   "cloudLit": "#484868"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#2a2840",
+  "trim": "#3a3858",
+  "roof": "#1a1830",
+  "metal": "#606878",
+  "wood": "#4a3840",
+  "foliage": "#2a4838",
+  "water": "#182838",
+  "accentA": "#e9b7c0",
+  "accentB": "#7fb9c4",
+  "lamp": "#a0e0ff",
+  "stone": "#303040",
+  "glass": "#101828"
+ }
 }

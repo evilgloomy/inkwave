@@ -235,9 +235,9 @@ export function drawMurals(g, R, kit) {
     g.save(); g.translate(145, 0);
     g.font = `${kit.fontB ? '' : ''}900 92px Rubik, "Arial Black", sans-serif`; g.fillStyle = cream; g.textBaseline = 'alphabetic';
     if ('letterSpacing' in g) g.letterSpacing = '6px';
-    g.fillText('MARLIN', 0, 96);
+    g.fillText('SHIBA', 0, 96);
     g.font = '800 34px Rubik, "Arial Black", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '14px';
-    g.fillText('LINES', 6, 138);
+    g.fillText('EXPRESS', 6, 138);
     g.restore();
   });
   logo(10, 1190, 580, 600, 150, [2.3, 7.6, 0.55, 1.9], (g, w, h) => {
@@ -247,7 +247,7 @@ export function drawMurals(g, R, kit) {
     g.beginPath(); for (let i = 0; i <= 30; i++) { const x = 20 + i * 4, y = 122 + Math.sin(i / 30 * PI * 2 + 0.6) * 16; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     g.save(); g.translate(160, 118); g.transform(1, 0, -0.18, 1, 0, 0);
     g.font = '900 96px Rubik, "Arial Black", sans-serif'; g.fillStyle = cream; if ('letterSpacing' in g) g.letterSpacing = '4px';
-    g.fillText('TIDEBANK', 0, 0);
+    g.fillText('EXPRESS', 0, 0);
     g.restore();
   });
   // ---------------------------------------------------------------- 11: the Landing (single slab, drawn once)

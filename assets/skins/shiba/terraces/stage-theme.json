@@ -1,6 +1,6 @@
 {
  "stage": "terraces",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Paw compass rose, PIAZZETTA SHIBA majolica frieze, Shiba limonata poster, pebble shiba-sun mosaic.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). Paw compass rose, PIAZZETTA SHIBA majolica frieze, Shiba limonata poster, pebble shiba-sun mosaic. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "4": {
    "file": "murals/terraces_mural_04_410x410.png",
@@ -24,5 +24,48 @@
   }
  },
  "displayName": "Hillpaw Heights",
- "blurb": "A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta."
+ "blurb": "A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta.",
+ "lighting": {
+  "day": {
+   "sunColor": "#ffe8c0",
+   "zenith": "#4a80b0",
+   "skyMid": "#88b4d0",
+   "horizon": "#f0e0c8",
+   "ground": "#b8a888",
+   "seaDeep": "#2a6080",
+   "seaShallow": "#4a90a8",
+   "seaCrest": "#80c0d0",
+   "foam": "#fff4e8",
+   "cloudShade": "#b0b8c8",
+   "cloudLit": "#ffe8c8"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#f4eee4",
+  "trim": "#faf6f0",
+  "roof": "#c89060",
+  "metal": "#5a5048",
+  "wood": "#b08058",
+  "foliage": "#6a9a58",
+  "water": "#5aa0b0",
+  "accentA": "#e9b7c0",
+  "accentB": "#88c0a0",
+  "lamp": "#ffe0a8",
+  "stone": "#ebe0d0",
+  "glass": "#4a5860",
+  "blossom": "#e2bfc2"
+ }
 }

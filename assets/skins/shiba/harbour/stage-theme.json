@@ -1,6 +1,6 @@
 {
  "stage": "harbour",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH TEA HOUSE shop fascia, banner + strips, SHIBA SPLASH tram/minibus liveries, shiba-head neon and posters.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA SPLASH TEA HOUSE shop fascia, banner + strips, SHIBA SPLASH tram/minibus liveries, shiba-head neon and posters. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "5": {
    "file": "murals/harbour_mural_05_1248x308.png",
@@ -19,5 +19,46 @@
   "f_goodluck": "signs/f_goodluck_shiba.png"
  },
  "displayName": "Steppaw Harbour",
- "blurb": "Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle."
+ "blurb": "Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle.",
+ "lighting": {
+  "day": {
+   "sunColor": "#fff2d8",
+   "zenith": "#3a6a98",
+   "skyMid": "#78a0c0",
+   "horizon": "#d8d0c0",
+   "ground": "#687888",
+   "seaDeep": "#1e4860",
+   "seaShallow": "#3a7088",
+   "seaCrest": "#70a8b8",
+   "foam": "#eef0ec",
+   "cloudShade": "#98a4b0"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#ece4d6",
+  "trim": "#f4eee4",
+  "roof": "#8a6a50",
+  "metal": "#3a3a40",
+  "wood": "#a07850",
+  "foliage": "#5a7850",
+  "water": "#4a88a0",
+  "accentA": "#d9853b",
+  "accentB": "#e9b7c0",
+  "lamp": "#ffd8a0",
+  "stone": "#d8d0c4",
+  "glass": "#2e3a44"
+ }
 }

@@ -1,6 +1,6 @@
 {
  "stage": "cargo",
- "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA LINES / SHIBA EXPRESS container logos, team paw emblems, banner + strips.",
+ "_notes": "SHIBA SPLASH branding pass 2026-10-27 (tools/branding). SHIBA LINES / SHIBA EXPRESS container logos, team paw emblems, banner + strips. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "murals": {
   "9": {
    "file": "murals/cargo_mural_09_600x150.png",
@@ -26,5 +26,46 @@
   }
  },
  "displayName": "Express Yard",
- "blurb": "A Shiba Express container yard at shift change: a gantry crane straddles the pier between two moored box ships."
+ "blurb": "A Shiba Express container yard at shift change: a gantry crane straddles the pier between two moored box ships.",
+ "lighting": {
+  "day": {
+   "sunColor": "#e0e4e8",
+   "zenith": "#4a5c6c",
+   "skyMid": "#7890a0",
+   "horizon": "#c0c8d0",
+   "ground": "#5a646c",
+   "seaDeep": "#243848",
+   "seaShallow": "#3a5868",
+   "seaCrest": "#688898",
+   "foam": "#e4e8ec",
+   "cloudShade": "#889098"
+  },
+  "sunset": {
+   "sunColor": "#ffac4c",
+   "zenith": "#2c3460",
+   "skyMid": "#5c5683",
+   "horizon": "#d4a68f",
+   "ground": "#4f5272",
+   "seaDeep": "#26324f",
+   "seaShallow": "#3d6478",
+   "seaCrest": "#7b93b5",
+   "foam": "#eee2d8",
+   "cloudLit": "#e2c9ba",
+   "cloudShade": "#635d80"
+  }
+ },
+ "scenery": {
+  "walls": "#d0d4d8",
+  "trim": "#e0e4e8",
+  "roof": "#5a6068",
+  "metal": "#2e343c",
+  "wood": "#7a6858",
+  "foliage": "#4a6848",
+  "water": "#3a6878",
+  "accentA": "#d9853b",
+  "accentB": "#7fb9c4",
+  "lamp": "#ffe0a0",
+  "stone": "#b8b8b8",
+  "glass": "#2a343c"
+ }
 }

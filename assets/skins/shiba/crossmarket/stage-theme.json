@@ -202,7 +202,7 @@
    "h": 96
   }
  },
- "_notes": "lighting.day overrides the golden preset this stage uses for its day slot (config.js MAPS theme: golden); the schema only names day/sunset.",
+ "_notes": "lighting.day overrides the golden preset this stage uses for its day slot (config.js MAPS theme: golden); the schema only names day/sunset. SHIBA SPLASH identity pass 2026-12-13: per-map lighting/scenery + renamed player-facing title.",
  "_paths": "file paths are relative to this folder (assets/skins/shiba/<stage>/)",
  "bannerFaces": [
   {
