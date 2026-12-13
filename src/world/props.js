@@ -697,7 +697,7 @@ function drawStreetPrint(x) {
     txt(x, 'SUMMER MUSIC & INK', w / 2, 150, 13, FT, I.navy, null, 0, w - 30);
     txt(x, 'JULY 12–14', w / 2, 276, 30, FD, I.cream, null, 0, w - 30);
     txt(x, 'LOW TIDE RIOT · DJ KELPY · THE BARNACLES', w / 2, 318, 10, FT, '#e9f6f3', null, 0, w - 24);
-    txt(x, 'TIDEWATER PLAZA', w / 2, 344, 14, FT, I.mustard, null, 0, w - 30);
+    txt(x, 'SHIBA BAY', w / 2, 344, 14, FT, I.mustard, null, 0, w - 30);
     paperBG(x, 0, 0, 'rgba(0,0,0,0)', 1); vignette(x, w, h, 0.2);
   });
   region(x, 'pst4', (x, w, h) => { // SURF SCHOOL
@@ -828,7 +828,7 @@ function drawStreetPrint(x) {
     txt(x, 'SHIBA SPLASH', 336, 88, 50, FD, I.navy, null, 0, 300);
     txt(x, 'PAINT THE TOWN · SEASON 3', 336, 140, 26, FD, I.coral, null, 0, 300);
     txt(x, 'NEW STAGES · NEW GEAR · SAME GOOD DOGS', 336, 180, 13, FT, I.navy, null, 0, 300);
-    x.fillStyle = I.teal; x.fillRect(0, h - 26, w, 26); txt(x, 'KELPLINE TERMINAL NOW OPEN', w / 2, h - 13, 12, FT, I.cream, null, 0, w - 40);
+    x.fillStyle = I.teal; x.fillRect(0, h - 26, w, 26); txt(x, 'PAWPRINT PIER NOW OPEN', w / 2, h - 13, 12, FT, I.cream, null, 0, w - 40);
     vignette(x, w, h, 0.14);
   });
   region(x, 'ferry', (x, w, h) => { // ferry timetable

@@ -658,7 +658,7 @@ export function register(D, H) {
         B.push(sx * (F + 0.01), 3.72, 0, sx * HP);
         B.add('gloss', tpl('plate', () => latheGeo([[0, 0.04], [0.3, 0.04], [0.32, 0.02], [0.32, 0], [0, 0]], 20)), K.black, 0, 0, 0, { rx: HP, sx: 1.5, sz: 0.85, s: 1 });
         letters(B, 'BRIDGE 2', { h: 0.1, x: 0, y: 0.02, z: 0.045, c: K.white, flat: true, wt: 0.2 });
-        letters(B, 'LOCKGATE', { h: 0.065, x: 0, y: -0.14, z: 0.045, c: K.white, flat: true, wt: 0.22, track: 0.2 });
+        letters(B, 'PAWLOCK', { h: 0.065, x: 0, y: -0.14, z: 0.045, c: K.white, flat: true, wt: 0.22, track: 0.2 });
         B.pop();
       }
       // saddleback copings on the four parapet runs (collide), end piers with lamps
@@ -831,8 +831,8 @@ export function register(D, H) {
         const cxs = sx * 7.35;
         B.box('paint', K.green, 10.4, 1.55, 0.03, cxs, 14.85, 0.015, { r: 0.01 });
         pbox(B, NS('paint'), K.cream, 10.1, 0.05, 0.005, cxs, 15.5, 0.032); pbox(B, NS('paint'), K.cream, 10.1, 0.05, 0.005, cxs, 14.2, 0.032);
-        letters(B, sx < 0 ? 'LOCKGATE' : 'WHARF', { h: 0.95, x: cxs + 0.05, y: 14.33, z: 0.031, c: K.blackLt, flat: true, wt: 0.21, track: 0.16 });
-        letters(B, sx < 0 ? 'LOCKGATE' : 'WHARF', { h: 0.95, x: cxs, y: 14.38, z: 0.034, c: K.cream, flat: true, wt: 0.21, track: 0.16 });
+        letters(B, sx < 0 ? 'PAWLOCK' : 'WHARF', { h: 0.95, x: cxs + 0.05, y: 14.33, z: 0.031, c: K.blackLt, flat: true, wt: 0.21, track: 0.16 });
+        letters(B, sx < 0 ? 'PAWLOCK' : 'WHARF', { h: 0.95, x: cxs, y: 14.38, z: 0.034, c: K.cream, flat: true, wt: 0.21, track: 0.16 });
       }
       for (const sx of [-1, 1]) {
         B.box('paint', K.green, 11.2, 0.62, 0.03, sx * 19.5, 7.28, 0.015, { r: 0.01 });
@@ -1134,7 +1134,7 @@ export function register(D, H) {
       });
       // name board on the canal-side parapet (level parapet face at z = Dd/2 + 0.3 → board just proud of it)
       B.push(0, 2.83, Dd / 2 + 0.01);
-      boardSign(B, 'LOCKGATE CANAL CO', 0, 0, { h: 0.2, board: K.green, c: K.cream, border: K.cream, bd: 0.03, w: 5.6 });
+      boardSign(B, 'PAWLOCK CANAL CO', 0, 0, { h: 0.2, board: K.green, c: K.cream, border: K.cream, bd: 0.03, w: 5.6 });
       B.pop();
       onFace(B, W, Dd, 1, () => {
         plankDoor(B, -1.2, 0.32, 0.95, 2.0, K.green, { frame: K.sash, fan: true });

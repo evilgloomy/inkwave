@@ -377,7 +377,7 @@ function drawCabinSide(g, r) {
   liveryBand(g, 0, r.m[0], 0);
   // HALYARD wordmark in the navy skirt, flanked by the roundel
   g.save(); g.scale(1, -1);                                          // text wants y down
-  stencil(g, 'HALYARD', r.m[0] / 2, -0.31, 0.34, K.white, { family: '"Titan One"', weight: 400, spacing: 0.12 });
+  stencil(g, 'TAILWIND', r.m[0] / 2, -0.31, 0.34, K.white, { family: '"Titan One"', weight: 400, spacing: 0.12 });
   g.restore();
   for (const x of [r.m[0] / 2 - 2.35, r.m[0] / 2 + 2.35]) { g.save(); g.translate(x, 0.34); g.scale(1, -1); roundel(g, 0.25); g.restore(); }
   g.restore();
@@ -391,7 +391,7 @@ function drawCabinEnd(g, r) {
   // big roundel + wordmark in the 3.8 m left of the sun-deck stair
   g.save(); g.translate(1.9, 1.62); g.scale(1, -1); roundel(g, 0.56); g.restore();
   g.save(); g.scale(1, -1);
-  stencil(g, 'HALYARD', 1.9, -0.3, 0.3, K.white, { family: '"Titan One"', weight: 400, spacing: 0.1 });
+  stencil(g, 'TAILWIND', 1.9, -0.3, 0.3, K.white, { family: '"Titan One"', weight: 400, spacing: 0.1 });
   g.restore();
   g.restore();
   wear(g, r, { flecks: 70, fleck: [0.4, 1.1], scuffs: 10, scuff: [6, 14], seed: 13 });

@@ -59,7 +59,7 @@ export function drawMurals(g, R, kit) {
     g.lineWidth = 5; g.strokeStyle = YELLOW; rr(g, px + 8, py + 8, pw - 16, ph - 16, 14); g.stroke();
     g.lineWidth = 2; g.strokeStyle = CREAM; rr(g, px + 16, py + 16, pw - 32, ph - 32, 10); g.stroke();
     shaded(g, 'PERSEVERANCE', px + pw / 2, py + ph * 0.42, 64, (p) => font(p), CREAM, BLACK, null, pw - 70);
-    shaded(g, 'LOCKGATE', px + pw / 2, py + ph * 0.8, 26, (p) => fontB(p), YELLOW, BLACK, null, pw * 0.5);
+    shaded(g, 'PAWLOCK', px + pw / 2, py + ph * 0.8, 26, (p) => fontB(p), YELLOW, BLACK, null, pw * 0.5);
     // roses + leaves either end of the panel, a diamond at the fore end
     for (const [rx, ry, r, c] of [[px - 26, py + ph / 2, 18, '#c94f5c'], [px - 52, py + ph / 2 + 10, 12, '#f2eee6'], [px + pw + 26, py + ph / 2, 18, '#c94f5c'], [px + pw + 50, py + ph / 2 - 8, 12, YELLOW]]) { leaf(g, rx + 6, ry + 14, 12, 0.6); rose(g, rx, ry, r, c); }
     g.save(); g.translate(x + 0.25 * ppm, y + h * 0.55); g.rotate(Math.PI / 4); g.fillStyle = RED; g.fillRect(-26, -26, 52, 52); g.strokeStyle = YELLOW; g.lineWidth = 4; g.strokeRect(-20, -20, 40, 40); g.restore();

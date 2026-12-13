@@ -715,7 +715,7 @@ export function registerMarinaDock(D, H) {
       // stencils (front + back of each crate)
       for (const [cx, hh, sz, fz] of [[-0.55, 1.07, 1, 0.737], [0.56, 1.0, -1, -0.697]]) {
         B.push(cx, 0.122, fz, sz > 0 ? 0 : PI);
-        letters(B, 'HALYARD', { h: 0.1, x: 0, y: hh * 0.62, z: 0.004, c: '#3a3f4a', flat: true, wt: 0.2 });
+        letters(B, 'TAILWIND', { h: 0.1, x: 0, y: hh * 0.62, z: 0.004, c: '#3a3f4a', flat: true, wt: 0.2 });
         B.pop();
       }
       // tarp over the right crate: draped sheet with sagging folds + rope lashings
@@ -1042,7 +1042,7 @@ export function registerMarinaDock(D, H) {
       B.box('gloss', navy, 13.6, 1.7, 0.08, 0, 5.95, FZ + 0.04, { round: true, r: 0.05 });
       B.box('paint', gold, 13.4, 0.04, 0.012, 0, 6.72, FZ + 0.086, { r: 0.004 });
       B.box('paint', gold, 13.4, 0.04, 0.012, 0, 5.18, FZ + 0.086, { r: 0.004 });
-      letters(B, 'HALYARD MARINA', { h: 0.84, x: 0, y: 5.66, z: FZ + 0.085, c: '#6e5530', mat: 'gloss', dep: 0.1, bev: 0, wt: 0.17, track: 0.09, lit: 1.3, litC: gold });
+      letters(B, 'TAILWIND MARINA', { h: 0.84, x: 0, y: 5.66, z: FZ + 0.085, c: '#6e5530', mat: 'gloss', dep: 0.1, bev: 0, wt: 0.17, track: 0.09, lit: 1.3, litC: gold });
       letters(B, 'YACHT CLUB', { h: 0.25, x: 0, y: 5.3, z: FZ + 0.085, c: '#8a8578', mat: 'gloss', dep: 0.12, bev: 0, wt: 0.2, track: 0.34, lit: 0.86, litC: trim });
       // burgee emblems either side of the name (flat swallowtail pennants on staffs)
       for (const sx of [-1, 1]) {
@@ -1283,7 +1283,7 @@ export function registerMarinaDock(D, H) {
       B.box('gloss', K.club, W + 0.08, Hb + 0.08, 0.06, 0, y0 + Hb / 2, 0.02, { r: 0.02 });
       pbox(B, 'paint', '#3f79a3', W - 0.06, Hb - 0.26, 0.006, 0, y0 + Hb / 2 - 0.1, 0.053);
       for (let i = 0; i < 5; i++) pbox(B, 'paint', '#4f8ab3', W - 0.08, 0.006, 0.002, 0, y0 + 0.2 + i * 0.13, 0.057);
-      letters(B, 'HALYARD MARINA', { h: 0.08, x: 0, y: y0 + Hb - 0.14, z: 0.052, c: K.white, flat: true, wt: 0.22, track: 0.12 });
+      letters(B, 'TAILWIND MARINA', { h: 0.08, x: 0, y: y0 + Hb - 0.14, z: 0.052, c: K.white, flat: true, wt: 0.22, track: 0.12 });
       // pier plan (x: -0.7..0.7 ↔ world x, y: map z) in cream
       const M = (x0, x1, z0, z1) => { const sx = 0.68 / 24, sy = (Hb - 0.34) / 92; pbox(B, 'paint', '#f4ead2', Math.abs(x1 - x0) * sx, Math.abs(z1 - z0) * sy, 0.004, ((x0 + x1) / 2) * sx, y0 + 0.05 + (Hb - 0.34) / 2 + ((z0 + z1) / 2) * sy, 0.058); };
       for (const f of [1, -1]) {
@@ -1423,7 +1423,7 @@ export function registerMarinaDock(D, H) {
         B.box('metal', blue, 0.46, BH, L + 1.3, x, BY + BH / 2, -0.2, { r: 0.04 });
         pbox(B, 'metal', yel, 0.47, 0.06, L + 1.28, x, BY + 0.1, -0.2);
         B.push(x + sx * 0.235, BY + 0.38, 0.2, sx * HP);
-        letters(B, 'HALYARD', { h: 0.22, x: 0, y: 0, z: 0.002, c: K.white, flat: true, wt: 0.2, track: 0.14 });
+        letters(B, 'TAILWIND', { h: 0.22, x: 0, y: 0, z: 0.002, c: K.white, flat: true, wt: 0.2, track: 0.14 });
         if (sx > 0) letters(B, 'SWL 35 T', { h: 0.1, x: -1.55, y: -0.2, z: 0.002, c: yel, flat: true, wt: 0.22 });
         B.pop();
         // winches + raised slings (straps sag between the side beams, lowest point ≥ 5.0 m)

@@ -458,7 +458,7 @@ export function registerMarinaVessels(D, H) {
       }
       // --- livery (reads from the fuel dock): HALYARD + home port at the +X end, Marlin roundel + MARLIN LINES on
       //     the -X half, draft marks at both ends. Text faces -Z (ry = PI) and runs toward -X for a viewer at -Z.
-      text(B, 'HALYARD', 0.46, C.white, 9.6, -0.08, FZ, { ry: PI, weight: 0.16 });
+      text(B, 'TAILWIND', 0.46, C.white, 9.6, -0.08, FZ, { ry: PI, weight: 0.16 });
       text(B, 'SHIBA', 0.19, C.white, 9.6, -0.5, FZ, { ry: PI, weight: 0.17, spacing: 0.45 });
       const kl = textGeo('MARLIN LINES', 0.52, { weight: 0.17, depth: 0.014 });
       const klW = kl.userData.width, klX = -8.7;
@@ -657,7 +657,7 @@ export function registerMarinaVessels(D, H) {
             B.cyl('metal', C.black, 0.02, 0.03, x, 0.05, 0.035, { rx: HP, seg: 6 });
           }
           B.pop();
-          text(B, 'HALYARD', 0.12, C.navy, 0, 1.24, 0.003, { weight: 0.19, depth: 0.006 });
+          text(B, 'TAILWIND', 0.12, C.navy, 0, 1.24, 0.003, { weight: 0.19, depth: 0.006 });
         } else {
           glazing(B, -1.36, 0.26, 0.55, 1.2, 2, { frame: C.white });
           shipDoor(B, 0.82, 0.68, 1.26, C.whiteDk, -1);
@@ -1071,7 +1071,7 @@ export function registerMarinaVessels(D, H) {
       text(B, 'THIS WAY UP', 0.06, '#3a3f4a', -0.7, 0.62, 0.004, { weight: 0.2, spacing: 0.2 });
       B.pop();
       B.push(cx1 + 0.075, 0, zm, -HP);
-      text(B, 'HALYARD BOATYARD', 0.09, '#3a3f4a', 0.7, 1.45, 0.004, { weight: 0.2, spacing: 0.2 });
+      text(B, 'TAILWIND BOATYARD', 0.09, '#3a3f4a', 0.7, 1.45, 0.004, { weight: 0.2, spacing: 0.2 });
       B.pop();
       B.push((cx1 + cx2) / 2, 0, cz0 + 0.065, PI);
       text(B, 'FRAGILE', 0.08, '#b0473b', 0, 0.62, 0.004, { weight: 0.22, spacing: 0.3 });
@@ -2189,7 +2189,7 @@ export function registerMarinaVessels(D, H) {
       B.tube('metal', '#8b949c', [P3(0.32, 0.15, -W / 2 + 0.04), P3(0.32, 1.86, -W / 2 + 0.04), P3(0.32, 1.86, W / 2 - 0.04), P3(0.32, 0.15, W / 2 - 0.04), P3(0.32, 0.15, -W / 2 + 0.04)], 0.025, { radial: 5 });
       B.box('metal', C.black, 0.08, 0.16, 0.1, 0.36, 1.05, W / 2 - 0.12, { r: 0.02 });                   // lock box
       B.box('gloss', C.navy, 0.04, 0.46, 1.2, 0.26, 2.42, 0, { round: true, r: 0.03 });
-      B.push(0.235, 0, 0, -HP); text(B, 'HALYARD MARINA', 0.1, C.white, 0, 2.47, 0.001, { weight: 0.2, depth: 0.004 }); text(B, 'BERTH HOLDERS ONLY', 0.06, C.mustard, 0, 2.3, 0.001, { weight: 0.22, depth: 0.004 }); B.pop();
+      B.push(0.235, 0, 0, -HP); text(B, 'TAILWIND MARINA', 0.1, C.white, 0, 2.47, 0.001, { weight: 0.2, depth: 0.004 }); text(B, 'BERTH HOLDERS ONLY', 0.06, C.mustard, 0, 2.3, 0.001, { weight: 0.22, depth: 0.004 }); B.pop();
       });
       // the locked gate is a rail collider (a kid on the quay can't walk through it; shots / ink / squids pass)
       const Wg = (o.width ?? 1.3) / 2 + 0.13;
