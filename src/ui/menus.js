@@ -994,6 +994,8 @@ export class Menus {
     const avatar = h('div', { class: 'iw-profile__avatar' }, h('span', { class: 'iw-profile__avblob', html: splatSVG({ seed: 17, cls: 'iw-fa', r: 62, arms: 8, drops: 0 }) }), h('span', { class: 'iw-profile__squid', html: SQUID }));
     this._portraitInto(avatar, { kind: 'head', size: 160 });
     if (flair.frame) { avatar.classList.add('has-frame'); avatar.style.setProperty('--fa', flair.frame[0]); avatar.style.setProperty('--fb', flair.frame[1]); }
+    if (flair.frameImg) avatar.appendChild(h('img', { class: 'iw-profile__frame', src: flair.frameImg, alt: '' }));
+    if (flair.stickerImg) avatar.appendChild(h('img', { class: 'iw-profile__sticker', src: flair.stickerImg, alt: '' }));
     this._preloadStages();
     const profile = this._panel('iw-profile iw-in iw-in--right',
       avatar,

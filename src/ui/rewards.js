@@ -7,7 +7,8 @@ import { on, G } from '../core/ctx.js';
 import { Progress, WALLET_CAP } from '../game/progress.js';
 import { ACHIEVEMENTS, ACH_CATS, achState, achDoneCount, rewardLabel, badgeUrl } from '../game/achievements.js';
 import * as F from '../game/f2p.js';
-import { KIND_LABEL, itemName, FRAME_COLORS, OUTFIT_BY_ID } from '../game/cosmetics.js';
+import { KIND_LABEL, itemName, FRAME_COLORS, OUTFIT_BY_ID, monthOutfit } from '../game/cosmetics.js';
+import { ART, img, itemArt, rewardArt, treatsArt, rarityOf, RARITY_LABEL, KIND_ART, challengeArt, tabIcon, celebrate } from './rewards-art.js';
 
 // the Treats icon: a cream dog biscuit (bone), never a coin
 export const TREAT_SVG = '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M14 6a8 8 0 0 0-7.6 10.4A8 8 0 0 0 14 34a8 8 0 0 0 7.4-5h21.2a8 8 0 0 0 7.4 5 8 8 0 0 0 7.6-10.6A8 8 0 0 0 50 6a8 8 0 0 0-7.4 5H21.4A8 8 0 0 0 14 6z" fill="#f6dfb0" stroke="#7a4a22" stroke-width="3" stroke-linejoin="round"/><circle cx="25" cy="20" r="1.8" fill="#c98b4a"/><circle cx="32" cy="17" r="1.8" fill="#c98b4a"/><circle cx="39" cy="21" r="1.8" fill="#c98b4a"/></svg>';
@@ -138,23 +139,30 @@ function buildBadges(M) {
   const first = grid.querySelector('.iw-ach__tile');
   show(ACHIEVEMENTS[0]);
   const el = h('div', { class: 'iw-ach' },
-    h('div', { class: 'iw-ach__count iw-in' }, h('b', null, `${done}`), h('span', null, ` / ${ACHIEVEMENTS.length} unlocked`)),
+    h('div', { class: 'iw-ach__count iw-in' }, img(ART.icon('tab_badges'), 'iw-ach__medal'), h('b', null, `${done}`), h('span', null, ` / ${ACHIEVEMENTS.length} unlocked`)),
     h('div', { class: 'iw-ach__cols' }, grid, detail));
   return { el, initial: first, onFocus: (f) => { if (f && f._def) { show(f._def); f.scrollIntoView?.({ block: 'nearest' }); } } };
 }
-addRewardTab({ id: 'badges', label: 'BADGES', icon: GLYPHS.star, build: buildBadges });
+addRewardTab({ id: 'badges', label: 'BADGES', icon: tabIcon('tab_badges'), build: buildBadges });
 
 
 // ------------------------------------------------------------------------------------------ shared bits (F2P tabs)
-const KIND_ICON = { outfits: 'shirt', stickers: 'sparkle', titles: 'flag', frames: 'star', emotes: 'smile', wraps: 'palette' };
-const kindIcon = (k) => GLYPHS[KIND_ICON[k]] || GLYPHS.star;
 const rewardChips = (r) => {
   const out = [];
-  if (r.treats) out.push(h('span', { class: 'iw-rw__rc is-treats' }, h('i', { html: TREAT_SVG }), `${fmtInt(r.treats)}`));
-  if (r.xp) out.push(h('span', { class: 'iw-rw__rc is-xp' }, h('i', { html: GLYPHS.bolt }), `${fmtInt(r.xp)} XP`));
-  for (const [k, id] of r.items || []) out.push(h('span', { class: 'iw-rw__rc' }, h('i', { html: kindIcon(k) }), itemName(k, id)));
-  if (r.pick) out.push(h('span', { class: 'iw-rw__rc' }, h('i', { html: GLYPHS.sparkle }), 'Pick 1 of 3 stickers'));
+  if (r.treats) out.push(h('span', { class: 'iw-rw__rc is-treats' }, img(treatsArt(r.treats), 'iw-rw__rci'), `${fmtInt(r.treats)}`));
+  if (r.xp) out.push(h('span', { class: 'iw-rw__rc is-xp' }, img(ART.icon('xp'), 'iw-rw__rci'), `${fmtInt(r.xp)} XP`));
+  for (const [k, id] of r.items || []) out.push(h('span', { class: 'iw-rw__rc' }, img(ART.icon(KIND_ART[k] || 'sparkle'), 'iw-rw__rci'), itemName(k, id)));
+  if (r.pick) out.push(h('span', { class: 'iw-rw__rc' }, img(ART.icon('sticker'), 'iw-rw__rci'), 'Pick 1 of 3 stickers'));
   return out;
+};
+/** one-line caption for a reward bundle (tile labels) */
+const rewardCaption = (r) => {
+  const it = (r.items || [])[0];
+  if (r.pick) return 'Pick a sticker';
+  if (it) return itemName(it[0], it[1]);
+  if (r.treats) return `${fmtInt(r.treats)} Treats`;
+  if (r.xp) return `${fmtInt(r.xp)} Pass XP`;
+  return '';
 };
 function act(M, { id, label, cls = '', accept, disabled = false, sound = 'ui_confirm' }) {
   const b = h('button', { class: `iw-rw__btn ${cls}` + (disabled ? ' is-off' : '') }, label);
@@ -162,6 +170,14 @@ function act(M, { id, label, cls = '', accept, disabled = false, sound = 'ui_con
   return b;
 }
 const fmtMMSS = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const stamp = (cls = 'iw-stamp') => img(ART.icon('claimed'), cls);
+const lockBadge = (cls = 'iw-lockb') => img(ART.icon('lock'), cls);
+const empty = (art, title, text) => h('div', { class: 'iw-empty' }, img(ART.art(art), 'iw-empty__img'), h('div', { class: 'iw-empty__txt' }, h('b', null, title), text ? h('p', null, text) : null));
+const celebrateGot = (g, title, kind = 'claim') => {
+  const items = (g && g.items) || [];
+  celebrate({ kind, title, sub: F.gotText(g) || '', img: g && g.art ? g.art : (g && g.treats && !items.length ? treatsArt(g.treats) : g && g.xp && !items.length ? ART.icon('xp') : ART.icon('gift_day7')) });
+  safeCall(() => G.audio?.play('level_up', { volume: 0.45 }));
+};
 
 // ---- tab: DAILY (login calendars)
 function buildDaily(M, ctx) {
@@ -169,24 +185,43 @@ function buildDaily(M, ctx) {
   const why = { claimed: 'Claimed today — come back tomorrow. Missing a day never resets your progress.',
     play: `Play a match (or ${fmtMMSS(st.left || 0)} more in the game) to unlock today's claim.`,
     clock: "Your PC clock reads earlier than the last time you played, so daily rewards are paused until it catches up." }[st.why];
-  const claim = act(M, { id: 'claim', label: st.ok ? "CLAIM TODAY'S REWARDS" : st.why === 'claimed' ? 'CLAIMED' : 'LOCKED', cls: 'is-big' + (st.ok ? ' is-hot' : ''), disabled: !st.ok,
-    accept: () => { const r = F.claimLogin(); if (r) { rewardToast({ kind: 'treats', kicker: 'DAILY LOGIN', title: `Day ${st.day7} · Day ${st.day28}`, text: r.text }); M._burstAt(claim, { count: 14 }); } ctx.refresh(); } });
   const r7 = F.login7(st.week), done7 = L.loop7 % 7;
-  const cells7 = r7.map((r, i) => h('div', { class: 'iw-cal__cell' + (i < done7 ? ' is-done' : '') + (i === done7 ? ' is-today' : '') + (i === 6 ? ' is-big' : '') },
-    h('b', null, `DAY ${i + 1}`), h('div', { class: 'iw-cal__r' }, rewardChips(r)), i < done7 ? h('i', { class: 'iw-cal__tick', html: GLYPHS.check }) : null));
   const mDays = L.month.id === st.month ? L.month.days : 0;
   const r28 = F.login28(st.month);
-  const cells28 = r28.map((r, i) => h('div', { class: 'iw-cal__cell is-sm' + (i < mDays ? ' is-done' : '') + (i === mDays && !st.monthDone ? ' is-today' : '') + (r.milestone ? ' is-ms' : '') },
-    h('b', null, String(i + 1)), h('div', { class: 'iw-cal__r' }, rewardChips(r)), i < mDays ? h('i', { class: 'iw-cal__tick', html: GLYPHS.check }) : null));
-  const pick = L.pendingPick ? h('div', { class: 'iw-cal__pick iw-panel' }, h('div', { class: 'iw-seclabel' }, 'DAY 7 BONUS — PICK ONE STICKER (all three shown, no draw)'),
-    h('div', { class: 'iw-cal__picks' }, L.pendingPick.map((id) => act(M, { id: 'pick_' + id, label: itemName('stickers', id), accept: () => { F.pickSticker(id); rewardToast({ kind: 'treats', kicker: 'STICKER', title: itemName('stickers', id) }); ctx.refresh(); } })))) : null;
+  const today7 = r7[done7] || r7[0];
+  const claim = act(M, { id: 'claim', label: st.ok ? "CLAIM TODAY'S REWARDS" : st.why === 'claimed' ? 'CLAIMED' : 'LOCKED', cls: 'is-big' + (st.ok ? ' is-hot' : ''), disabled: !st.ok,
+    accept: () => { const r = F.claimLogin(); if (r) { celebrate({ kind: 'claim', img: rewardArt(today7), title: `DAY ${st.day7} CLAIMED!`, sub: r.text }); safeCall(() => G.audio?.play('level_up', { volume: 0.45 })); M._burstAt(claim, { count: 14 }); } ctx.refresh(); } });
+  const tile = (r, i, n, { big = false, sm = false } = {}) => {
+    const done = i < n, today = i === n && !(sm && st.monthDone), ms = !!r.milestone;
+    const state = done ? 'is-done' : today ? 'is-today' + (st.ok ? ' is-ready' : '') : 'is-later';
+    return h('div', { class: `iw-day ${state}` + (big ? ' is-big' : '') + (sm ? ' is-sm' : '') + (ms ? ' is-ms' : '') },
+      h('b', { class: 'iw-day__n' }, sm ? String(i + 1) : `DAY ${i + 1}`),
+      img(big ? ART.icon(sm ? 'chest_day28' : 'gift_day7') : rewardArt(r), 'iw-day__art'),
+      sm ? null : h('span', { class: 'iw-day__cap' }, rewardCaption(r)),
+      done ? stamp('iw-day__stamp') : (!today ? lockBadge('iw-day__lock') : null));
+  };
+  const cells7 = r7.map((r, i) => tile(r, i, done7, { big: i === 6 }));
+  const cells28 = r28.map((r, i) => tile(r, i, mDays, { sm: true, big: i === 27 }));
+  const mo = monthOutfit(st.month);
+  const prize = h('div', { class: 'iw-cal__prize' },
+    h('div', { class: 'iw-cal__prizehead' }, img(ART.icon('chest_day28'), 'iw-cal__chest'), h('div', null, h('small', null, 'DAY 28 GRAND PRIZE'), h('b', null, mo.label))),
+    img(ART.outfit(mo.id), 'iw-cal__prizeart'),
+    h('span', { class: 'iw-cal__prizebar' }, h('i', { style: { width: `${Math.round((mDays / 28) * 100)}%` } })), h('small', null, `${mDays} / 28 days this month`));
+  const pick = L.pendingPick ? h('div', { class: 'iw-cal__pick' }, h('div', { class: 'iw-seclabel' }, 'DAY 7 BONUS — PICK ONE STICKER', h('small', null, ' · all three shown, no draw')),
+    h('div', { class: 'iw-cal__picks' }, L.pendingPick.map((id) => {
+      const b = h('button', { class: 'iw-pickst' }, img(ART.sticker(id), 'iw-pickst__img'), h('span', null, itemName('stickers', id)));
+      M._bind(b, { id: 'pick_' + id, accept: () => { M._sfx('ui_confirm'); F.pickSticker(id); celebrate({ kind: 'claim', img: ART.sticker(id), title: 'STICKER GET!', sub: itemName('stickers', id) }); ctx.refresh(); } });
+      return b;
+    }))) : null;
   const el = h('div', { class: 'iw-cal' },
-    h('div', { class: 'iw-cal__top' }, claim, h('p', { class: 'iw-cal__why' + (st.why === 'clock' ? ' is-warn' : '') }, why || 'Both calendars advance with one claim a day.')),
+    h('div', { class: 'iw-cal__top' }, img(rewardArt(today7), 'iw-cal__todayart' + (st.ok ? ' is-ready' : '')),
+      h('div', { class: 'iw-cal__topt' }, h('small', null, st.ok ? "TODAY'S REWARD IS READY" : 'TODAY'), h('b', null, `Day ${st.day7} · ${rewardCaption(today7)}`), h('p', { class: 'iw-cal__why' + (st.why === 'clock' ? ' is-warn' : '') }, why || 'Both calendars advance with one claim a day.')),
+      claim),
     pick,
-    h('div', { class: 'iw-seclabel' }, '7-DAY LOOP', h('small', null, ' · repeats every week · pauses (never resets) when you miss a day')),
+    h('div', { class: 'iw-seclabel' }, img(ART.icon('tab_daily'), 'iw-seclabel__img'), '7-DAY LOOP', h('small', null, ' · repeats every week · pauses (never resets) when you miss a day')),
     h('div', { class: 'iw-cal__row7' }, cells7),
-    h('div', { class: 'iw-seclabel' }, `28-DAY CALENDAR · ${st.month}`, h('small', null, ` · ${mDays}/28 days this month (not consecutive)`)),
-    h('div', { class: 'iw-cal__grid' }, cells28));
+    h('div', { class: 'iw-seclabel' }, img(ART.icon('chest_day28'), 'iw-seclabel__img'), `28-DAY CALENDAR · ${st.month}`, h('small', null, ` · ${mDays}/28 days (not consecutive)`)),
+    h('div', { class: 'iw-cal__month' }, h('div', { class: 'iw-cal__grid' }, cells28), prize));
   return { el, initial: pick ? pick.querySelector('[data-nav]') : claim };
 }
 
@@ -194,20 +229,24 @@ function buildDaily(M, ctx) {
 function buildChallenges(M, ctx) {
   const C = F.challenges();
   const card = (c, i, daily) => {
-    const goal = F.challengeGoal(c), p = clamp(c.p / goal, 0, 1), rw = daily ? F.DAILY_REWARD : F.WEEKLY_REWARD;
+    const goal = F.challengeGoal(c), p = clamp(c.p / goal, 0, 1), rw = daily ? F.DAILY_REWARD : F.WEEKLY_REWARD, A = challengeArt(c.id);
     const btns = [];
-    if (c.done && !c.claimed) btns.push(act(M, { id: `cl_${c.id}`, label: 'CLAIM', cls: 'is-hot', accept: () => { const g = F.claimChallenge(c); if (g) rewardToast({ kind: 'treats', kicker: 'CHALLENGE', title: F.challengeText(c), text: F.gotText(g) }); ctx.refresh(); } }));
-    else if (c.claimed) btns.push(h('span', { class: 'iw-rw__done' }, h('i', { html: GLYPHS.check }), 'DONE'));
-    if (daily && !c.done) btns.push(act(M, { id: `rr_${i}`, label: C.rerolled ? 'REROLL USED' : 'REROLL (free, 1/day)', disabled: C.rerolled, accept: () => { F.rerollDaily(i); ctx.refresh(); } }));
-    return h('div', { class: 'iw-ch' + (c.done ? ' is-done' : '') },
-      h('div', { class: 'iw-ch__text' }, F.challengeText(c)),
-      h('div', { class: 'iw-ach__prog' }, h('span', { class: 'iw-xpbar', style: { '--t': p.toFixed(3) } }, h('i')), h('b', null, `${fmtInt(Math.min(c.p, goal))} / ${fmtInt(goal)}`)),
-      h('div', { class: 'iw-ch__foot' }, h('div', { class: 'iw-ch__rw' }, rewardChips(rw)), h('div', { class: 'iw-ch__btns' }, btns)));
+    if (c.done && !c.claimed) btns.push(act(M, { id: `cl_${c.id}`, label: 'CLAIM', cls: 'is-hot', accept: () => { const g = F.claimChallenge(c); if (g) celebrateGot({ ...g, art: A.img }, daily ? 'CHALLENGE DONE!' : 'WEEKLY DONE!'); ctx.refresh(); } }));
+    else if (c.claimed) btns.push(h('span', { class: 'iw-rw__done' }, img(ART.icon('claimed'), 'iw-rw__rci'), 'CLAIMED'));
+    if (daily && !c.done) btns.push(act(M, { id: `rr_${i}`, label: C.rerolled ? 'REROLL USED' : 'REROLL · free 1/day', disabled: C.rerolled, accept: () => { F.rerollDaily(i); ctx.refresh(); } }));
+    return h('div', { class: `iw-ch is-${A.tone}` + (c.done ? ' is-done' : '') + (c.claimed ? ' is-claimed' : '') + (daily ? '' : ' is-weekly') },
+      h('div', { class: 'iw-ch__band' }, img(A.img, 'iw-ch__art'), daily ? null : img(ART.icon('ch_weekly'), 'iw-ch__wk'), c.claimed ? stamp('iw-ch__stamp') : null),
+      h('div', { class: 'iw-ch__main' },
+        h('div', { class: 'iw-ch__text' }, F.challengeText(c)),
+        h('div', { class: 'iw-ach__prog' }, h('span', { class: 'iw-xpbar', style: { '--t': p.toFixed(3) } }, h('i')), h('b', null, `${fmtInt(Math.min(c.p, goal))} / ${fmtInt(goal)}`)),
+        h('div', { class: 'iw-ch__foot' }, h('div', { class: 'iw-ch__rw' }, rewardChips(rw)), h('div', { class: 'iw-ch__btns' }, btns))));
   };
+  const allDaily = C.daily.length && C.daily.every((c) => c.claimed);
   const el = h('div', { class: 'iw-chs' },
-    h('div', { class: 'iw-seclabel' }, `DAILY · ${C.day || '—'}`, h('small', null, ' · new set at local midnight, the same for everyone · count in bot and online matches')),
+    h('div', { class: 'iw-seclabel' }, img(ART.icon('tab_challenges'), 'iw-seclabel__img'), `DAILY · ${C.day || '—'}`, h('small', null, ' · new set at local midnight, the same for everyone · count in bot and online matches')),
+    allDaily ? empty('empty_done', 'All daily challenges done!', 'A fresh set arrives at local midnight. Weeklies below keep counting.') : null,
     h('div', { class: 'iw-chs__row' }, C.daily.map((c, i) => card(c, i, true))),
-    h('div', { class: 'iw-seclabel' }, `WEEKLY · ${C.week || '—'}`, h('small', null, ' · new set every Monday')),
+    h('div', { class: 'iw-seclabel' }, img(ART.icon('ch_weekly'), 'iw-seclabel__img'), `WEEKLY · ${C.week || '—'}`, h('small', null, ' · new set every Monday')),
     h('div', { class: 'iw-chs__row' }, C.weekly.map((c, i) => card(c, i, false))));
   return { el, initial: el.querySelector('[data-nav]') };
 }
@@ -215,33 +254,38 @@ function buildChallenges(M, ctx) {
 // ---- tab: PAW PASS
 function buildPass(M, ctx) {
   const P = Progress.data.pass, tier = F.passTier(), S = F.SEASON, into = (P.xp | 0) - tier * S.xpPerTier;
-  const claimAll = act(M, { id: 'pass_all', label: 'CLAIM ALL', cls: 'is-hot', accept: () => { const g = F.claimAllPass(); if (g.length) rewardToast({ kind: 'treats', kicker: 'PAW PASS', title: `${g.length} reward${g.length > 1 ? 's' : ''} claimed`, text: g.map(F.gotText).join(' · ').slice(0, 140) }); ctx.refresh(); } });
-  const prem = P.premium ? h('span', { class: 'iw-rw__done is-prem' }, h('i', { html: GLYPHS.crown }), 'PREMIUM TRACK ON')
-    : act(M, { id: 'pass_prem', label: 'PREMIUM TRACK · US$4.99 (placeholder)', accept: () => M._openModal({
+  const claimAll = act(M, { id: 'pass_all', label: 'CLAIM ALL', cls: 'is-hot', accept: () => { const g = F.claimAllPass(); if (g.length) { const tot = g.reduce((a, x) => ({ treats: a.treats + (x.treats || 0), xp: a.xp + (x.xp || 0), items: [...a.items, ...(x.items || [])] }), { treats: 0, xp: 0, items: [] }); celebrateGot({ ...tot, art: ART.icon('tab_pass') }, `${g.length} REWARD${g.length > 1 ? 'S' : ''} CLAIMED!`); } ctx.refresh(); } });
+  const prem = P.premium ? h('span', { class: 'iw-rw__done is-prem' }, img(ART.icon('crown'), 'iw-rw__rci'), 'PREMIUM TRACK ON')
+    : act(M, { id: 'pass_prem', label: 'PREMIUM TRACK · US$4.99 (placeholder)', cls: 'is-gold', accept: () => M._openModal({
       title: 'PREMIUM TRACK (STUB)',
       text: 'There are no payments in this build. A release would sell the premium track through the platform store (Steam / Microsoft Store) with receipt checks. The premium track is cosmetic only: no Treats, no gameplay items. For testing, you can switch it on here for free.',
-      buttons: [{ label: 'NOT NOW', accept: () => M._closeModal() }, { label: 'UNLOCK (TEST STUB)', cls: 'iw-btn--primary', accept: () => { F.premiumStub(); M._closeModal(); ctx.refresh(); } }],
+      buttons: [{ label: 'NOT NOW', accept: () => M._closeModal() }, { label: 'UNLOCK (TEST STUB)', cls: 'iw-btn--primary', accept: () => { F.premiumStub(); M._closeModal(); celebrate({ kind: 'tier', img: ART.icon('crown'), title: 'PREMIUM TRACK ON', sub: 'Test stub — no payment taken' }); ctx.refresh(); } }],
     }) });
   const col = (t) => {
     const fr = F.PASS.free[t], pr = F.PASS.prem[t], open = t <= tier;
     const cell = (r, track) => {
-      if (!r) return h('div', { class: 'iw-pt__cell is-empty' });
+      if (!r) return h('div', { class: `iw-pt__cell is-${track} is-empty` });
       const claimed = (track === 'free' ? P.claimedFree : P.claimedPremium).includes(t), locked = !open || (track === 'premium' && !P.premium);
-      const c = h('button', { class: `iw-pt__cell is-${track}` + (claimed ? ' is-claimed' : '') + (locked ? ' is-locked' : ' is-ready') }, h('div', { class: 'iw-pt__r' }, rewardChips(r)),
-        claimed ? h('i', { class: 'iw-cal__tick', html: GLYPHS.check }) : locked ? h('i', { class: 'iw-pt__lock', html: GLYPHS.lock }) : h('em', null, 'CLAIM'));
-      M._bind(c, { id: `pt_${track}_${t}`, accept: () => { if (claimed || locked) { M._sfx('ui_error'); return; } M._sfx('ui_confirm'); const g = F.claimPass(track, t); if (g) rewardToast({ kind: 'treats', kicker: `PAW PASS · TIER ${t}`, title: F.gotText(g) || 'Claimed' }); ctx.refresh(); } });
+      const c = h('button', { class: `iw-pt__cell is-${track}` + (claimed ? ' is-claimed' : '') + (locked ? ' is-locked' : ' is-ready') },
+        img(rewardArt(r), 'iw-pt__art'), h('span', { class: 'iw-pt__cap' }, rewardCaption(r)),
+        claimed ? stamp('iw-pt__stamp') : locked ? lockBadge('iw-pt__lock') : h('em', null, 'CLAIM'));
+      M._bind(c, { id: `pt_${track}_${t}`, accept: () => { if (claimed || locked) { M._sfx('ui_error'); return; } M._sfx('ui_confirm'); const g = F.claimPass(track, t); if (g) celebrateGot({ ...g, art: rewardArt(r) }, `TIER ${t} REWARD!`); ctx.refresh(); } });
       return c;
     };
-    return h('div', { class: 'iw-pt__col' + (open ? ' is-open' : '') + (t === tier + 1 ? ' is-next' : '') }, h('b', { class: 'iw-pt__n' }, String(t)), cell(fr, 'free'), cell(pr, 'premium'));
+    return h('div', { class: 'iw-pt__col' + (open ? ' is-open' : '') + (t === tier + 1 ? ' is-next' : '') + (t % 10 === 0 ? ' is-ten' : '') }, h('b', { class: 'iw-pt__n' }, String(t)), cell(fr, 'free'), cell(pr, 'premium'));
   };
-  const track = h('div', { class: 'iw-pt__track' }, h('div', { class: 'iw-pt__legend' }, h('b', null, 'TIER'), h('span', null, 'FREE'), h('span', { class: 'is-prem' }, 'PREMIUM')), Array.from({ length: S.tiers }, (_, i) => col(i + 1)));
+  const track = h('div', { class: 'iw-pt__track', style: { '--fill': `${Math.min(1, (tier + (tier >= S.tiers ? 0 : into / S.xpPerTier)) / S.tiers).toFixed(4)}` } },
+    h('div', { class: 'iw-pt__legend' }, h('b', null, 'TIER'), h('span', { class: 'is-free' }, img(ART.icon('tab_pass'), 'iw-pt__lg'), 'FREE'), h('span', { class: 'is-prem' }, img(ART.icon('crown'), 'iw-pt__lg'), 'PREMIUM')),
+    Array.from({ length: S.tiers }, (_, i) => col(i + 1)));
   const el = h('div', { class: 'iw-pass' },
-    h('div', { class: 'iw-pass__head iw-panel' },
-      h('div', { class: 'iw-pass__title' }, h('small', null, `SEASON ${S.id} · ${F.seasonDaysLeft()} DAYS LEFT`), h('b', null, S.name.toUpperCase()), h('span', null, 'Stage skin "Lantern Night" is free for everyone this season (Settings → Stage skin)')),
+    h('div', { class: 'iw-pass__head', style: { backgroundImage: `url(${ART.art('season1_keyart', 'jpg')})` } },
+      h('div', { class: 'iw-pass__title' }, h('small', null, img(ART.icon('lantern'), 'iw-pass__lantern'), `SEASON ${S.id} · ${F.seasonDaysLeft()} DAYS LEFT`), h('b', null, S.name.toUpperCase()), h('span', null, 'Stage skin "Lantern Night" is free for everyone this season')),
       h('div', { class: 'iw-pass__tier' }, h('span', null, 'TIER'), h('b', null, `${tier}`), h('small', null, `/ ${S.tiers}`)),
       h('div', { class: 'iw-pass__xp' }, h('span', { class: 'iw-xpbar', style: { '--t': (tier >= S.tiers ? 1 : into / S.xpPerTier).toFixed(3) } }, h('i')), h('small', null, tier >= S.tiers ? 'MAX TIER' : `${fmtInt(into)} / ${fmtInt(S.xpPerTier)} PASS XP`)),
       h('div', { class: 'iw-pass__btns' }, claimAll, prem)),
     track);
+  // pass tier-up celebration (once per new tier, the first time the tab opens after it)
+  if (tier > (P.seenTier | 0)) { const from = P.seenTier | 0; P.seenTier = tier; Progress.save(); if (from > 0 || tier > 0) setTimeout(() => celebrate({ kind: 'tier', img: ART.icon('tab_pass'), title: `TIER ${tier}!`, sub: tier - from > 1 ? `Up ${tier - from} tiers since you last looked` : 'Paw Pass tier up' }), 250); }
   const first = track.querySelector('.iw-pt__col.is-next [data-nav], .iw-pt__cell.is-ready') || claimAll;
   return { el, initial: first, onFocus: (f) => f?.closest?.('.iw-pt__col')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }) };
 }
@@ -251,22 +295,30 @@ function buildStore(M, ctx) {
   const R = F.storeRotation();
   const card = (sl) => {
     const owned = Progress.owns(sl.kind, sl.id), short = Progress.treats < sl.price, o = sl.kind === 'outfits' ? OUTFIT_BY_ID[sl.id] : null;
-    const c = h('button', { class: 'iw-st' + (owned ? ' is-owned' : '') + (sl.featured ? ' is-feat' : '') },
-      h('i', { class: 'iw-st__ico', html: kindIcon(sl.kind) }),
-      h('small', null, (sl.featured ? 'FEATURED · ' : '') + (KIND_LABEL[sl.kind] || sl.kind).toUpperCase() + (o?.deluxe ? ' · DELUXE' : '')),
-      h('b', null, o ? o.label : itemName(sl.kind, sl.id)),
-      owned ? h('span', { class: 'iw-rw__done' }, h('i', { html: GLYPHS.check }), 'OWNED') : h('span', { class: 'iw-st__price' + (short ? ' is-short' : '') }, h('i', { html: TREAT_SVG }), fmtInt(sl.price)));
+    const rar = rarityOf(sl.kind, o?.deluxe), name = o ? o.label : itemName(sl.kind, sl.id);
+    const c = h('button', { class: `iw-st is-${rar}` + (owned ? ' is-owned' : '') + (sl.featured ? ' is-feat' : '') + (sl.kind === 'outfits' ? ' is-outfit' : '') },
+      h('span', { class: 'iw-st__rar' }, RARITY_LABEL[rar]),
+      h('div', { class: 'iw-st__stage' }, img(itemArt(sl.kind, sl.id), 'iw-st__art')),
+      h('div', { class: 'iw-st__info' },
+        h('small', null, (sl.featured ? 'FEATURED · ' : '') + (KIND_LABEL[sl.kind] || sl.kind).toUpperCase()),
+        h('b', null, name),
+        owned ? h('span', { class: 'iw-rw__done' }, img(ART.icon('claimed'), 'iw-rw__rci'), 'OWNED') : h('span', { class: 'iw-st__price' + (short ? ' is-short' : '') }, img(ART.icon('treat_1'), 'iw-rw__rci'), fmtInt(sl.price))),
+      owned ? stamp('iw-st__stamp') : null);
     M._bind(c, { id: `st_${sl.kind}_${sl.id}`, accept: () => {
       if (owned) { M._sfx('ui_click'); return; }
       if (short) { M._sfx('ui_error'); M.toast(`You need ${fmtInt(sl.price - Progress.treats)} more Treats — play matches, challenges and the daily login`, { icon: GLYPHS.lock }); return; }
-      M._openModal({ title: 'BUY WITH TREATS?', text: `${o ? o.label : itemName(sl.kind, sl.id)} (${KIND_LABEL[sl.kind]}) for ${fmtInt(sl.price)} Treats. Cosmetic only.`,
-        buttons: [{ label: 'CANCEL', accept: () => M._closeModal() }, { label: `BUY · ${fmtInt(sl.price)}`, cls: 'iw-btn--primary', accept: () => { const r = F.buy(sl); M._closeModal(); if (r.ok) rewardToast({ kind: 'treats', kicker: 'STORE', title: o ? o.label : itemName(sl.kind, sl.id), text: o ? 'Wear it in the LOCKER' : 'Equip it in COLLECTION' }); ctx.refresh(); } }] });
+      M._openModal({ title: 'BUY WITH TREATS?', text: `${name} (${KIND_LABEL[sl.kind]}) for ${fmtInt(sl.price)} Treats. Cosmetic only.`,
+        buttons: [{ label: 'CANCEL', accept: () => M._closeModal() }, { label: `BUY · ${fmtInt(sl.price)}`, cls: 'iw-btn--primary', accept: () => { const r = F.buy(sl); M._closeModal(); if (r.ok) { celebrate({ kind: 'buy', img: itemArt(sl.kind, sl.id), title: 'NEW ITEM!', sub: `${name} · ${o ? 'wear it in the LOCKER' : 'equip it in COLLECTION'}` }); safeCall(() => G.audio?.play('level_up', { volume: 0.4 })); } ctx.refresh(); } }] });
     } });
     return c;
   };
+  const all = [...R.featured, ...R.daily], allOwned = all.every((sl) => Progress.owns(sl.kind, sl.id));
   const el = h('div', { class: 'iw-store' },
-    h('div', { class: 'iw-seclabel' }, 'FEATURED THIS WEEK', h('small', null, ` · ${R.week}`)), h('div', { class: 'iw-store__row is-feat' }, R.featured.map(card)),
-    h('div', { class: 'iw-seclabel' }, 'TODAY', h('small', null, ` · ${R.day} · rotates daily, the same for everyone`)), h('div', { class: 'iw-store__row' }, R.daily.map(card)),
+    h('div', { class: 'iw-store__banner', style: { backgroundImage: `url(${ART.art('store_banner', 'jpg')})` } },
+      h('div', { class: 'iw-store__bt' }, img(ART.icon('tab_store'), 'iw-store__btimg'), h('div', null, h('small', null, `FEATURED THIS WEEK · ${R.week}`), h('b', null, 'THE SHIBA STALL'))),
+      h('div', { class: 'iw-store__row is-feat' }, R.featured.map(card))),
+    allOwned ? empty('empty_store', 'You own everything on sale!', 'The daily shelf restocks at local midnight, the featured outfits every Monday.') : null,
+    h('div', { class: 'iw-seclabel' }, img(ART.icon('treat_l'), 'iw-seclabel__img'), 'TODAY', h('small', null, ` · ${R.day} · rotates daily, the same for everyone`)), h('div', { class: 'iw-store__row' }, R.daily.map(card)),
     h('p', { class: 'iw-store__note' }, 'Everything here is cosmetic and priced in Treats, which you earn by playing. Treats are never sold, traded or cashed out. No random items, ever.'));
   return { el, initial: el.querySelector('[data-nav]') };
 }
@@ -274,34 +326,45 @@ function buildStore(M, ctx) {
 // ---- tab: COLLECTION (owned cosmetics; equip a title, a badge frame and a sticker for your profile card)
 function buildCollection(M, ctx) {
   const E = Progress.data.equipped, inv = Progress.data.inventory;
+  const total = ['titles', 'frames', 'stickers', 'outfits', 'emotes', 'wraps'].reduce((n, k) => n + (inv[k] || []).length, 0);
   const sec = (kind, label, equipKey, note) => {
     const ids = inv[kind] || [];
-    return h('section', { class: 'iw-col__sec' }, h('div', { class: 'iw-seclabel' }, label, h('small', null, ` ${ids.length}`), note ? h('small', { class: 'iw-col__note' }, ` · ${note}`) : null),
+    return h('section', { class: 'iw-col__sec' }, h('div', { class: 'iw-seclabel' }, img(ART.icon(KIND_ART[kind]), 'iw-seclabel__img'), label, h('small', null, ` ${ids.length}`), note ? h('small', { class: 'iw-col__note' }, ` · ${note}`) : null),
       h('div', { class: 'iw-col__row' }, ids.length ? ids.map((id) => {
         const on = equipKey && E[equipKey] === id;
-        const b = h('button', { class: 'iw-col__it' + (on ? ' is-on' : '') }, h('i', { html: kindIcon(kind) }), h('span', null, itemName(kind, id)), on ? h('em', null, 'EQUIPPED') : null);
-        if (kind === 'frames') { const c = FRAME_COLORS[id] || ['#ffc24a', '#7a4a22']; b.style.setProperty('--fa', c[0]); b.style.setProperty('--fb', c[1]); b.classList.add('is-frame'); }
+        const b = h('button', { class: `iw-col__it is-${kind} is-${rarityOf(kind, OUTFIT_BY_ID[id]?.deluxe)}` + (on ? ' is-on' : '') },
+          img(itemArt(kind, id), 'iw-col__art'), h('span', null, itemName(kind, id)), on ? h('em', null, 'EQUIPPED') : null);
         M._bind(b, { id: `col_${kind}_${id}`, accept: () => { if (!equipKey) { M._sfx('ui_click'); M.toast(kind === 'outfits' ? 'Wear outfits in the LOCKER' : 'A collectible — its in-game use arrives in a later update', { icon: GLYPHS.sparkle }); return; } E[equipKey] = on ? null : id; Progress.save(); M._sfx('ui_confirm'); ctx.refresh(); } });
         return b;
-      }) : h('p', { class: 'iw-col__empty' }, 'Nothing yet')));
+      }) : h('p', { class: 'iw-col__empty' }, img(ART.icon(KIND_ART[kind]), 'iw-col__ghost'), 'None yet — earn them from the daily login, challenges, the Paw Pass and the store')));
   };
   const el = h('div', { class: 'iw-col' },
+    total ? null : empty('empty_collection', 'Your toy box is empty', 'Claim the daily login, finish challenges and climb the Paw Pass — everything you earn lands here.'),
     sec('titles', 'TITLES', 'title'), sec('frames', 'BADGE FRAMES', 'frame'), sec('stickers', 'STICKERS', 'sticker'),
-    sec('outfits', 'OUTFITS', null, 'wear them in the LOCKER'), sec('emotes', 'EMOTES', null, 'collectible for now'), sec('wraps', 'WEAPON WRAPS', null, 'collectible for now'));
+    sec('outfits', 'OUTFITS', null, 'wear them in the LOCKER'), sec('emotes', 'EMOTES', null, 'collectible for now'), sec('wraps', 'WEAPON WRAPS', null, 'collectible for now'),
+    sec('skins_free', 'STAGE SKINS', null, 'free for everyone · Settings → Stage skin'));
+  // stage skins are free (not inventory): show the two seasonal cards
+  const skins = el.querySelector('.iw-col__sec:last-child .iw-col__row');
+  skins.replaceChildren(...[['shiba_lantern', 'Lantern Night', 'Season 1'], ['shiba_snow', 'Snow Day', 'Season 2']].map(([id, n, s]) => {
+    const b = h('button', { class: 'iw-col__it is-skins is-epic' }, img(ART.art(`skin_${id}`, 'jpg'), 'iw-col__art is-wide'), h('span', null, `${n} · ${s}`));
+    M._bind(b, { id: `col_skin_${id}`, accept: () => { M._sfx('ui_click'); M.toast('Pick it in Settings → Stage skin (free for everyone)', { icon: GLYPHS.sparkle }); } });
+    return b;
+  }));
   return { el, initial: el.querySelector('[data-nav]') };
 }
-/** the equipped profile flair (main menu card): { title, frame: [a, b] | null, sticker } */
+/** the equipped profile flair (main menu card): { title, frame: [a, b] | null, frameImg, sticker, stickerImg } */
 export function profileFlair() {
   const E = Progress.data.equipped || {};
-  return { title: E.title ? itemName('titles', E.title) : null, frame: E.frame ? (FRAME_COLORS[E.frame] || null) : null, sticker: E.sticker ? itemName('stickers', E.sticker) : null };
+  return { title: E.title ? itemName('titles', E.title) : null, frame: E.frame ? (FRAME_COLORS[E.frame] || ['#ffc24a', '#7a4a22']) : null, frameImg: E.frame ? ART.frame(E.frame) : null,
+    sticker: E.sticker ? itemName('stickers', E.sticker) : null, stickerImg: E.sticker ? ART.sticker(E.sticker) : null };
 }
 export const rewardsDot = () => F.hasClaimable();
 
-addRewardTab({ id: 'daily', label: 'DAILY', icon: GLYPHS.clock, build: buildDaily }, 0);
-addRewardTab({ id: 'challenges', label: 'CHALLENGES', icon: GLYPHS.target, build: buildChallenges }, 1);
-addRewardTab({ id: 'pass', label: 'PAW PASS', icon: GLYPHS.crown, build: buildPass }, 2);
-addRewardTab({ id: 'store', label: 'STORE', icon: GLYPHS.hanger, build: buildStore }, 3);
-addRewardTab({ id: 'collection', label: 'COLLECTION', icon: GLYPHS.sparkle, build: buildCollection }, 4);
+addRewardTab({ id: 'daily', label: 'DAILY', icon: tabIcon('tab_daily'), build: buildDaily }, 0);
+addRewardTab({ id: 'challenges', label: 'CHALLENGES', icon: tabIcon('tab_challenges'), build: buildChallenges }, 1);
+addRewardTab({ id: 'pass', label: 'PAW PASS', icon: tabIcon('tab_pass'), build: buildPass }, 2);
+addRewardTab({ id: 'store', label: 'STORE', icon: tabIcon('tab_store'), build: buildStore }, 3);
+addRewardTab({ id: 'collection', label: 'COLLECTION', icon: tabIcon('tab_collection'), build: buildCollection }, 4);
 
 export function installRewards(MenusClass) {
   MenusClass.prototype._scr_rewards = scrRewards;
