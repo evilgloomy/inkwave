@@ -395,7 +395,7 @@ export function register(D, H) {
         for (const sx of [-1, 1]) beam(B, 'paint', cd, [sx * (G - 0.4), 12.2, z], [sx * (G - 6), YP, z], 0.5, 0.5);
         // big KELPLINE lettering on the tie beams, facing the bases
         B.push(0, YP, z + sz * 0.51, sz > 0 ? 0 : PI);
-        letters(B, 'KELPLINE', { h: 0.7, x: -10, y: 0.15, z: 0.0, c: K.blueDk, flat: true, wt: 0.2, track: 0.16 });
+        letters(B, 'PAWPRINT', { h: 0.7, x: -10, y: 0.15, z: 0.0, c: K.blueDk, flat: true, wt: 0.2, track: 0.16 });
         letters(B, o.num ?? 'K7', { h: 0.7, x: 12, y: 0.15, z: 0.0, c: K.blueDk, flat: true, wt: 0.2 });
         B.pop();
       }
@@ -422,7 +422,7 @@ export function register(D, H) {
         handrail(B, [X0 + 0.1, YG, z + sz * 0.55], [X0 + 0.1, YG, z + sz * 1.45], 1.0, c);
         // KELPLINE on the girder's outer face (visible from both bases)
         B.push(-6, YG, z + sz * 0.505, sz > 0 ? 0 : PI);
-        letters(B, 'KELPLINE', { h: 1.05, x: sz > 0 ? -2 : 2, y: 0.38, z: 0.0, c: K.white, flat: true, wt: 0.19, track: 0.18 });
+        letters(B, 'PAWPRINT', { h: 1.05, x: sz > 0 ? -2 : 2, y: 0.38, z: 0.0, c: K.white, flat: true, wt: 0.19, track: 0.18 });
         B.pop();
       }
       // cross bracing between the girders (bottom chords every 6 m, top ties at the portals), along the boom too
@@ -453,7 +453,7 @@ export function register(D, H) {
       for (const sz of [-1, 1]) {
         B.push(MX, YG + GH, sz * 3.71, sz > 0 ? 0 : PI);
         for (let k = 0; k < 7; k++) pbox(B, NS('paint'), K.offwhite, 0.05, 3.4, 0.03, -4.2 + k * 1.4, 1.9, 0.01);
-        letters(B, 'KELPLINE', { h: 1.2, x: 0, y: 1.3, z: 0.02, c: K.blue, flat: true, wt: 0.2, track: 0.14 });
+        letters(B, 'PAWPRINT', { h: 1.2, x: 0, y: 1.3, z: 0.02, c: K.blue, flat: true, wt: 0.2, track: 0.14 });
         for (const lx of [-3.9, 3.9]) pbox(B, NS('paint'), K.greyDk, 0.9, 0.7, 0.04, lx, 2.9, 0.02);
         B.pop();
       }
@@ -740,8 +740,8 @@ export function register(D, H) {
       }
       // ---- KELPLINE TERMINAL channel letters on the parapets (face z = D0 + 0.6 − 0.6, parapets from x ±3.4 to ±9)
       B.push(0, HB + 0.2, D0 + 0.001);
-      letters(B, 'KELPLINE', { h: 0.46, x: -6.2, y: 0.12, z: 0, c: K.blueDk, dep: 0.06, wt: 0.2, track: 0.14, lit: 0.9, litC: '#dfe9ff' });
-      letters(B, 'TERMINAL', { h: 0.46, x: 6.2, y: 0.12, z: 0, c: K.blueDk, dep: 0.06, wt: 0.2, track: 0.14, lit: 0.9, litC: '#dfe9ff' });
+      letters(B, 'PAWPRINT', { h: 0.46, x: -6.2, y: 0.12, z: 0, c: K.blueDk, dep: 0.06, wt: 0.2, track: 0.14, lit: 0.9, litC: '#dfe9ff' });
+      letters(B, 'PIER', { h: 0.46, x: 6.2, y: 0.12, z: 0, c: K.blueDk, dep: 0.06, wt: 0.2, track: 0.14, lit: 0.9, litC: '#dfe9ff' });
       B.pop();
       // ================= behind the wall: two-storey office (z −0.6 … −11), roof kit, control tower
       const BZ0 = -0.6, BZ1 = -11, OH = 8.2;
@@ -924,7 +924,7 @@ export function register(D, H) {
         B.push(0, YC + 0.18, cc + sz * (cd / 2 + 0.01), sz > 0 ? 0 : PI);
         pbox(B, 'paint', bd, cw, 0.5, 0.04, 0, 0.25, 0);
         letters(B, 'GATE 4', { h: 0.34, x: -4.6, y: 0.08, z: 0.03, c: K.white, flat: true, wt: 0.2, track: 0.16, mat: 'glow', glow: 0.9 });
-        letters(B, 'KELPLINE TERMINAL', { h: 0.2, x: 3.4, y: 0.15, z: 0.03, c: '#cfd9e6', flat: true, wt: 0.22, track: 0.14 });
+        letters(B, 'PAWPRINT PIER', { h: 0.2, x: 3.4, y: 0.15, z: 0.03, c: '#cfd9e6', flat: true, wt: 0.22, track: 0.14 });
         B.pop();
       }
       for (let x = -6; x <= 6; x += 3) pbox(B, NS('glow'), K.lampCool, 1.2, 0.02, 0.3, x, YC + 0.17, cc, { glow: 3.0 });
@@ -1029,7 +1029,7 @@ export function register(D, H) {
       B.push(0.7, py, pz, 0, -ang);
       B.box('paint', c, 0.9, 0.9, Lb, 0, 0, Lb / 2, { r: 0.06 });
       B.box('paint', dk, 0.7, 0.7, 3.0, 0, 0, Lb + 1.3, { r: 0.05 });
-      B.push(0, -0.1, Lb / 3); letters(B, 'KELPLINE', { h: 0.34, x: 0, y: 0, z: 0, c: K.ink, flat: true, wt: 0.22 }); B.pop();
+      B.push(0, -0.1, Lb / 3); letters(B, 'PAWPRINT', { h: 0.34, x: 0, y: 0, z: 0, c: K.ink, flat: true, wt: 0.22 }); B.pop();
       B.pop();
       // lift cylinder
       rodT(B, 'metal', K.galv, [0.7, 1.9, 0.2], [0.7, py + Math.sin(ang) * 4.2, pz + Math.cos(ang) * 4.2], 0.16, 8);
@@ -1324,7 +1324,7 @@ export function register(D, H) {
       for (const sx of [-0.45, 0.45]) B.blink('#ffa030', sx, 2.05, 0.1, { size: 0.06, rate: 1.3, phase: sx * 3, lo: 0.3, hi: 5 });
       for (const sx of [-1, 1]) {
         pbox(B, NS('paint'), K.hazY, 0.02, 0.1, L - 0.4, sx * (W / 2 + 0.005), 0.9, 0);
-        B.push(sx * (W / 2 + 0.01), 1.2, 0.5, sx * HP); letters(B, 'KELPLINE', { h: 0.12, x: 0, y: 0, z: 0, c: K.blueDk, flat: true, wt: 0.22 }); B.pop();
+        B.push(sx * (W / 2 + 0.01), 1.2, 0.5, sx * HP); letters(B, 'PAWPRINT', { h: 0.12, x: 0, y: 0, z: 0, c: K.blueDk, flat: true, wt: 0.22 }); B.pop();
         for (const tz of [1.6, -1.6]) tyre(B, sx * 0.82, 0.38, tz, 0.38, 0.25);
       }
       // bed: side walls, toolbox, cones

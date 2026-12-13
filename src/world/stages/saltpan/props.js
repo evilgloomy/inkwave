@@ -830,7 +830,7 @@ export function register(D, H) {
       rodT(B, NS('metal'), stlDk, P3(0, hy + 0.6, -0.2), P3(0, hy + 0.35, -2.2), 0.012, 3);
       rodT(B, NS('metal'), stlDk, P3(0, hy - 0.2, -0.2), P3(0, hy + 0.25, -2.2), 0.012, 3);
       B.add('paint', tpl('vane', () => extrudeGeo([[-0.9, -0.55], [0.35, -0.3], [0.35, 0.55], [-0.9, 0.7]], 0.04, 0.008)), K.oxide, 0, hy + 0.35, -2.55, {});
-      for (const f of [1, -1]) { B.push(f * 0.023, hy + 0.3, -2.75, f > 0 ? HP : -HP); letters(B, 'SALTPAN', { h: 0.2, x: 0, y: -0.05, z: 0, c: K.cream, flat: true, wt: 0.2, track: 0.1 }); B.pop(); }
+      for (const f of [1, -1]) { B.push(f * 0.023, hy + 0.3, -2.75, f > 0 ? HP : -HP); letters(B, 'SALTPAW', { h: 0.2, x: 0, y: -0.05, z: 0, c: K.cream, flat: true, wt: 0.2, track: 0.1 }); B.pop(); }
       // pump rod + guides down the middle, pump head at the base
       B.cyl('metal', K.galv, 0.022, Ht - 0.6, 0, 0.6 + (Ht - 0.6) / 2, 0, { seg: 5 });
       for (const y of [2.5, 4.4, 6.1, 7.6]) { const s = half(y); pbeam(B, NS('metal'), stlDk, [-s, y + 0.05, 0], [s, y + 0.05, 0], 0.04, 0.04); }
@@ -1239,8 +1239,8 @@ export function register(D, H) {
       for (let y = Hw + 0.18; y < apex - 0.1; y += 0.18) { const hw = gw * (1 - (y - Hw) / (apex - Hw)) - 0.05; pbox(B, NS('paint'), wallDk, hw * 2, 0.018, 0.01, cxg, y, zf + 0.004); }
       for (const s of [-1, 1]) pbeam(B, 'paint', trim, [cxg + s * (gw + 0.35), Hw - 0.15, zf + 0.08], [cxg, apex + 0.12, zf + 0.08], 0.08, 0.3);
       B.push(0, 0, zf, 0);
-      letters(B, 'SALTPAN BASIN', { h: 0.62, x: cxg, y: 5.85, z: 0.01, c: K.cream, dep: 0.07, wt: 0.19, track: 0.1, mat: 'paint' });
-      letters(B, 'SALT CO. · 1889', { h: 0.26, x: cxg, y: 6.75, z: 0.01, c: K.cream, flat: true, wt: 0.2, track: 0.14 });
+      letters(B, 'SALTPAW FLATS', { h: 0.62, x: cxg, y: 5.85, z: 0.01, c: K.cream, dep: 0.07, wt: 0.19, track: 0.1, mat: 'paint' });
+      letters(B, 'SHIBA CO. · 1889', { h: 0.26, x: cxg, y: 6.75, z: 0.01, c: K.cream, flat: true, wt: 0.2, track: 0.14 });
       ledgedDoor(B, cxg, 7.2, 1.1, 1.3, '#7c8f8f', {});
       pbox(B, 'paint', trim, 1.3, 0.08, 0.1, cxg, 8.54, 0.05);
       B.pop();

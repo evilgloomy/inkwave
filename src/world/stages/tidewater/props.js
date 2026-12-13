@@ -566,7 +566,7 @@ export function register(D, H) {
           // bronze jubilee plaque in a moulded frame
           pbox(B, 'paint', trim, 1.3, 0.8, 0.05, 0, 1.35, 0.025);
           pbox(B, 'metal', K.bronze, 1.1, 0.6, 0.03, 0, 1.35, 0.06);
-          letters(B, 'JUBILEE', { h: 0.14, x: 0, y: 1.44, z: 0.082, c: '#f0d9a0', flat: true, wt: 0.22, track: 0.16, mat: 'metal' });
+          letters(B, 'SHIBA', { h: 0.14, x: 0, y: 1.44, z: 0.082, c: '#f0d9a0', flat: true, wt: 0.22, track: 0.16, mat: 'metal' });
           letters(B, '1887', { h: 0.18, x: 0, y: 1.15, z: 0.082, c: '#f0d9a0', flat: true, wt: 0.22, track: 0.2, mat: 'metal' });
         } else {
           // drinking fountain: shell niche, lion-mask spout, granite trough (low cover)
@@ -1298,7 +1298,7 @@ export function register(D, H) {
       B.push(w / 2 + 0.02, 0, 0, HP);
       B.cyl('gloss', K.iron, 0.025, 0.7, -0.6, 0.35, 0.25, { seg: 5 }); B.cyl('gloss', K.iron, 0.025, 0.7, 0.6, 0.35, 0.25, { seg: 5 });
       B.box('paint', '#2f5d55', 1.5, 0.36, 0.04, 0, 0.62, 0.25, { r: 0.01 });
-      letters(B, 'TIDEWATER IN BLOOM', { h: 0.075, x: 0, y: 0.58, z: 0.275, c: K.white, flat: true, wt: 0.22, track: 0.08 });
+      letters(B, 'SHIBA BAY IN BLOOM', { h: 0.075, x: 0, y: 0.58, z: 0.275, c: K.white, flat: true, wt: 0.22, track: 0.08 });
       B.pop();
     },
   };
@@ -1510,7 +1510,7 @@ export function register(D, H) {
       for (let i = 0; i < 4; i++) pbox(B, NS('metal'), K.white, 0.5, 0.025, 0.025, 0, 3.55 + i * 0.3, -1.3);
       B.lathe(NS('glow'), '#6ab0ff', [[0, 0], [0.09, 0], [0.09, 0.15], [0, 0.15]], 0, 4.85, -1.3, { seg: 8, glow: 1.4 });
       for (let i = 0; i < 5; i++) B.lathe(NS('gloss'), '#2a2c31', [[0, -0.2], [0.09, -0.18], [0.1, 0.18], [0, 0.2]], 1.47, 1.3, -3 + i * 1.3, { seg: 6, rz: HP * 0.1 });
-      B.push(1.47, 1.1, 0.4, HP); letters(B, 'TIDEWATER', { h: 0.2, x: 0, y: 0, z: 0.02, c: K.white, flat: true, wt: 0.22, track: 0.12 }); B.pop();
+      B.push(1.47, 1.1, 0.4, HP); letters(B, 'SHIBA BAY', { h: 0.2, x: 0, y: 0, z: 0.02, c: K.white, flat: true, wt: 0.22, track: 0.12 }); B.pop();
       B.pop();
       // cradle + keel rollers on the slip
       B.push(X0 - 5.4, -1.25, -42.2, -HP, 0.2, 0);
@@ -1883,9 +1883,9 @@ export function register(D, H) {
 
   D.tidewater_streetname = {
     desc: 'Cast-iron street name plate on a wall (z = 0, pos = plate centre): white enamel, black letters, a coral key line, fixing bolts; text param.',
-    params: { text: 'TIDEWATER PLAZA', sub: 'second line (optional)' }, variants: 1, mount: 'wall',
+    params: { text: 'SHIBA BAY', sub: 'second line (optional)' }, variants: 1, mount: 'wall',
     build(B, o) {
-      const t = o.text ?? 'TIDEWATER PLAZA', w = Math.max(1.0, t.length * 0.11 + 0.3), h = o.sub ? 0.44 : 0.32, bronze = !!o.bronze;
+      const t = o.text ?? 'SHIBA BAY', w = Math.max(1.0, t.length * 0.11 + 0.3), h = o.sub ? 0.44 : 0.32, bronze = !!o.bronze;
       B.box(bronze ? 'metal' : 'paint', bronze ? K.bronze : K.ink, w + 0.06, h + 0.06, 0.03, 0, 0, 0.015, { r: 0.02 });
       B.box(bronze ? 'metal' : 'paint', bronze ? shade(K.bronze, 0.8) : K.white, w, h, 0.02, 0, 0, 0.035, { r: 0.02 });
       if (bronze) { letters(B, t, { h: 0.12, x: 0, y: o.sub ? 0.0 : -0.06, z: 0.046, c: '#f0d9a0', flat: true, wt: 0.2, track: 0.1, mat: 'metal' }); if (o.sub) letters(B, o.sub, { h: 0.06, x: 0, y: -0.14, z: 0.046, c: '#f0d9a0', flat: true, wt: 0.24, track: 0.1, mat: 'metal' }); return; }
@@ -2029,8 +2029,8 @@ export const PLACEMENTS = [
   { type: 'tidewater_rampbal', pos: [13.96, 0, -41.5], rotY: -P / 2, length: 3.2, ya: 2.4, yb: 3.8, skirtZ: 0.13 },
   { type: 'tidewater_rampbal', pos: [20.01, 0, STAIR.foot], rotY: P / 2, length: STAIR.foot - STAIR.top, ya: 0, yb: COLO.deckTop, rail: false, skirtZ: 0 },
   // bronze name plaques on the terrace's outer face beside its south + west flights
-  { type: 'tidewater_streetname', pos: [-2.914, 0.42, -8.006], rotY: -2.793, text: 'JUBILEE', sub: '1887', bronze: true },
-  { type: 'tidewater_streetname', pos: [-8.006, 0.42, -2.914], rotY: -1.920, text: 'JUBILEE', sub: '1887', bronze: true },
+  { type: 'tidewater_streetname', pos: [-2.914, 0.42, -8.006], rotY: -2.793, text: 'SHIBA', sub: '1887', bronze: true },
+  { type: 'tidewater_streetname', pos: [-8.006, 0.42, -2.914], rotY: -1.920, text: 'SHIBA', sub: '1887', bronze: true },
   // ---- the terrace: candelabra lamps on the dais corners, a back-to-back bench pair (Turf War only: Zone Control's
   //      centre zone is the terrace, and the benches are cleared off it so the dais is open to fight over)
   { type: 'tidewater_lamp', pos: [-5.1, TERR.daisTop, -5.1], variant: 2 },
@@ -2073,7 +2073,7 @@ export const PLACEMENTS = [
   { type: 'tidewater_drain', ...SQL(-2.4, -27.8) }, { type: 'tidewater_drain', ...SQL(8.6, -19.6) }, { type: 'tidewater_drain', ...SQL(-9.3, -6.2) },
   { type: 'tidewater_drain', ...SQL(3.2, -36.2), r: 0.25 }, { type: 'tidewater_drain', ...SQL(-14.2, -4.3), r: 0.25 },
   { type: 'tidewater_gull', ...SQL(0.44, -31.25), pos: [0.44, SQ + 2.33, -31.25], rotY: -0.8, variant: 2 },
-  { type: 'tidewater_streetname', pos: [13.9, 2.1, -37.35], rotY: -P / 2, text: 'TIDEWATER PLAZA', sub: 'BOROUGH OF TIDEWATER' },
+  { type: 'tidewater_streetname', pos: [13.9, 2.1, -37.35], rotY: -P / 2, text: 'SHIBA BAY', sub: 'SHIBA INU COMPANY' },
   { type: 'tidewater_streetname', pos: [9.5, 1.7, -39.2], rotY: P / 2, text: 'HALL LANE' },
   { type: 'tidewater_streetname', pos: [17.5, 2.6, -17.0], rotY: -P / 2, text: 'THE CRESCENT' },
   // ---- the Promenade: shelter, ice-cream kiosk + cart, Punch & Judy, the lifeboat collection box

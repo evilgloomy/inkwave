@@ -53,7 +53,7 @@ export function drawMurals(g, R, kit) {
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     g.globalAlpha = 0.86;
     panel(x, y, w, h, CREAM, RED);
-    text('CROSSROADS', x + w / 2, y + 92, 74, RED, fontB, w - 70);
+    text('SHIBA', x + w / 2, y + 92, 74, RED, fontB, w - 70);
     g.fillStyle = GREEN; g.fillRect(x + 40, y + 140, w - 80, 118);
     text('MARKET', x + w / 2, y + 200, 104, CREAM, fontB, w - 110);
     ribbon(x + w / 2, y + 305, 250, 50, RED);

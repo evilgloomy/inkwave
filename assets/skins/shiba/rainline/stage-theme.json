@@ -11,5 +11,7 @@
  "signs": {
   "holo_nightbloom": "signs/holo_nightbloom_shiba.png",
   "neon_star": "signs/neon_star_shiba.png"
- }
+ },
+ "displayName": "Nightpaw Junction",
+ "blurb": "A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley."
 }

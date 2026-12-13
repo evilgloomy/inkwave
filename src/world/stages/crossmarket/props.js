@@ -204,7 +204,7 @@ const STREET = [
   { type: 'bunting', pos: [15.05, 0, -25.8], rotY: 0, length: 8.3, height: 4.3, posts: false },
   { type: 'bunting', pos: [15.05, 0, -13.6], rotY: 0, length: 8.3, height: 4.3, posts: false },
   // ---- street clutter: post boxes, fingerposts, bins, sacks, casks, lobster pots, tubs, A-boards
-  { type: 'crossmarket_fingerpost', pos: [-10.8, 0, -29.0], rotY: 0, arms: [[90, 'MARKET HALL'], [0, 'FISH LANE'], [-90, 'CORN EXCHANGE']] },
+  { type: 'crossmarket_fingerpost', pos: [-10.8, 0, -29.0], rotY: 0, arms: [[90, 'SHIBA MARKET'], [0, 'FISH LANE'], [-90, 'CORN EXCHANGE']] },
   { type: 'crossmarket_fingerpost', pos: [20.2, FL - 1.4, -9.0], rotY: 0, arms: [[90, 'TRAMS'], [-90, 'THE PARADE'], [180, 'HARBOUR']] },
   { type: 'crossmarket_postbox', pos: [9.7, 0, -35.3] },
   { type: 'crossmarket_postbox', pos: [8.0, 0, -11.35] },

@@ -49,8 +49,8 @@ export const STICKERS = {
   paw_hello: 'Paw Hello', sleepy_shiba: 'Sleepy Shiba', bone_toss: 'Bone Toss', splash_cat: 'Splash Cat', tail_wag: 'Tail Wag', sakura_paw: 'Sakura Paw',
   puddle_pup: 'Puddle Pup', zoomies: 'Zoomies', biscuit_stack: 'Biscuit Stack', ink_paw: 'Ink Paw', boop_nose: 'Boop Nose', sunny_bay: 'Sunny Bay',
   lantern_pup: 'Lantern Pup', paper_fish: 'Paper Fish', firework_pop: 'Firework Pop', snow_shiba: 'Snow Shiba', cocoa_cup: 'Cocoa Cup', mitten_paw: 'Mitten Paw',
-  stage_tidewater: 'Shiba Bay', stage_kelpline: 'Kelpline', stage_halyard: 'Halyard', stage_saltpan: 'Saltpan', stage_crossmarket: 'ShibaOS Market',
-  stage_lockgate: 'Lockgate', stage_terraces: 'Terraces', stage_harbour: 'Harbour', stage_rainline: 'Rainline', stage_cargo: 'Cargo',
+  stage_tidewater: 'Shiba Bay', stage_kelpline: 'Pawprint Pier', stage_halyard: 'Tailwind Marina', stage_saltpan: 'Saltpaw Flats', stage_crossmarket: 'Shiba Market',
+  stage_lockgate: 'Pawlock Canals', stage_terraces: 'Hillpaw Heights', stage_harbour: 'Steppaw Harbour', stage_rainline: 'Nightpaw Junction', stage_cargo: 'Express Yard',
 };
 export const TITLES = {
   toy_collector: 'Toy Collector', tourist: 'Tourist', giant_tamer: 'Giant Tamer', turf_champion: 'Turf Champion', clock_watcher: 'Clock Watcher',

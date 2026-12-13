@@ -1,7 +1,7 @@
 {
  "stage": "crossmarket",
- "displayName": "ShibaOS Market",
- "blurb": "Narrow shop streets and an iron gallery close in on the glass Market Hall, where the Shiba tram waits under the clock.",
+ "displayName": "Shiba Market",
+ "blurb": "Narrow shop streets and an iron gallery close in on the glass Market Hall, where the No. 3 tram waits under the clock.",
  "lighting": {
   "day": {
    "sunColor": "#ffd9ae",

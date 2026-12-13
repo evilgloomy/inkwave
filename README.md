@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/stages/halyard-day.webp" alt="Halyard Marina at golden hour" width="100%">
+  <img src="assets/stages/halyard-day.webp" alt="Tailwind Marina at golden hour" width="100%">
 </p>
 
 <h1 align="center">INKWAVE</h1>
@@ -33,15 +33,15 @@
 - **Online with friends.** Create a private room, share the five-character code, and up to eight players line up in the lobby with their loadouts and looks. Empty slots fill with bots; if someone drops, a bot takes over their squidkid mid-match.
 - **Squid form.** Hold to dive into your ink: swim fast, refill your tank, climb inked walls, dolphin-jump water gaps.
 - **Twelve weapons**, each with its own feel: Spritzer, Twinfire Pistols, Canopy Brolly (shotgun + launchable shield), Popper Blaster, Squall Spinner, Glint Charger, Tideline Bow (tri-arrow, two charge rings), Swell Roller, Swish Brush, Brine Cutlass (charged one-hit blade), Sponge Mitts (ink fists, charged leap, wall cling) and Bilge Bucket. Mix any main with any of 15 subs and 19 specials.
-- **Seven stages, day or dusk.** Tidewater Plaza, Kelpline Terminal, Halyard Marina, Saltpan Basin, Crossroads Market, Lockgate Canals and Terrace Heights, each a real place with its own layout. Some stages change a few pieces for Zone Control.
+- **Seven stages, day or dusk.** Shiba Bay, Pawprint Pier, Tailwind Marina, Saltpaw Flats, Shiba Market, Pawlock Canals and Hillpaw Heights, each a real place with its own layout. Some stages change a few pieces for Zone Control.
 - **Ink that behaves like liquid.** Splats spread and settle, fresh ink is glossy and dries, drips run down walls, and swimming leaves a wake in the surface itself.
 - **A map you can actually read.** Hold <kbd>Tab</kbd> and the camera cranes up into a tilt-shift diorama of the live stage, with pins for your team and one-click Super Jumps.
 - **Locker.** Choose your heroine (eight animal-girl characters) and her outfit.
 - **Everything procedural.** Characters, animation, weapons, textures, props, sound effects and music are all generated in code. There are no downloaded assets except two fonts.
 
 <p align="center">
-  <img src="assets/stages/tidewater-day.webp" width="49%" alt="Tidewater Plaza">
-  <img src="assets/stages/kelpline-dusk.webp" width="49%" alt="Kelpline Terminal at dusk">
+  <img src="assets/stages/tidewater-day.webp" width="49%" alt="Shiba Bay">
+  <img src="assets/stages/kelpline-dusk.webp" width="49%" alt="Pawprint Pier at dusk">
 </p>
 
 ## Controls

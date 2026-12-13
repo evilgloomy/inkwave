@@ -40,7 +40,7 @@ export function drawMurals(g, R, kit) {
     const r = { x: R.x, y: R.y, w: 1100, h: 424 };
     g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.rotate(Math.PI);
     g.fillStyle = PAINT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = kit.font(300); g.fillText('SALT', 0, 30);
+    g.font = kit.font(300); g.fillText('PAW', 0, 30);
     g.fillRect(-470, -175, 940, 16); g.fillRect(-470, 172, 940, 16);
     g.restore();
     wear(g, r.x, r.y, r.w, r.h, 420, 7);
@@ -50,7 +50,7 @@ export function drawMurals(g, R, kit) {
   {
     const r = { x: R.x, y: R.y + 440, w: 1100, h: 424 };
     g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2);
-    paintText(g, 'SALTPAN BASIN', 0, -40, 150, kit.font, PAINT, 1000);
+    paintText(g, 'SALTPAW FLATS', 0, -40, 150, kit.font, PAINT, 1000);
     paintText(g, 'SALT  CO.', 0, 110, 96, kit.font, PAINT, 700);
     g.fillStyle = PAINT; g.fillRect(-420, 42, 840, 10);
     g.restore();
@@ -76,7 +76,7 @@ export function drawMurals(g, R, kit) {
     g.save(); g.translate(cx, cy);
     g.strokeStyle = PAINT; g.lineWidth = 7;
     for (const rr of [2.75, 2.2]) { g.beginPath(); g.arc(0, 0, rr * k, 0, Math.PI * 2); g.stroke(); }
-    const txt = 'SALTPAN BASIN  ·  BRINE PUMP No 1  ·  1889  ·  ';
+    const txt = 'SALTPAW FLATS  ·  BRINE PUMP No 1  ·  1889  ·  ';
     g.font = kit.fontB(34); g.fillStyle = PAINT; g.textAlign = 'center'; g.textBaseline = 'middle';
     const rad = 2.475 * k, per = (Math.PI * 2) / txt.length;
     for (let i = 0; i < txt.length; i++) { g.save(); g.rotate(i * per); g.translate(0, -rad); g.fillText(txt[i], 0, 0); g.restore(); }

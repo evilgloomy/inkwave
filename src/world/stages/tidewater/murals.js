@@ -105,7 +105,7 @@ export function drawMurals(g, R, kit) {
     g.fillStyle = CREAM; g.beginPath(); g.arc(cx, cy, 4.95 * s, 0, Math.PI * 2); g.fill();
     g.strokeStyle = NAVY; g.lineWidth = 0.1 * s; g.beginPath(); g.arc(cx, cy, 4.85 * s, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.arc(cx, cy, 4.05 * s, 0, Math.PI * 2); g.stroke();
-    arcText(g, '· BOROUGH OF TIDEWATER · SALUS PER MARE ', cx, cy, 4.45 * s, -Math.PI / 2 - 1.3, Math.PI * 2 - 0.1, `800 ${Math.round(0.5 * s)}px Rubik, 'Arial Black', sans-serif`, NAVY);
+    arcText(g, '· SHIBA INU COMPANY · SALUS PER MARE ', cx, cy, 4.45 * s, -Math.PI / 2 - 1.3, Math.PI * 2 - 0.1, `800 ${Math.round(0.5 * s)}px Rubik, 'Arial Black', sans-serif`, NAVY);
     // wave band
     waveRing(g, cx, cy, 3.35 * s, 3.95 * s, 22, CORAL, CREAM);
     g.strokeStyle = NAVY; g.lineWidth = 0.06 * s; g.beginPath(); g.arc(cx, cy, 3.3 * s, 0, Math.PI * 2); g.stroke();
@@ -145,8 +145,8 @@ export function drawMurals(g, R, kit) {
     g.save();
     sign(g, r.x + 6, r.y + 8, r.w - 12, r.h - 16, 'rgba(236,228,210,0.95)', 'rgba(120,108,90,0.9)', 5, 6);
     g.font = font(70); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillText('JUBILEE  TERRACE', r.x + r.w / 2 + 2, r.y + r.h / 2 + 5);
-    g.fillStyle = '#34405c'; g.fillText('JUBILEE  TERRACE', r.x + r.w / 2, r.y + r.h / 2 + 2);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillText('SHIBA BAY  PLAZA', r.x + r.w / 2 + 2, r.y + r.h / 2 + 5);
+    g.fillStyle = '#34405c'; g.fillText('SHIBA BAY  PLAZA', r.x + r.w / 2, r.y + r.h / 2 + 2);
     for (const x of [r.x + 60, r.x + r.w - 60]) { g.fillStyle = CORAL; g.beginPath(); g.arc(x, r.y + r.h / 2, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = '#34405c'; g.beginPath(); g.arc(x, r.y + r.h / 2, 10, 0, Math.PI * 2); g.fill(); }
     weather(g, r.x, r.y, r.w, r.h, 500, 61, 0.4);
     g.restore();
@@ -177,7 +177,7 @@ export function drawMurals(g, R, kit) {
     g.restore();
     // title band + strap
     g.fillStyle = NAVY; g.fillRect(px, py, pw, 56);
-    fitFont(g, 'TIDEWATER', pw - 30, 44, font); g.fillStyle = CREAM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TIDEWATER', px + pw / 2, py + 30);
+    fitFont(g, 'SHIBA BAY', pw - 30, 44, font); g.fillStyle = CREAM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SHIBA BAY', px + pw / 2, py + 30);
     g.fillStyle = NAVY; g.fillRect(px, py + ph - 34, pw, 34);
     g.font = fontB(17); g.fillStyle = MUST; g.fillText('FOR SUN, SEA & BANDS  ·  IT\'S QUICKER BY RAIL', px + pw / 2, py + ph - 17);
     weather(g, px - 8, py - 8, pw + 16, ph + 16, 1400, 71, 0.55);
@@ -212,7 +212,7 @@ export function drawMurals(g, R, kit) {
     g.globalAlpha = 0.82;
     sign(g, r.x + 10, r.y + 16, r.w - 20, r.h - 60, '#7a2f45', null, 0, 4);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = fontB(26); g.fillStyle = '#f1e4c8'; g.fillText('TIDEWATER', r.x + r.w / 2, r.y + 48);
+    g.font = fontB(26); g.fillStyle = '#f1e4c8'; g.fillText('SHIBA BAY', r.x + r.w / 2, r.y + 48);
     g.font = font(76); g.fillStyle = '#f7d9e0'; g.fillText('ROCK', r.x + r.w / 2, r.y + 112);
     g.fillStyle = '#f1e4c8'; g.fillRect(r.x + 30, r.y + 150, r.w - 60, 4);
     g.font = fontB(17); g.fillText('LETTERED ALL THROUGH', r.x + r.w / 2, r.y + 172);
@@ -228,8 +228,8 @@ export function drawMurals(g, R, kit) {
     const r = { x: X, y: Y + 520, w: 1024, h: 116 };
     g.save();
     g.font = font(78); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillText('T I D E W A T E R', r.x + r.w / 2 + 2, r.y + r.h / 2 + 5);
-    g.fillStyle = '#3e4a63'; g.fillText('T I D E W A T E R', r.x + r.w / 2, r.y + r.h / 2 + 2);
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillText('S H I B A   B A Y', r.x + r.w / 2 + 2, r.y + r.h / 2 + 5);
+    g.fillStyle = '#3e4a63'; g.fillText('S H I B A   B A Y', r.x + r.w / 2, r.y + r.h / 2 + 2);
     weather(g, r.x, r.y, r.w, r.h, 400, 101, 0.4);
     g.restore();
     out.push({ id: 10, ...r, place: [5.5, 7, 0.2, 0.8], fx: [0.7, 0.5] });

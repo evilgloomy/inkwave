@@ -14,7 +14,7 @@ export function registerLanding(D, H, KIT) {
   // ------------------------------------------------------------------------------------------ market stock
   const TIMBER = ['#c9a06a', '#bf9460', '#d3ad78', '#b88a58'];
   const PAINTED = ['#6f8794', '#5f7f68', '#a3584a', '#8a7a52'];
-  const STENCIL = ['MARKET', 'LOT 3', 'APPLES', 'PEARS', 'ORANGES', 'CEYLON', 'FRAGILE', 'CROSSROADS', 'LEMONS', 'SPICE'];
+  const STENCIL = ['MARKET', 'LOT 3', 'APPLES', 'PEARS', 'ORANGES', 'CEYLON', 'FRAGILE', 'SHIBA MKT', 'LEMONS', 'SPICE'];
   const INK = '#2c2b29';
   // one closed crate, base at (x, y, z) in the current frame, w (x) × h × d (z); kind 0 slatted, 1 tea chest,
   // 2 painted box. `face` = +1 / -1: the ±X face carries a stencil. Lids are closed and flat: people stand on them.
@@ -130,7 +130,7 @@ export function registerLanding(D, H, KIT) {
         letters(B, 'NO 2', { h: 0.28, x: 0, y: 0.02, z: 0, c: CREAM, flat: true, wt: 0.2, track: 0.1 });
         B.pop();
         B.push(-0.8, -0.95, s * (hw + 0.004), s > 0 ? 0 : PI);
-        letters(B, 'CROSSROADS MARKET', { h: 0.13, x: 0, y: 0.08, z: 0, c: CREAM, flat: true, wt: 0.2, track: 0.12 });
+        letters(B, 'SHIBA MARKET', { h: 0.13, x: 0, y: 0.08, z: 0, c: CREAM, flat: true, wt: 0.2, track: 0.12 });
         B.pop();
       }
       // stem + sternpost heads, a long sweep laid along the gunwale

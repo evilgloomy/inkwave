@@ -590,18 +590,18 @@ export const TIMES = ['day', 'dusk'];
 export const mapTheme = (map, time = 'day') => (map && map.times && map.times[time]) || (map && map.theme) || 'day';
 
 export const MAPS = [
-  { id: 'tidewater', name: 'Tidewater Plaza', blurb: 'A Victorian seaside square: fight round the Jubilee clock tower, under the colonnade and along the promenade.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
-  { id: 'kelpline', name: 'Kelpline Terminal', blurb: 'A container terminal at shift change: a gantry crane straddles the pier between two moored ships. Mind the water.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
-  { id: 'halyard', name: 'Halyard Marina', blurb: 'Floating docks, a tug on blocks and a car ferry moored across the middle. Mind the water.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
-  { id: 'saltpan', name: 'Saltpan Basin', blurb: 'An open salt works: sunken pans and boardwalks round a wind pump, with the shed roof and salt heap as high ground.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
-  { id: 'crossmarket', name: 'Crossroads Market', blurb: 'Narrow shop streets and an iron gallery close in on the glass Market Hall, where the No. 3 tram waits under the clock.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
-  { id: 'lockgate', name: 'Lockgate Canals', blurb: 'Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
-  { id: 'terraces', name: 'Terrace Heights', blurb: 'A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
+  { id: 'tidewater', name: 'Shiba Bay', blurb: 'A sunny Shiba seaside square: fight round the clock tower, under the colonnade and along the promenade.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
+  { id: 'kelpline', name: 'Pawprint Pier', blurb: 'A Shiba Express container pier at shift change: a gantry crane straddles the berth between two moored ships. Mind the water.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
+  { id: 'halyard', name: 'Tailwind Marina', blurb: 'Floating docks, a tug on blocks and a car ferry moored across the middle. Mind the water.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
+  { id: 'saltpan', name: 'Saltpaw Flats', blurb: 'An open salt works: sunken pans and boardwalks round a wind pump, with the shed roof and salt heap as high ground.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
+  { id: 'crossmarket', name: 'Shiba Market', blurb: 'Narrow shop streets and an iron gallery close in on the glass Market Hall, where the No. 3 tram waits under the clock.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
+  { id: 'lockgate', name: 'Pawlock Canals', blurb: 'Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates.', theme: 'day', times: { day: 'day', dusk: 'sunset' } },
+  { id: 'terraces', name: 'Hillpaw Heights', blurb: 'A whitewashed hill village: hold the terraces, fight for the stairs and drop in on the Piazzetta.', theme: 'golden', times: { day: 'golden', dusk: 'sunset' } },
   // new stages (src/world/stages/<id>): the display name + blurb live only here — rename a stage on this line
-  { id: 'harbour', name: 'Harbour Steps', blurb: 'Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, dropPalettes: ['aqua-cherry'] },
-  { id: 'rainline', name: 'Rainline Junction', blurb: 'A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley.', theme: 'night', times: { day: 'night', dusk: 'sunset' }, dropPalettes: ['tangerine-cobalt', 'aqua-cherry'] },
+  { id: 'harbour', name: 'Steppaw Harbour', blurb: 'Ferry piers, tong lau shop streets and hillside steps meet at the tram stop, where a tram stands across the middle.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, dropPalettes: ['aqua-cherry'] },
+  { id: 'rainline', name: 'Nightpaw Junction', blurb: 'A rain-slick undercity under the maglev: hold the Skyway platform, run the rooftops, or slip down Vending Alley.', theme: 'night', times: { day: 'night', dusk: 'sunset' }, dropPalettes: ['tangerine-cobalt', 'aqua-cherry'] },
   // (src/world/stages/cargo, ported from PR #8's rebuilt Kelpline) — online only, humans only, never a Boss Battle
-  { id: 'cargo', name: 'Cargo Terminal', blurb: 'A container terminal at shift change: a gantry crane straddles the pier between two moored box ships.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, onlineOnly: true, noBots: true, noBoss: true },
+  { id: 'cargo', name: 'Express Yard', blurb: 'A Shiba Express container yard at shift change: a gantry crane straddles the pier between two moored box ships.', theme: 'day', times: { day: 'day', dusk: 'sunset' }, onlineOnly: true, noBots: true, noBoss: true },
 ];
 // Stage rules (a MAPS entry's flags), enforced by the lobby host (net/session.js, net/mock.js), the menus and main.js:
 //   onlineOnly  only in the online lobby's stage picker — never the offline Play flow (Turf War or Boss Battle)

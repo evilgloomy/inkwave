@@ -1,7 +1,7 @@
 {
  "stage": "lockgate",
- "displayName": "Lockgate Canals \u00b7 Lantern Night",
- "blurb": " Tonight: paper lanterns and festival lights.",
+ "displayName": "Pawlock Canals · Lantern Night",
+ "blurb": "Drained locks through a brick warehouse district: the canal splits the map, so hold the bridge and the gates. Tonight: paper lanterns and festival lights.",
  "murals": {
   "4": {
    "file": "../../shiba/lockgate/murals/lockgate_mural_04_1392x228.png",

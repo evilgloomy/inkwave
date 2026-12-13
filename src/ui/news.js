@@ -40,7 +40,7 @@ const PAGES = [
     bullets: [
       [GLYPHS.key, 'Private rooms', 'share a code, squad up with up to 8 friends'],
       [GLYPHS.smile, 'The Lobby', 'watch your squad roll in, emote, ready up'],
-      [GLYPHS.map, 'Cargo Terminal', 'a brand-new stage, online only', 'stages/cargo-day-sm.webp'],
+      [GLYPHS.map, 'Express Yard', 'a brand-new stage, online only', 'stages/cargo-day-sm.webp'],
     ],
   },
   {

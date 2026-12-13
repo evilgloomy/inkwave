@@ -431,7 +431,7 @@ export function registerStreet(D, H, KIT) {
     desc: 'Fingerpost signpost: fluted iron post, finial, 2–4 pointing arms (local angles `arms`: [[deg, text], …]) lettered on both faces. Collider: the post.',
     params: { arms: '[[deg, text]]' }, variants: 1, mount: 'ground',
     build(B, o) {
-      const arms = o.arms ?? [[0, 'MARKET HALL'], [180, 'HARBOUR']], c = K.iron;
+      const arms = o.arms ?? [[0, 'SHIBA MARKET'], [180, 'HARBOUR']], c = K.iron;
       B.lathe('metal', c, [[0, 0], [0.16, 0], [0.16, 0.08], [0.1, 0.16], [0.06, 0.3], [0.05, 3.0], [0.07, 3.05], [0, 3.1]], 0, 0, 0, { seg: 8 });
       B.sph('metal', K.gold, 0.07, 0, 3.15, 0, { ws: 8, hs: 5 });
       arms.forEach(([deg, text], i) => {
